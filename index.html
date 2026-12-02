@@ -79,6 +79,10 @@ h3.mon{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--m
 .crop{position:relative;aspect-ratio:4/3;overflow:hidden;border:1.5px solid var(--ink);border-radius:8px;background:#2c2f3a;touch-action:none;cursor:grab;user-select:none}
 .crop img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .crop:active{cursor:grabbing}
+.pick{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px}
+.pick button{flex:0 0 64px;height:64px;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:#2c2f3a;opacity:.6}
+.pick button[aria-pressed=true]{border-color:var(--ink);opacity:1}
+.pick img{width:100%;height:100%;object-fit:cover;display:block}
 .zoom{width:100%;margin-top:16px;accent-color:var(--ink)}
 .cover .cnt{position:absolute;left:6px;bottom:6px;background:rgba(44,47,58,.82);color:#fff;font-size:10.5px;border-radius:4px;padding:1px 6px}
 .card .ct{padding:6px 9px 8px;min-width:0}
@@ -615,10 +619,12 @@ function openMemForm(item,mem){
 }
 
 /* ---------- tela da memória ---------- */
-function capaOf(m){const f=(m.media||[])[0],k=S.capas&&S.capas[m.id];return f&&k&&k.p===f.id?k:null}
+const temImg=x=>x&&(x.thumb||x.kind==="photo");
+function capaMedia(m){const md=m.media||[],k=S.capas&&S.capas[m.id],e=k&&md.find(x=>x.id===k.p&&temImg(x));return e||md[0]}
+function capaOf(m){const f=capaMedia(m),k=S.capas&&S.capas[m.id];return f&&k&&k.p===f.id?k:null}
 function capaStyle(k){if(!k)return "";const x=+k.x||50,y=+k.y||50,z=Math.max(1,+k.z||1);return `object-position:${x}% ${y}%;transform:scale(${z});transform-origin:${x}% ${y}%`}
 function memCover(m){
-  const c=cat(m.category_id);const f=(m.media||[])[0];
+  const c=cat(m.category_id);const f=capaMedia(m);
   const ph=(m.media||[]).filter(x=>x.kind==="photo").length,vi=(m.media||[]).filter(x=>x.kind==="video").length;
   const cnt=[ph?pl(ph,"foto","fotos"):"",vi?pl(vi,"vídeo","vídeos"):""].filter(Boolean).join(" · ");
   const bg=TINTV[catIdx(m.category_id)%4];
@@ -635,7 +641,7 @@ function openMemory(id){
   ${media.length?`<div class="gal">${media.map((x,i)=>`<button type="button" data-v="${i}" aria-label="Abrir ${x.kind==="video"?"vídeo":"foto"} ${i+1}">${x.thumb||x.kind==="photo"?`<img src="${esc(i===0&&x.kind==="photo"?blob(x.id):mediaThumb(x))}" alt="" loading="lazy">`:""}${x.kind==="video"?`<span class="th"><span class="play">▶</span></span>`:""}</button>`).join("")}</div>`:""}
   ${m.text?`<p class="memtxt">${esc(m.text)}</p>`:""}
   ${tags.length?`<div class="tags">${tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:""}
-  <div class="actions">${it?`<button class="btn" type="button" id="vi">Ver a ideia</button>`:""}${media[0]&&(media[0].thumb||media[0].kind==="photo")?`<button class="btn" type="button" id="rq">Reenquadrar capa</button>`:""}<button class="btn" type="button" id="ed">Editar</button><button class="btn danger" type="button" id="ap">Apagar</button></div><div id="cf"></div></div>`;
+  <div class="actions">${it?`<button class="btn" type="button" id="vi">Ver a ideia</button>`:""}${media.some(temImg)?`<button class="btn" type="button" id="rq">Mudar capa</button>`:""}<button class="btn" type="button" id="ed">Editar</button><button class="btn danger" type="button" id="ap">Apagar</button></div><div id="cf"></div></div>`;
   openFull(html,(ov,close)=>{
     ov.querySelector("#bk").onclick=close;
     const rq=ov.querySelector("#rq");if(rq)rq.onclick=()=>openCrop(m);
@@ -650,17 +656,21 @@ function openMemory(id){
   });
 }
 function openCrop(m){
-  const f=m.media[0],k=capaOf(m)||{x:50,y:50,z:1};let x=+k.x||50,y=+k.y||50,z=Math.max(1,+k.z||1),busy=false;
-  const src=f.kind==="photo"?blob(f.id):mediaThumb(f);
+  const fotos=m.media.filter(temImg);let f=temImg(capaMedia(m))?capaMedia(m):fotos[0];
+  const k=capaOf(m)||{x:50,y:50,z:1};let x=+k.x||50,y=+k.y||50,z=Math.max(1,+k.z||1),busy=false;
+  const srcOf=a=>a.kind==="photo"?blob(a.id):mediaThumb(a);
   openFull(`<div class="pg"><button class="back" type="button" id="bk">‹ Voltar</button>
   <div class="mh"><small>Capa da memória</small><h1>${esc(m.title)}</h1></div>
-  <div class="crop" id="cr"><img src="${esc(src)}" alt=""></div>
+  ${fotos.length>1?`<label class="f">Escolha a foto da capa</label><div class="pick" id="pk">${fotos.map((a,i)=>`<button type="button" data-i="${i}" aria-label="Foto ${i+1}" aria-pressed="${a.id===f.id}"><img src="${esc(mediaThumb(a))}" alt="" loading="lazy"></button>`).join("")}</div><label class="f">Enquadramento</label>`:""}
+  <div class="crop" id="cr"><img src="${esc(srcOf(f))}" alt=""></div>
   <p class="hint">Arraste a foto para escolher o que aparece na capa.</p>
   <label class="f" for="zm" style="margin-top:14px">Zoom</label><input class="zoom" type="range" id="zm" min="1" max="3" step="0.01" value="${z}">
   <div class="actions"><button class="btn pri" type="button" id="sv">Salvar capa</button><button class="btn" type="button" id="rs">Voltar ao centro</button></div></div>`,(ov,close)=>{
     const cr=ov.querySelector("#cr"),img=cr.querySelector("img"),zm=ov.querySelector("#zm");
     const cl=v=>Math.min(100,Math.max(0,v));
     const draw=()=>{img.style.cssText=capaStyle({x,y,z})};draw();
+    ov.querySelectorAll("#pk [data-i]").forEach(b=>b.onclick=()=>{f=fotos[+b.dataset.i];img.src=srcOf(f);x=50;y=50;z=1;zm.value=1;draw();
+      ov.querySelectorAll("#pk [data-i]").forEach(o=>o.setAttribute("aria-pressed",String(o===b)))});
     let p=null;
     cr.addEventListener("pointerdown",e=>{p={sx:e.clientX,sy:e.clientY,x,y};cr.setPointerCapture(e.pointerId)});
     cr.addEventListener("pointermove",e=>{if(!p)return;const r=cr.getBoundingClientRect();
@@ -674,7 +684,7 @@ function openCrop(m){
       try{const {data,error:e1}=await sb.from("settings").select("value").eq("id","capas");if(e1)throw e1;
         const all={...((data&&data[0]&&data[0].value)||{})};all[m.id]={p:f.id,x:r(x),y:r(y),z:r(z)};
         const {error}=await sb.from("settings").upsert({id:"capas",value:all});if(error)throw error;
-        S.capas=all;renderAll();scheduleLoad(50);close();toast("Capa reenquadrada.")}
+        S.capas=all;renderAll();scheduleLoad(50);close();toast("Capa atualizada.")}
       catch(_){busy=false;b.disabled=false;b.textContent="Salvar capa";toast("Não consegui salvar. Confere a internet e tenta de novo.")}};
   });
 }
