@@ -349,6 +349,15 @@ async function logout(){await sb.auth.signOut();location.reload()}
   loadAll();startRealtime();
 })();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+/* ---------- atualização automática ---------- */
+const VERSAO="2026-12-01b";
+async function checaVersao(){
+  try{const t=await (await fetch("index.html?v="+Date.now(),{cache:"no-store"})).text();
+    const v=(t.match(/const VERSAO="([^"]+)"/)||[])[1];
+    if(v&&v!==VERSAO&&!stack.length){try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload()}}catch(_){}
+}
+window.addEventListener("load",()=>setTimeout(checaVersao,3000));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checaVersao()});
 function maybeAskNames(){
   if(S.askedNames||!ready()||!S.ready.n)return;
   if(!S.names||!S.names.a){S.askedNames=true;openSettings(true)}
