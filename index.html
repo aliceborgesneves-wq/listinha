@@ -107,6 +107,9 @@ textarea.t{min-height:90px;resize:vertical}
 .catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
 .catgrid button{border:1.5px solid var(--ink);background:#fff;border-radius:8px;min-height:44px;padding:4px 8px;font-size:13px;text-align:left;line-height:1.2}
 .catgrid button[aria-pressed="true"]{background:var(--coral);font-weight:700}
+.catgrid .catnew{border-style:dashed;background:transparent;font-weight:700}
+.catadd{display:flex;gap:6px;margin-top:8px;align-items:stretch}.catadd[hidden]{display:none}
+.catadd .em{width:56px;flex:none;text-align:center}.catadd #caN{flex:1;min-width:0}
 .hearts button{font-size:22px;color:var(--heart);background:none;border:0;min-width:44px;min-height:44px;padding:0}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .btn{border:1.5px solid var(--ink);background:#fff;border-radius:8px;min-height:46px;padding:0 16px;font-size:15px}
@@ -120,6 +123,8 @@ textarea.t{min-height:90px;resize:vertical}
 .hint{font-size:12.5px;color:var(--muted);margin:6px 0 0}
 .res{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:6px}
 .res button{width:100%;text-align:left;border:1.5px dashed var(--ink);background:#fff;border-radius:8px;padding:8px 10px;font-size:14px}
+.res:empty{margin:0}
+.res a{color:var(--ink);font-weight:700}
 .res small{display:block;color:var(--muted);font-size:12px}
 .pinok{display:inline-block;background:var(--t-mint);border-radius:6px;padding:2px 8px;font-size:13px;margin-top:6px}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:8px}
@@ -260,7 +265,7 @@ const fmtLong=s=>{const d=parseD(s);return d.toLocaleDateString("pt-BR",{weekday
 const fmtDate=s=>{const d=parseD(s);return d.getDate()+" de "+MESES[d.getMonth()]+" de "+d.getFullYear()};
 const fmtShort=s=>{const d=parseD(s);return d.getDate()+" "+MES3[d.getMonth()]};
 const COST=["Grátis","$","$$","$$$"];
-const DUR={rapido:"Rapidinho",tarde:"Uma tarde",dia:"Dia inteiro",viagem:"Viagem"};
+const DUR={rapido:"Rapidinho",horas:"Algumas horinhas",tarde:"Uma tarde",dia:"Dia inteiro",viagem:"Viagem"};
 const TINT=["c0","c1","c2","c3"];
 const TINTV=["var(--t-coral)","var(--t-sun)","var(--t-mint)","var(--t-sky)"];
 const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"";
@@ -279,7 +284,7 @@ const cat=id=>S.cats.find(c=>c.id===id);
 const catIdx=id=>Math.max(0,S.cats.findIndex(c=>c.id===id));
 const isDone=it=>S.mems.some(m=>m.item_id===it.id);
 const memsOf=it=>S.mems.filter(m=>m.item_id===it.id).sort((a,b)=>b.date.localeCompare(a.date));
-const nameOf=k=>k==="a"?(S.names?.a||"Pessoa 1"):k==="b"?(S.names?.b||"Pessoa 2"):k==="ambos"?"os dois":"";
+const nameOf=k=>k==="a"?(S.names?.a||"Pessoa 1"):k==="b"?(S.names?.b||"Pessoa 2"):k==="ambos"?"os dois":/^outro:/.test(k||"")?k.slice(6):"";
 const ready=()=>S.ready.c&&S.ready.i&&S.ready.m;
 const COLS={categories:["id","name","emoji","sort","created_at"],
   items:["id","title","category_id","suggested_by","place_name","lat","lng","link","cost","duration","desire","notes","created_at"],
@@ -350,7 +355,7 @@ async function logout(){await sb.auth.signOut();location.reload()}
 })();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-01b";
+const VERSAO="2026-12-06a";
 async function checaVersao(){
   try{const t=await (await fetch("index.html?v="+Date.now(),{cache:"no-store"})).text();
     const v=(t.match(/const VERSAO="([^"]+)"/)||[])[1];
@@ -442,31 +447,63 @@ function openFull(html,mount,cls="full"){
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&stack.length){e.preventDefault();stack[stack.length-1]()}});
 function seg(name,opts,val){return `<div class="seg" data-seg="${name}" role="group">${opts.map(([v,l])=>`<button type="button" data-v="${esc(v)}" aria-pressed="${String(v)===String(val)}">${esc(l)}</button>`).join("")}</div>`}
 function bindSeg(root,name,cb,allowNone=true){
-  root.querySelectorAll(`[data-seg="${name}"] button`).forEach(b=>b.onclick=()=>{
+  root.querySelectorAll(`[data-seg="${name}"] button[data-v]`).forEach(b=>b.onclick=()=>{
     const on=b.getAttribute("aria-pressed")==="true";
-    root.querySelectorAll(`[data-seg="${name}"] button`).forEach(x=>x.setAttribute("aria-pressed","false"));
+    root.querySelectorAll(`[data-seg="${name}"] button[data-v]`).forEach(x=>x.setAttribute("aria-pressed","false"));
     if(on&&allowNone){cb(null)}else{b.setAttribute("aria-pressed","true");cb(b.dataset.v)}
   });
 }
 
-/* ---------- lugar (busca pelo Claude) ---------- */
-function placeHtml(p){return `<label class="f" for="pl">Lugar</label><input class="t" id="pl" value="${esc(p.place_name||"")}" placeholder="Nome do lugar ou endereço" autocomplete="off"><div class="row" style="margin-top:6px"><button class="btn" type="button" id="plFind">Achar no mapa</button><button class="btn" type="button" id="plHere">Estou aqui</button><span id="plOk">${p.lat!=null?`<span class="pinok">📍 Marcado no mapa</span>`:""}</span></div><ul class="res" id="plRes"></ul>`}
+/* ---------- lugar (busca por nome do lugar ou endereço) ---------- */
+function placeHtml(p){return `<label class="f" for="pl">Lugar</label><input class="t" id="pl" value="${esc(p.place_name||"")}" placeholder="Nome do lugar ou endereço. Ex.: Padaria Pãozinho" autocomplete="off" enterkeyhint="search"><ul class="res" id="plRes"></ul><div class="row" style="margin-top:6px"><button class="btn" type="button" id="plFind">Achar no mapa</button><button class="btn" type="button" id="plHere">Estou aqui</button><span id="plOk">${p.lat!=null?`<span class="pinok">📍 Marcado no mapa</span>`:""}</span></div>`}
+function placeBias(){
+  const pts=[...S.mems,...S.items].filter(o=>o.lat!=null&&o.lng!=null).sort((a,b)=>(b.created_at||"").localeCompare(a.created_at||"")).slice(0,15);
+  if(!pts.length)return null;
+  return {lat:pts.reduce((s,o)=>s+o.lat,0)/pts.length,lng:pts.reduce((s,o)=>s+o.lng,0)/pts.length};
+}
+async function searchPlaces(q){
+  const b=placeBias();
+  try{
+    const r=await fetch("https://photon.komoot.io/api/?limit=8&lang=default&q="+encodeURIComponent(q)+(b?`&lat=${b.lat.toFixed(4)}&lon=${b.lng.toFixed(4)}&location_bias_scale=0.3`:""));
+    const j=await r.json();const seen=new Set(),out=[];
+    for(const f of j.features||[]){
+      const x=f.properties||{},[lng,lat]=f.geometry.coordinates;
+      const key=x.osm_type+x.osm_id;if(seen.has(key))continue;seen.add(key);
+      const rua=[x.street,x.housenumber].filter(Boolean).join(", ");
+      const onde=[x.district||x.locality,x.city,x.state].filter((v,k,a)=>v&&a.indexOf(v)===k);
+      const nome=x.name||rua||onde[0]||q;
+      const end=[x.name?rua:"",...onde].filter(Boolean).join(" · ")||x.country||"";
+      out.push({nome,end,lat,lng,curto:[nome,x.name?rua:"",x.district||x.city].filter(Boolean).join(", ")});
+      if(out.length>=6)break;
+    }
+    if(out.length)return out;
+  }catch(_){}
+  const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=pt-BR&limit=5&q="+encodeURIComponent(q));
+  const list=await r.json();
+  return list.map(x=>{const nome=x.name||x.display_name.split(",")[0];return {nome,end:x.display_name,lat:+x.lat,lng:+x.lon,curto:x.display_name.split(",").slice(0,3).join(",")}});
+}
 function bindPlace(root,p){
-  const inp=root.querySelector("#pl"),ok=root.querySelector("#plOk"),res=root.querySelector("#plRes");
-  inp.oninput=()=>{p.place_name=inp.value;if(p.lat!=null){p.lat=null;p.lng=null;ok.innerHTML=""}};
+  const inp=root.querySelector("#pl"),ok=root.querySelector("#plOk"),res=root.querySelector("#plRes"),fb=root.querySelector("#plFind");
+  let tm=0,seq=0;
   const mark=(lat,lng)=>{p.lat=Math.round(lat*1e5)/1e5;p.lng=Math.round(lng*1e5)/1e5;ok.innerHTML=`<span class="pinok">📍 Marcado no mapa</span>`;res.innerHTML=""};
-  root.querySelector("#plFind").onclick=async ev=>{
-    const q=inp.value.trim();if(!q){toast("Escreve o nome do lugar primeiro.");return}
-    const btn=ev.currentTarget;btn.disabled=true;btn.textContent="Procurando…";res.innerHTML="";
+  const gmaps=q=>`<li class="hint">Não achou? <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}" target="_blank" rel="noopener">Procura no Google Maps</a>, copia o endereço e cola aqui.</li>`;
+  const run=async(q,manual)=>{
+    const my=++seq;
+    if(manual){fb.disabled=true;fb.textContent="Procurando…"}
+    res.innerHTML=`<li class="hint">Procurando…</li>`;
     try{
-      const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=pt-BR&limit=5&q="+encodeURIComponent(q));
-      const list=await r.json();
-      if(!list.length)res.innerHTML=`<li class="hint">Não achei esse lugar. Tenta escrever com a cidade junto.</li>`;
-      else{res.innerHTML=list.map((x,i)=>`<li><button type="button" data-i="${i}">${esc(x.name||x.display_name.split(",")[0])}<small>${esc(x.display_name)}</small></button></li>`).join("");
-        res.querySelectorAll("button").forEach(b=>b.onclick=()=>{const x=list[+b.dataset.i];mark(+x.lat,+x.lon)})}
-    }catch(e){res.innerHTML=`<li class="hint">Não deu pra buscar agora. Confere a internet e tenta de novo.</li>`}
-    btn.disabled=false;btn.textContent="Achar no mapa";
+      const list=await searchPlaces(q);if(my!==seq)return;
+      if(!list.length)res.innerHTML=`<li class="hint">Não achei esse lugar. Tenta com o bairro ou a cidade junto.</li>`+gmaps(q);
+      else{res.innerHTML=list.map((x,i)=>`<li><button type="button" data-i="${i}">${esc(x.nome)}<small>${esc(x.end)}</small></button></li>`).join("")+gmaps(q);
+        res.querySelectorAll("button").forEach(b=>b.onclick=()=>{const x=list[+b.dataset.i];inp.value=x.curto;p.place_name=x.curto;mark(x.lat,x.lng)})}
+    }catch(e){if(my===seq)res.innerHTML=`<li class="hint">Não deu pra buscar agora. Confere a internet e tenta de novo.</li>`}
+    if(manual){fb.disabled=false;fb.textContent="Achar no mapa"}
   };
+  inp.oninput=()=>{p.place_name=inp.value;if(p.lat!=null){p.lat=null;p.lng=null;ok.innerHTML=""}
+    clearTimeout(tm);const q=inp.value.trim();if(q.length<3){seq++;res.innerHTML="";return}
+    tm=setTimeout(()=>run(q,false),450)};
+  inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();fb.click()}};
+  fb.onclick=()=>{clearTimeout(tm);const q=inp.value.trim();if(!q){toast("Escreve o nome do lugar primeiro.");inp.focus();return}run(q,true)};
   root.querySelector("#plHere").onclick=ev=>{
     if(!navigator.geolocation){toast("Este celular não deixou pegar a localização.");return}
     const btn=ev.currentTarget;btn.disabled=true;btn.textContent="Localizando…";
@@ -475,14 +512,36 @@ function bindPlace(root,p){
   };
 }
 
+/* ---------- escolher ou criar categoria ---------- */
+function catPickHtml(sel){return `<div class="catgrid" data-seg="cat">${S.cats.map(c=>`<button type="button" data-v="${esc(c.id)}" aria-pressed="${sel===c.id}">${esc(c.emoji)} ${esc(c.name)}</button>`).join("")}<button type="button" class="catnew" id="catNew">＋ Nova categoria</button></div><div class="catadd" id="catAdd" hidden><input class="t em" id="caE" maxlength="4" placeholder="✨" aria-label="Emoji"><input class="t" id="caN" maxlength="40" placeholder="Nome da categoria" autocomplete="off"><button class="btn pri" type="button" id="caOk">Criar</button></div>`}
+function bindCatPick(r,cb){
+  bindSeg(r,"cat",cb);
+  const box=r.querySelector("#catAdd"),nI=r.querySelector("#caN"),eI=r.querySelector("#caE"),okB=r.querySelector("#caOk"),nb=r.querySelector("#catNew");
+  nb.onclick=()=>{box.hidden=!box.hidden;if(!box.hidden)nI.focus()};
+  nI.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();okB.click()}};
+  okB.onclick=async()=>{
+    const nm=nI.value.trim();if(!nm){toast("Escreve o nome da categoria.");nI.focus();return}
+    const ja=S.cats.find(c=>c.name.toLowerCase()===nm.toLowerCase());
+    const c=ja||{id:uid(),name:nm,emoji:eI.value.trim()||"✨",sort:S.cats.reduce((m,x)=>Math.max(m,x.sort??0),-1)+1,created_at:new Date().toISOString()};
+    if(!ja){okB.disabled=true;try{await save("categories",c);S.cats.push(c)}catch(_){okB.disabled=false;return}okB.disabled=false}
+    let b=r.querySelector(`[data-seg="cat"] button[data-v="${CSS.escape(c.id)}"]`);
+    if(!b){b=document.createElement("button");b.type="button";b.dataset.v=c.id;b.textContent=c.emoji+" "+c.name;nb.before(b)}
+    r.querySelectorAll(`[data-seg="cat"] button[data-v]`).forEach(x=>x.setAttribute("aria-pressed","false"));
+    b.setAttribute("aria-pressed","true");cb(c.id);
+    bindSeg(r,"cat",cb);
+    nI.value="";eI.value="";box.hidden=true;toast(ja?"Essa categoria já existia, escolhi ela.":"Categoria criada.");
+  };
+}
+
 /* ---------- nova ideia / editar ---------- */
 function openItemForm(it){
   const e=it?{...it}:{id:uid(),title:"",category_id:S.filter!=="all"?S.filter:null,suggested_by:null,place_name:"",lat:null,lng:null,link:"",cost:null,duration:null,desire:2,notes:"",created_at:new Date().toISOString()};
-  const nm=[["a",nameOf("a")],["b",nameOf("b")],["ambos","Os dois"]];
+  const outro=/^outro:/.test(e.suggested_by||"")?e.suggested_by.slice(6):"";
+  const nm=[["a",nameOf("a")],["b",nameOf("b")],["ambos","Os dois"],["outro","Outra pessoa"]];
   const html=`<label class="f" for="ti">O que vocês querem fazer?</label><input class="t" id="ti" value="${esc(e.title)}" maxlength="140" autofocus placeholder="Ex.: Comer no japonês da Liberdade">
-  <label class="f">Categoria</label><div class="catgrid" data-seg="cat">${S.cats.map(c=>`<button type="button" data-v="${esc(c.id)}" aria-pressed="${e.category_id===c.id}">${esc(c.emoji)} ${esc(c.name)}</button>`).join("")||`<span class="hint">Crie categorias em Ajustes.</span>`}</div>
+  <label class="f">Categoria</label>${catPickHtml(e.category_id)}
   <label class="f">Vontade</label><div class="hearts row" id="hearts"></div>
-  <label class="f">Quem sugeriu</label>${seg("by",nm,e.suggested_by)}
+  <label class="f">Quem sugeriu</label>${seg("by",nm,outro?"outro":e.suggested_by)}<input class="t" id="byo" value="${esc(outro)}" maxlength="60" placeholder="Quem foi? Ex.: Pai da Lista" autocomplete="off" style="margin-top:6px${outro?"":";display:none"}">
   ${placeHtml(e)}
   <label class="f" for="li">Link</label><input class="t" id="li" value="${esc(e.link)}" placeholder="Instagram, ingresso, receita…" inputmode="url" autocomplete="off">
   <label class="f">Custo</label>${seg("cost",COST.map((l,i)=>[i,l]),e.cost)}
@@ -492,12 +551,15 @@ function openItemForm(it){
   openSheet(it?"Editar ideia":"Nova ideia",html,(r,close)=>{
     const hearts=r.querySelector("#hearts");
     const drawH=()=>{hearts.innerHTML=[1,2,3].map(n=>`<button type="button" data-h="${n}" aria-label="${n} de 3" aria-pressed="${e.desire===n}">${n<=e.desire?"♥":"♡"}</button>`).join("");hearts.querySelectorAll("button").forEach(b=>b.onclick=()=>{e.desire=+b.dataset.h;drawH()})};drawH();
-    bindSeg(r,"cat",v=>e.category_id=v);bindSeg(r,"by",v=>e.suggested_by=v);
+    bindCatPick(r,v=>e.category_id=v);
+    const byo=r.querySelector("#byo");
+    bindSeg(r,"by",v=>{e.suggested_by=v;byo.style.display=v==="outro"?"":"none";if(v==="outro")byo.focus()});
     bindSeg(r,"cost",v=>e.cost=v==null?null:+v);bindSeg(r,"dur",v=>e.duration=v);
     bindPlace(r,e);
     r.querySelector("#sv").onclick=async()=>{
       e.title=r.querySelector("#ti").value.trim();if(!e.title){toast("Dá um nome pra ideia.");r.querySelector("#ti").focus();return}
       e.link=normLink(r.querySelector("#li").value);e.notes=r.querySelector("#no").value.trim();e.place_name=r.querySelector("#pl").value.trim();
+      if(e.suggested_by==="outro"||/^outro:/.test(e.suggested_by||"")){const q=byo.value.trim();if(!q){toast("Escreve quem sugeriu.");byo.focus();return}e.suggested_by="outro:"+q.slice(0,60)}
       try{await save("items",e);close();toast(it?"Ideia atualizada.":"Ideia na lista!")}catch(_){}
     };
   });
@@ -582,7 +644,7 @@ function openMemForm(item,mem){
   <p class="hint">Quantos quiserem, em várias levas. Cada vídeo pode ter até 50 MB.</p><div class="thumbs" id="mth"></div>
   <label class="f" for="mx">Quer contar alguma coisa?</label><textarea class="t" id="mx" placeholder="Uma frase, uma piada interna, o que deu errado…">${esc(e.text)}</textarea>
   ${placeHtml(e)}
-  ${avulsa?`<label class="f">Categoria</label><div class="catgrid" data-seg="cat">${S.cats.map(c=>`<button type="button" data-v="${esc(c.id)}" aria-pressed="${e.category_id===c.id}">${esc(c.emoji)} ${esc(c.name)}</button>`).join("")}</div>`:""}
+  ${avulsa?`<label class="f">Categoria</label>${catPickHtml(e.category_id)}`:""}
   <label class="f">Fariam de novo?</label>${seg("ag",[["sim","Sim"],["nao","Uma vez bastou"]],e.again===true?"sim":e.again===false?"nao":"")}
   <div class="actions"><button class="btn pri" type="button" id="ms">Guardar memória</button></div>`;
   openSheet(mem?"Editar memória":"Guardar memória",html,(r,close)=>{
@@ -595,7 +657,7 @@ function openMemForm(item,mem){
     };draw();
     r.querySelector("#mf").onchange=ev=>{for(const f of ev.target.files){if(f.type.startsWith("video/")&&f.size>MAXV){toast(`“${f.name}” passa de 50 MB e não cabe.`);continue}f._url=URL.createObjectURL(f);newFiles.push(f)}ev.target.value="";draw()};
     bindPlace(r,e);
-    if(avulsa)bindSeg(r,"cat",v=>e.category_id=v);
+    if(avulsa)bindCatPick(r,v=>e.category_id=v);
     bindSeg(r,"ag",v=>e.again=v==="sim"?true:v==="nao"?false:null);
     const btn=r.querySelector("#ms");
     btn.onclick=async()=>{
@@ -815,7 +877,7 @@ function openRaffle(){
   const f={cat:null,cost:null,time:null,again:"nao"};
   const html=`<label class="f">Categoria</label><div class="catgrid" data-seg="cat"><button type="button" data-v="" aria-pressed="true">Tanto faz</button>${S.cats.filter(c=>S.items.some(i=>i.category_id===c.id)).map(c=>`<button type="button" data-v="${esc(c.id)}" aria-pressed="false">${esc(c.emoji)} ${esc(c.name)}</button>`).join("")}</div>
   <label class="f">Gastar no máximo</label>${seg("cost",[["","Tanto faz"],["0","Nada"],["1","$"],["2","$$"]],"")}
-  <label class="f">Tempo que vocês têm</label>${seg("time",[["","Tanto faz"],["rapido","Pouquinho"],["tarde","Uma tarde"],["dia","O dia todo"]],"")}
+  <label class="f">Tempo que vocês têm</label>${seg("time",[["","Tanto faz"],["rapido","Pouquinho"],["horas","Algumas horas"],["tarde","Uma tarde"],["dia","O dia todo"]],"")}
   <label class="f">Incluir o que já fizeram e marcaram “faria de novo”?</label>${seg("ag",[["sim","Sim"],["nao","Não"]],"nao")}
   <div class="roleta" id="rl" aria-live="polite">?</div><div id="rr"></div>
   <div class="actions"><button class="btn pri" type="button" id="go">Sortear</button></div>`;
@@ -824,7 +886,7 @@ function openRaffle(){
     let spinning=false;
     r.querySelector("#go").onclick=()=>{
       if(spinning)return;
-      const fits=t=>!f.time?true:f.time==="rapido"?t==="rapido":f.time==="tarde"?(!t||t==="rapido"||t==="tarde"):(!t||t!=="viagem");
+      const RK={rapido:0,horas:1,tarde:2,dia:3,viagem:4};const fits=t=>!f.time?true:!t?RK[f.time]>=2:RK[t]<=RK[f.time];
       const pool=S.items.filter(it=>{
         const d=isDone(it);
         if(d&&!(f.again==="sim"&&S.mems.some(m=>m.item_id===it.id&&m.again===true)))return false;
