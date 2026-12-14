@@ -162,13 +162,24 @@ a{color:var(--ink)}
 .viewer .ed{position:absolute;top:80px;bottom:80px;width:22%;border:0;background:none;z-index:1}
 .viewer .ed.l{left:0}.viewer .ed.r{right:0}
 /* mapa */
-#map{height:calc(100vh - 190px);height:calc(100dvh - 190px);min-height:320px;border:1.5px solid var(--ink);border-radius:8px;background:#e9f0f4;margin-top:10px}
+#map{position:relative;z-index:0;height:calc(100vh - 190px);height:calc(100dvh - 190px);min-height:320px;border:1.5px solid var(--ink);border-radius:8px;background:#e9f0f4;margin-top:10px}
 .leaflet-container{font-family:var(--hand)}
 .papel{filter:saturate(.55) sepia(.12) brightness(1.03)}
 .leaflet-control-attribution{font-size:9px}
 .mk{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--ink),0 3px 8px rgba(0,0,0,.3);overflow:hidden;background:var(--t-sun);display:grid;place-items:center;font-size:20px}
 .leaflet-container .leaflet-marker-pane .mk img{width:100%;height:100%;object-fit:cover;display:block}
 .mk{position:relative}
+.mpop .leaflet-popup-content-wrapper{border:1.5px solid var(--ink);border-radius:10px;padding:0;overflow:hidden;background:var(--paper,#fbfaf7);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.mpop .leaflet-popup-content{margin:0;width:230px!important;font:inherit;color:var(--ink)}
+.mpop .leaflet-popup-tip{border:1.5px solid var(--ink);background:var(--paper,#fbfaf7)}
+.mpop a.leaflet-popup-close-button{top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:rgba(44,47,58,.75);color:#fff;font-size:18px;line-height:24px;text-align:center}
+.mpop .pc{aspect-ratio:4/3;position:relative;overflow:hidden;background:var(--t-sun);display:grid;place-items:center;font-size:34px}
+.leaflet-container .mpop .pc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.mpop .pb{padding:10px 12px 12px}
+.mpop .pb b{display:block;font-size:17px;line-height:1.2}
+.mpop .pb small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.mpop .pb p{margin:8px 0 0;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mpop .pb button{margin-top:10px;width:100%;min-height:38px;border:1.5px solid var(--ink);border-radius:8px;background:var(--ink);color:#fff;font:inherit;font-size:14px}
 .pin{font-size:18px;width:38px;height:38px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--coral);border:1.5px solid var(--ink);display:grid;place-items:center}
 .pin span{transform:rotate(45deg)}
 .mapmsg{background:var(--paper);border:1.5px solid var(--ink);border-radius:8px;padding:10px 12px;font-size:13.5px;margin-top:10px}
@@ -356,7 +367,7 @@ async function logout(){await sb.auth.signOut();location.reload()}
 })();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-14a";
+const VERSAO="2026-12-14b";
 async function checaVersao(){
   try{const t=await (await fetch("index.html?v="+Date.now(),{cache:"no-store"})).text();
     const v=(t.match(/const VERSAO="([^"]+)"/)||[])[1];
@@ -785,6 +796,15 @@ function renderMem(){
 
 /* ---------- mapa ---------- */
 let map=null,layer=null,world=false;
+function memPopup(m){
+  const cm=capaMedia(m),f=temImg(cm)?cm:(m.media||[]).find(temImg),c=cat(m.category_id);
+  const d=document.createElement("div");
+  d.innerHTML=`<div class="pc">${f?`<img src="${esc(mediaThumb(f))}" alt="" style="${f===cm?capaStyle(capaOf(m)):""}">`:`<span aria-hidden="true">${esc(c?c.emoji:"❀")}</span>`}</div>
+  <div class="pb"><b>${esc(m.title)}</b><small>${esc(fmtShort(m.date))} ${parseD(m.date).getFullYear()}${m.place_name?" · 📍 "+esc(m.place_name):""}</small>
+  ${m.text?`<p>${esc(m.text)}</p>`:""}<button type="button">Ver memória</button></div>`;
+  d.querySelector("button").onclick=()=>{map.closePopup();openMemory(m.id)};
+  return d;
+}
 function ajustaMapa(){
   const el=document.getElementById("map");if(!el||!el.offsetParent)return;
   const nav=document.querySelector("nav.tabs .in")||document.querySelector("nav.tabs");
@@ -807,7 +827,11 @@ function renderMapa(){
   if(S.mapMode==="fomos"){
     for(const m of S.mems){if(m.lat==null||m.lng==null)continue;const cm=capaMedia(m),f=temImg(cm)?cm:(m.media||[]).find(temImg);const c=cat(m.category_id);
       const icon=L.divIcon({className:"",iconSize:[44,44],iconAnchor:[22,22],html:`<div class="mk">${f?`<img src="${esc(mediaThumb(f))}" alt="" style="${f===cm?capaStyle(capaOf(m)):""}">`:esc(c?c.emoji:"❀")}</div>`});
-      L.marker([m.lat,m.lng],{icon,title:m.title,keyboard:true}).on("click",()=>openMemory(m.id)).addTo(layer);pts.push([m.lat,m.lng])}
+      const mk=L.marker([m.lat,m.lng],{icon,title:m.title,keyboard:true}).addTo(layer);pts.push([m.lat,m.lng]);
+      mk.bindPopup(()=>memPopup(m),{className:"mpop",maxWidth:240,minWidth:230,offset:[0,-18],autoPanPadding:[16,16]});
+      mk.off("click",mk._openPopup);
+      mk.on("click",()=>{const z=Math.max(map.getZoom(),15);map.closePopup();
+        map.once("moveend",()=>mk.openPopup());map.flyTo([m.lat,m.lng],z,{duration:.7})});}
   }else{
     for(const it of S.items){if(isDone(it)||it.lat==null||it.lng==null)continue;const c=cat(it.category_id);
       const icon=L.divIcon({className:"",iconSize:[38,38],iconAnchor:[19,40],html:`<div class="pin"><span>${esc(c?c.emoji:"📌")}</span></div>`});
