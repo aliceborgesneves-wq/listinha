@@ -367,7 +367,7 @@ async function logout(){await sb.auth.signOut();location.reload()}
 })();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-14b";
+const VERSAO="2026-12-14c";
 async function checaVersao(){
   try{const t=await (await fetch("index.html?v="+Date.now(),{cache:"no-store"})).text();
     const v=(t.match(/const VERSAO="([^"]+)"/)||[])[1];
@@ -796,6 +796,7 @@ function renderMem(){
 
 /* ---------- mapa ---------- */
 let map=null,layer=null,world=false;
+let vistaAntes=null,trocando=false;
 function memPopup(m){
   const cm=capaMedia(m),f=temImg(cm)?cm:(m.media||[]).find(temImg),c=cat(m.category_id);
   const d=document.createElement("div");
@@ -823,6 +824,7 @@ function renderMapa(){
     layer=L.layerGroup().addTo(map);
   }
   setTimeout(ajustaMapa,60);
+  trocando=true;map.closePopup();trocando=false;vistaAntes=null;
   layer.clearLayers();const pts=[];
   if(S.mapMode==="fomos"){
     for(const m of S.mems){if(m.lat==null||m.lng==null)continue;const cm=capaMedia(m),f=temImg(cm)?cm:(m.media||[]).find(temImg);const c=cat(m.category_id);
@@ -830,8 +832,11 @@ function renderMapa(){
       const mk=L.marker([m.lat,m.lng],{icon,title:m.title,keyboard:true}).addTo(layer);pts.push([m.lat,m.lng]);
       mk.bindPopup(()=>memPopup(m),{className:"mpop",maxWidth:240,minWidth:230,offset:[0,-18],autoPanPadding:[16,16]});
       mk.off("click",mk._openPopup);
-      mk.on("click",()=>{const z=Math.max(map.getZoom(),15);map.closePopup();
-        map.once("moveend",()=>mk.openPopup());map.flyTo([m.lat,m.lng],z,{duration:.7})});}
+      mk.on("click",()=>{const z=Math.max(map.getZoom(),15);
+        if(!map._popup||!map.hasLayer(map._popup))vistaAntes={c:map.getCenter(),z:map.getZoom()};
+        trocando=true;map.closePopup();trocando=false;
+        map.once("moveend",()=>mk.openPopup());map.flyTo([m.lat,m.lng],z,{duration:.7})});
+      mk.on("popupclose",()=>{if(trocando||!vistaAntes)return;const v=vistaAntes;vistaAntes=null;map.flyTo(v.c,v.z,{duration:.7})});}
   }else{
     for(const it of S.items){if(isDone(it)||it.lat==null||it.lng==null)continue;const c=cat(it.category_id);
       const icon=L.divIcon({className:"",iconSize:[38,38],iconAnchor:[19,40],html:`<div class="pin"><span>${esc(c?c.emoji:"📌")}</span></div>`});
