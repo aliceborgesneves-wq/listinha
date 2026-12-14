@@ -167,7 +167,8 @@ a{color:var(--ink)}
 .papel{filter:saturate(.55) sepia(.12) brightness(1.03)}
 .leaflet-control-attribution{font-size:9px}
 .mk{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--ink),0 3px 8px rgba(0,0,0,.3);overflow:hidden;background:var(--t-sun);display:grid;place-items:center;font-size:20px}
-.mk img{width:100%;height:100%;object-fit:cover}
+.leaflet-container .leaflet-marker-pane .mk img{width:100%;height:100%;object-fit:cover;display:block}
+.mk{position:relative}
 .pin{font-size:18px;width:38px;height:38px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--coral);border:1.5px solid var(--ink);display:grid;place-items:center}
 .pin span{transform:rotate(45deg)}
 .mapmsg{background:var(--paper);border:1.5px solid var(--ink);border-radius:8px;padding:10px 12px;font-size:13.5px;margin-top:10px}
@@ -355,7 +356,7 @@ async function logout(){await sb.auth.signOut();location.reload()}
 })();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-06a";
+const VERSAO="2026-12-14a";
 async function checaVersao(){
   try{const t=await (await fetch("index.html?v="+Date.now(),{cache:"no-store"})).text();
     const v=(t.match(/const VERSAO="([^"]+)"/)||[])[1];
@@ -784,6 +785,14 @@ function renderMem(){
 
 /* ---------- mapa ---------- */
 let map=null,layer=null,world=false;
+function ajustaMapa(){
+  const el=document.getElementById("map");if(!el||!el.offsetParent)return;
+  const nav=document.querySelector("nav.tabs .in")||document.querySelector("nav.tabs");
+  const fim=nav?nav.getBoundingClientRect().top:window.innerHeight;
+  el.style.height=Math.max(260,Math.floor(fim-el.getBoundingClientRect().top-12))+"px";
+  if(map)map.invalidateSize();
+}
+window.addEventListener("resize",()=>setTimeout(ajustaMapa,100));
 function renderMapa(){
   $("#mapChips").innerHTML=`<button class="chip c0" type="button" data-m="fomos" aria-pressed="${S.mapMode==="fomos"}">📸 Onde fomos</button><button class="chip c3" type="button" data-m="queremos" aria-pressed="${S.mapMode==="queremos"}">📌 Onde queremos ir</button>`;
   $("#mapChips").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{S.mapMode=b.dataset.m;renderMapa()});
@@ -793,11 +802,11 @@ function renderMapa(){
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,className:"papel",attribution:"© OpenStreetMap"}).addTo(map);
     layer=L.layerGroup().addTo(map);
   }
-  setTimeout(()=>map.invalidateSize(),60);
+  setTimeout(ajustaMapa,60);
   layer.clearLayers();const pts=[];
   if(S.mapMode==="fomos"){
-    for(const m of S.mems){if(m.lat==null||m.lng==null)continue;const f=(m.media||[]).find(x=>x.thumb||x.kind==="photo");const c=cat(m.category_id);
-      const icon=L.divIcon({className:"",iconSize:[44,44],iconAnchor:[22,22],html:`<div class="mk">${f?`<img src="${esc(mediaThumb(f))}" alt="">`:esc(c?c.emoji:"❀")}</div>`});
+    for(const m of S.mems){if(m.lat==null||m.lng==null)continue;const cm=capaMedia(m),f=temImg(cm)?cm:(m.media||[]).find(temImg);const c=cat(m.category_id);
+      const icon=L.divIcon({className:"",iconSize:[44,44],iconAnchor:[22,22],html:`<div class="mk">${f?`<img src="${esc(mediaThumb(f))}" alt="" style="${f===cm?capaStyle(capaOf(m)):""}">`:esc(c?c.emoji:"❀")}</div>`});
       L.marker([m.lat,m.lng],{icon,title:m.title,keyboard:true}).on("click",()=>openMemory(m.id)).addTo(layer);pts.push([m.lat,m.lng])}
   }else{
     for(const it of S.items){if(isDone(it)||it.lat==null||it.lng==null)continue;const c=cat(it.category_id);
