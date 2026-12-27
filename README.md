@@ -4,7 +4,8 @@ Caderno de ideias e memórias em listinhas privadas: do casal, da família, dos 
 
 - `index.html`, `sw.js`, `manifest.webmanifest`: o endereço de sempre, que só leva para `grupos/`. A Listinha antiga, com senha compartilhada, está no histórico até o commit b909ff2
 - `grupos/index.html`: versão em grupos, com visual Planner, ideias, sorteio, memórias, mapa e retrospectiva de uma listinha
-- `grupos/js`: contas, perfil, hub, integrantes, papéis e convites
+- `grupos/js/grupos.js`: contas, perfil, hub, integrantes, papéis e convites
+- `grupos/js/memorias.js`: corações, memórias, relatos, comentários, memórias maiores, busca, cópia e cartão
 - `grupos/config.js`: qual banco a versão em grupos usa.
 - `supabase/migrations`: tabelas, regras de acesso e funções. `supabase/voltar`: como desfazer
 - `icons/`, `vendor/`: ícones e bibliotecas, usados pelas duas
@@ -21,6 +22,7 @@ npm run banco            # banco local, com dados inventados
 npm run site             # http://127.0.0.1:3000/grupos/ (e-mails caem em http://127.0.0.1:54324)
 npm run test:permissoes  # tenta furar as regras chamando o servidor direto
 npm run test:telas       # roteiro da Alice e do Lucas em telas de celular
+npm run test:memorias    # votos, viagem com memórias dentro, relatos, cópia, busca, cartão e saída
 npm run test:convivencia # site atual e grupos no mesmo banco, entrada das memórias e volta
 npm run test:migracao    # ida e volta da atualização sobre linhas antigas inventadas
 ```
@@ -47,4 +49,18 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - Listinha excluída pode ser recuperada por 30 dias. O apagamento definitivo depois disso ainda não é automático.
 - Endereços de foto valem 1 hora. Só fotos, sem vídeo.
 
-Ficam para depois: votos por pessoa, relatos, comentários, participantes e migração das memórias do casal (Fase 2), cópia ao sair (Fase 3), cobrança (Fase 5), entrar com Google ou Apple.
+## Regras das Fases 2 e 3
+
+- Voto de 1 a 3 corações por pessoa. A média conta só quem votou e ainda participa. Os corações de antes aparecem apagados até o primeiro voto.
+- Cada voto pode ser sem nome, por escolha de quem vota. O servidor não devolve o autor desse voto a ninguém, nem a administradores.
+- Um relato por pessoa em cada memória, e só o autor edita. O texto que já existia aparece como primeiro relato, de quem guardou a memória. Sem autoria registrada, um administrador cuida dele.
+- Comentário: só o autor edita (pela API, ainda sem tela), e o autor ou um administrador apaga.
+- "Quem estava" aceita integrantes e nomes de fora. Marcar alguém não dá acesso a nada.
+- Memória maior tem um nível só. Qualquer integrante cria, edita e põe memórias dentro. Desfaz quem criou ou um administrador, e as memórias de dentro continuam.
+- Memória com foto, relato ou comentário de outra pessoa só um administrador apaga inteira.
+- Cópia para outra listinha: vai o que é seu, o de quem também está no destino e o de quem liberou em Ajustes. O resto fica de fora. As fotos são duplicadas, então uma cópia não depende da outra, e a origem não aparece.
+- Ao sair dá para guardar uma cópia só de leitura do que se via. Foto apagada no original some dela. Quem é removido por um administrador não ganha cópia.
+- Cartão para o Instagram é desenhado no celular e só sai de lá se a pessoa mandar.
+- Para desfazer: `supabase/voltar/20261228000000_memorias.sql`, antes de `private.return_legacy` ou da volta da Fase 1.
+
+Ficam para depois: foto de capa em ideia, copiar uma memória maior inteira, IA, notificações, "nesse dia" e widgets (Fase 4), cobrança (Fase 5), entrar com Google ou Apple.

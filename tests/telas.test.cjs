@@ -83,7 +83,7 @@ test("roteiro completo",{timeout:100000},async t=>{
     const p=await abrir();await p.goto(link);await p.getByText("Esse convite foi cancelado").waitFor();await p.context().close();
   });
   await passo("9. sair, excluir, recuperar e trocar a senha",async()=>{
-    await ajustes(alice);await b(alice,"Sair da listinha").click();await alice.locator(".confirm .full").click();await alice.getByText("Você saiu").waitFor();A.equal(await alice.locator("[data-l]").count(),1);
+    await ajustes(alice);await b(alice,"Sair da listinha").click();await b(alice,"Sair sem cópia").click();await alice.getByText("Você saiu").waitFor();A.equal(await alice.locator("[data-l]").count(),1);
     await alice.locator("[data-l]").click();await alice.locator("#v-lista .empty").waitFor();await ajustes(alice);A.equal(await b(alice,"Sair da listinha").count(),0);await b(alice,"Excluir listinha").click();await alice.locator(".confirm .full").click();
     await b(alice,"Recuperar").click();await alice.locator("[data-l]").waitFor();
     await ajustes(alice);await b(alice,"Sair deste celular").click();await b(alice,"Esqueci a senha").click();const e=`alice-${id}@exemplo.test`;await fetch(`${MAIL}/api/v1/messages`,{method:"DELETE"});
