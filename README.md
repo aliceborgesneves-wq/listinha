@@ -2,11 +2,12 @@
 
 Caderno de ideias e memórias em listinhas privadas: do casal, da família, dos amigos ou de uma pessoa só. Site estático (PWA), sem etapa de montagem, com contas, dados e fotos no Supabase.
 
-- `index.html`: visual Planner, ideias, sorteio, memórias, mapa e retrospectiva de uma listinha
-- `js/grupos.js` e `js/grupos.css`: contas, perfil, hub, integrantes, papéis e convites
-- `config.js`: qual banco o site usa. **Vazio nesta versão**, então publicar este branch tira a Listinha do ar até existir um banco pronto
+- `index.html`, `sw.js`, `manifest.webmanifest`: a Listinha atual do casal, com senha compartilhada. Não muda nesta etapa
+- `grupos/index.html`: versão em grupos, com visual Planner, ideias, sorteio, memórias, mapa e retrospectiva de uma listinha
+- `grupos/js`: contas, perfil, hub, integrantes, papéis e convites
+- `grupos/config.js`: qual banco a versão em grupos usa. É o mesmo da Listinha atual
 - `supabase/migrations`: tabelas, regras de acesso e funções. `supabase/voltar`: como desfazer
-- `sw.js`, `manifest.webmanifest`, `icons/`, `vendor/`: instalação no celular e bibliotecas
+- `icons/`, `vendor/`: ícones e bibliotecas, usados pelas duas
 
 A chave do Supabase no site é a publicável. Quem protege os dados são as regras do banco, por listinha, papel e início do histórico.
 
@@ -17,11 +18,22 @@ Precisa de Node, Docker e `psql`.
 ```
 npm install
 npm run banco            # banco local, com dados inventados
-npm run site             # http://127.0.0.1:3000 (e-mails caem em http://127.0.0.1:54324)
+npm run site             # http://127.0.0.1:3000/grupos/ (e-mails caem em http://127.0.0.1:54324)
 npm run test:permissoes  # tenta furar as regras chamando o servidor direto
 npm run test:telas       # roteiro da Alice e do Lucas em telas de celular
+npm run test:convivencia # site atual e grupos no mesmo banco, entrada das memórias e volta
+npm run test:site-atual # a página atual, sem mudanças, sobre o banco atualizado
 npm run test:migracao    # ida e volta da atualização sobre linhas antigas inventadas
 ```
+
+## Convivência com a Listinha atual
+
+1. A migração não altera nenhuma linha. O que existe hoje fica sem `listinha_id`, e só a conta do casal enxerga. Contas novas só veem as próprias listinhas. Aplicar a migração **antes** de publicar.
+2. A versão em grupos fica em `/listinha/grupos/`, para teste com conteúdo inventado.
+3. Com a aprovação dos dois, `private.adopt_legacy(alice, lucas, nome)` leva tudo para a listinha deles, e o endereço principal passa a abrir a versão nova.
+4. `private.return_legacy(listinha, alice, lucas)` desfaz o passo 3, levando de volta também o que entrou depois.
+
+O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No teste, a confirmação de e-mail fica desligada e a recuperação de senha por e-mail não funciona. Antes de convidar amigos é preciso ligar um serviço de envio.
 
 ## Regras da Fase 1
 

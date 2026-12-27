@@ -46,4 +46,8 @@ do $$ declare t text; begin
     end if;
   end loop;
 end $$;
-insert into storage.buckets (id, name, public) values ('media','media',false) on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('media','media',false,52428800,array['image/*','video/*']) on conflict (id) do nothing;
+create index if not exists items_category_id_idx on public.items(category_id);
+create index if not exists memories_item_id_idx on public.memories(item_id);
+create index if not exists memories_category_id_idx on public.memories(category_id);
+create index if not exists media_memory_id_idx on public.media(memory_id);

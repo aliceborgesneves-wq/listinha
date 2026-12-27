@@ -45,9 +45,9 @@ main{flex:1;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-top:6px;padding-bottom:0;scrollbar-width:none;border-bottom:1.5px solid var(--ink)}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1.5px solid var(--ink);border-bottom:0;border-radius:8px 8px 0 0;padding:8px 12px 5px;font-size:13px;background:var(--t-plain);min-height:40px;white-space:nowrap}
-.chip[aria-pressed="true"]{background:var(--cor,var(--coral));font-weight:700}
+.chip[aria-pressed="true"]{background:var(--coral);font-weight:700}
 .chip.c0{background:var(--t-coral)}.chip.c1{background:var(--t-sun)}.chip.c2{background:var(--t-mint)}.chip.c3{background:var(--t-sky)}
-.chip.c0[aria-pressed="true"],.chip.c1[aria-pressed="true"],.chip.c2[aria-pressed="true"],.chip.c3[aria-pressed="true"]{background:var(--cor,var(--coral))}
+.chip.c0[aria-pressed="true"],.chip.c1[aria-pressed="true"],.chip.c2[aria-pressed="true"],.chip.c3[aria-pressed="true"]{background:var(--coral)}
 .items{list-style:none;margin:0;padding:6px 0 0}
 .it{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px dashed #dcd9d0}
 .ck{width:30px;height:30px;flex:none;display:grid;place-items:center;border:0;background:none;padding:0}
@@ -229,21 +229,18 @@ a{color:var(--ink)}
 .loading{padding:40px 0;text-align:center;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
-<link rel="stylesheet" href="js/grupos.css">
+
 </head><body>
 <div class="app" id="app">
   <div class="edge" aria-hidden="true"></div>
-  <div class="faixa" id="faixa" hidden>Versão de teste. Não guarde memória de verdade aqui.</div>
   <header class="top wrap">
-    <button class="volta" id="btnVolta" aria-label="Voltar para as minhas listinhas" type="button" hidden>‹</button>
     <div>
-      <h1 class="logo" id="titulo">Listinha</h1>
+      <h1 class="logo">Listinha</h1>
       <div class="sub" id="resumo">abrindo o caderno…</div>
     </div>
     <button class="gear" id="btnAjustes" aria-label="Ajustes" type="button">⚙</button>
   </header>
   <main class="wrap" id="main">
-    <section id="v-hub" hidden></section>
     <section id="v-lista"></section>
     <section id="v-mapa" hidden>
       <div class="chips" id="mapChips"></div>
@@ -254,7 +251,7 @@ a{color:var(--ink)}
     <section id="v-retro" hidden></section>
   </main>
   <div class="fabs" id="fabs"></div>
-  <nav class="tabs" id="abas" aria-label="Seções" hidden><div class="in">
+  <nav class="tabs" aria-label="Seções"><div class="in">
     <button class="tb" data-tab="lista" type="button"><i>✎</i><span>Lista</span></button>
     <button class="tb" data-tab="mapa" type="button"><i>⌖</i><span>Mapa</span></button>
     <button class="tb" data-tab="mem" type="button"><i>❀</i><span>Memórias</span></button>
@@ -264,7 +261,6 @@ a{color:var(--ink)}
 
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="config.js"></script>
 <script>
 "use strict";
 /* ---------- utilidades ---------- */
@@ -292,41 +288,34 @@ const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 function toast(msg){const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 
 /* ---------- estado ---------- */
-const CFG=window.LISTINHA||{};
-const sb=CFG.url&&CFG.key?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"listinha-conta"}}):null;
-const S={cats:[],items:[],mems:[],ready:false,failed:false,urls:{},
-  me:null,perfil:null,lists:null,convites:[],g:null,membros:[],
-  tab:"lista",filter:"all",showDone:false,mapMode:"fomos",retroYear:null};
+const SB_URL="https://mikirffifhgifjmlbubu.supabase.co", SB_KEY="sb_publishable_u-jdKfuYAxuBd_aM0PJukw_A_N5Ndmi", CASAL="casal@listinha.app";
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"listinha-sessao"}});
+const S={cats:[],items:[],mems:[],names:null,capas:{},ready:{c:false,i:false,m:false,n:false},failed:false,urls:{},
+  tab:"lista",filter:"all",showDone:false,mapMode:"fomos",retroYear:null,askedNames:false};
 const cat=id=>S.cats.find(c=>c.id===id);
 const catIdx=id=>Math.max(0,S.cats.findIndex(c=>c.id===id));
 const isDone=it=>S.mems.some(m=>m.item_id===it.id);
 const memsOf=it=>S.mems.filter(m=>m.item_id===it.id).sort((a,b)=>b.date.localeCompare(a.date));
-const membro=id=>S.membros.find(m=>m.id===id);
-const nomeDe=id=>!id?"":membro(id)?.name||"ex-integrante";
-const junta=a=>a.length>1?a.slice(0,-1).join(", ")+" e "+a[a.length-1]:a[0]||"";
-const quemSugeriu=it=>junta([...(it.suggested_ids||[]).map(nomeDe),...(/^outro:/.test(it.suggested_by||"")?[it.suggested_by.slice(6)]:[])]);
-const souAdmin=()=>S.g?.role==="admin";
-const possoApagar=o=>souAdmin()||o.created_by===S.me;
-const ready=()=>S.ready;
-const COLS={categories:["id","listinha_id","name","emoji","sort","created_at"],
-  items:["id","listinha_id","title","category_id","suggested_by","suggested_ids","place_name","lat","lng","link","cost","duration","desire","notes","created_at"],
-  memories:["id","listinha_id","item_id","category_id","title","date","text","place_name","lat","lng","again","cover","created_at"]};
+const nameOf=k=>k==="a"?(S.names?.a||"Pessoa 1"):k==="b"?(S.names?.b||"Pessoa 2"):k==="ambos"?"os dois":/^outro:/.test(k||"")?k.slice(6):"";
+const ready=()=>S.ready.c&&S.ready.i&&S.ready.m;
+const COLS={categories:["id","name","emoji","sort","created_at"],
+  items:["id","title","category_id","suggested_by","place_name","lat","lng","link","cost","duration","desire","notes","created_at"],
+  memories:["id","item_id","category_id","title","date","text","place_name","lat","lng","again","created_at"]};
 const pick=(col,o)=>{const r={};for(const k of COLS[col])if(o[k]!==undefined)r[k]=o[k]===""&&k!=="title"&&k!=="name"?null:o[k];return r};
 async function save(col,obj){
-  const {error}=await sb.from(col).upsert(pick(col,{...obj,listinha_id:obj.listinha_id||S.g.id}));
-  if(error){toast(/JWT|auth/i.test(error.message)?"A sessão expirou. Entra de novo.":"Não consegui salvar. Confere a internet e tenta de novo.");throw error}
+  const {error}=await sb.from(col).upsert(pick(col,obj));
+  if(error){toast(/JWT|auth/i.test(error.message)?"A sessão expirou. Entra de novo com a senha.":"Não consegui salvar. Confere a internet e tenta de novo.");throw error}
   scheduleLoad(50);
 }
-async function del(col,id){const {data,error}=await sb.from(col).delete().eq("id",id).select("id");if(error)throw error;if(!data.length)throw new Error("sem permissão");scheduleLoad(50)}
+async function del(col,id){const {error}=await sb.from(col).delete().eq("id",id);if(error)throw error;scheduleLoad(50)}
 
 /* ---------- arquivos ---------- */
-// Endereços de foto valem 1 hora: quem sai de uma listinha não fica com links que ainda abrem.
-const blob=p=>p?(S.urls[p]?.u||""):"";
-async function signMissing(paths){
-  const lim=Date.now()+15*60e3,need=[...new Set(paths.filter(Boolean))].filter(p=>!(S.urls[p]?.ate>lim));
+const blob=p=>p?(S.urls[p]||""):"";
+async function signMissing(){
+  const need=[...new Set(S.mems.flatMap(m=>(m.media||[]).flatMap(x=>[x.id,x.thumb]).filter(Boolean)))].filter(p=>!S.urls[p]);
   for(let i=0;i<need.length;i+=100){
-    const {data,error}=await sb.storage.from("media").createSignedUrls(need.slice(i,i+100),3600);
-    if(error||!data)continue;for(const d of data)if(d.signedUrl)S.urls[d.path]={u:d.signedUrl,ate:Date.now()+3600e3};
+    const {data,error}=await sb.storage.from("media").createSignedUrls(need.slice(i,i+100),60*60*24*7);
+    if(error||!data)continue;for(const d of data)if(d.signedUrl)S.urls[d.path]=d.signedUrl;
   }
   return need.length>0;
 }
@@ -335,43 +324,50 @@ async function removeFiles(paths){paths=paths.filter(Boolean);if(paths.length)aw
 /* ---------- carregar ---------- */
 let loadTimer=null,loading=false,again=false;
 function scheduleLoad(ms=400){clearTimeout(loadTimer);loadTimer=setTimeout(loadAll,ms)}
-async function todas(q){
-  const out=[];for(let i=0;;i+=1000){const {data,error}=await q().range(i,i+999);if(error)throw error;out.push(...data);if(data.length<1000)return out}
-}
 async function loadAll(){
-  if(!S.me)return;
-  if(!S.g)return loadHub();
   if(loading){again=true;return}loading=true;
-  const gid=S.g.id,meu=()=>S.g?.id===gid;
   try{
-    const de=t=>sb.from(t).select(t==="memories"?"*, media(*)":"*").eq("listinha_id",gid);
-    const [g,mb,c,i,m]=await Promise.all([sb.from("listinhas").select("*").eq("id",gid).is("deleted_at",null).maybeSingle(),
-      todas(()=>sb.from("memberships").select("role,joined_at,history_from,profiles(id,name,username,avatar)").eq("listinha_id",gid).order("joined_at").order("user_id")),
-      todas(()=>de("categories").order("sort").order("id")),todas(()=>de("items").order("id")),
-      todas(()=>de("memories").order("date",{ascending:false}).order("id"))]);
-    if(g.error)throw g.error;
-    if(meu()){
-      const membros=mb.map(({profiles:p,...r})=>({...r,...p})),eu=membros.find(x=>x.id===S.me);
-      if(!g.data||!eu){sairDaTela("Você não participa mais dessa listinha.")}
-      else{
-        S.g={...g.data,role:eu.role};S.membros=membros;S.cats=c;S.items=i;
-        S.mems=m.map(({media,...r})=>({...r,date:String(r.date).slice(0,10),media:media.sort((a,b)=>a.sort-b.sort).map(x=>({id:x.path,thumb:x.thumb_path,kind:x.kind,row:x.id,sort:x.sort,by:x.created_by}))}));
-        S.ready=true;S.failed=false;renderAll();
-        if(await signMissing(S.mems.flatMap(x=>x.media.flatMap(y=>[y.id,y.thumb])))&&meu())renderAll();
-      }
-    }
-  }catch(e){if(meu()){if(!ready()){S.failed=true;renderAll()}else toast("Sem internet agora. Mostrando o que já tinha carregado.")}}
+    const [c,i,m,md,st]=await Promise.all([sb.from("categories").select("*").order("sort"),sb.from("items").select("*"),
+      sb.from("memories").select("*").order("date",{ascending:false}),sb.from("media").select("*").order("sort"),sb.from("settings").select("*").in("id",["nomes","capas"])]);
+    const err=[c,i,m,md,st].find(x=>x.error);if(err)throw err.error;
+    const byMem={};for(const x of md.data)(byMem[x.memory_id]??=[]).push({id:x.path,thumb:x.thumb_path,kind:x.kind,row:x.id,sort:x.sort});
+    S.cats=c.data;S.items=i.data;S.mems=m.data.map(r=>({...r,date:String(r.date).slice(0,10),media:byMem[r.id]||[]}));
+    const stN=st.data.find(r=>r.id==="nomes"),stC=st.data.find(r=>r.id==="capas");S.names=stN?stN.value:null;S.capas=stC&&stC.value||{};S.ready={c:true,i:true,m:true,n:true};S.failed=false;
+    renderAll();maybeAskNames();
+    if(await signMissing())renderAll();
+  }catch(e){if(!ready()){S.failed=true;renderAll()}else toast("Sem internet agora. Mostrando o que já tinha carregado.")}
   loading=false;if(again){again=false;scheduleLoad(100)}
 }
 function startRealtime(){
-  sb.channel("listinha").on("postgres_changes",{event:"*",schema:"public"},()=>{if(S.g)scheduleLoad(500)}).subscribe();
+  sb.channel("listinha").on("postgres_changes",{event:"*",schema:"public"},()=>scheduleLoad(500)).subscribe();
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")scheduleLoad(100)});
-  setInterval(()=>{if(document.visibilityState==="visible"&&!stack.length)scheduleLoad(0)},60e3);
 }
 
+/* ---------- senha ---------- */
+function showLogin(msg){
+  const el=document.createElement("div");el.className="full";el.id="login";
+  el.innerHTML=`<div class="pg" style="display:flex;flex-direction:column;justify-content:center"><h1 class="logo" style="font-size:44px">Listinha</h1><p class="sub" style="margin-bottom:24px">o caderno de vocês dois</p>
+  <form id="lf"><label class="f" for="pw">Senha de vocês dois</label><input class="t" type="password" id="pw" autocomplete="current-password" autofocus required>
+  <p class="hint" id="le" role="alert">${esc(msg||"")}</p><div class="actions"><button class="btn pri" type="submit" id="lb">Entrar</button></div></form>
+  <p class="hint" style="margin-top:24px">Depois de entrar uma vez, o celular lembra.</p></div>`;
+  document.body.appendChild(el);
+  el.querySelector("#lf").onsubmit=async ev=>{ev.preventDefault();const b=el.querySelector("#lb");b.disabled=true;b.textContent="Abrindo…";
+    const {error}=await sb.auth.signInWithPassword({email:CASAL,password:el.querySelector("#pw").value});
+    if(error){b.disabled=false;b.textContent="Entrar";el.querySelector("#le").textContent=/fetch|network/i.test(error.message)?"Sem internet. Tenta de novo.":"Senha errada. Confere e tenta de novo.";return}
+    el.remove();loadAll();startRealtime()};
+}
+async function logout(){await sb.auth.signOut();location.reload()}
+
+/* ---------- início ---------- */
+(async function boot(){
+  renderAll();
+  const {data}=await sb.auth.getSession();
+  if(!data||!data.session){showLogin();return}
+  loadAll();startRealtime();
+})();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-27-grupos";
+const VERSAO="2026-12-14c";
 async function checaVersao(){
   try{const t=await (await fetch("index.html?v="+Date.now(),{cache:"no-store"})).text();
     const v=(t.match(/const VERSAO="([^"]+)"/)||[])[1];
@@ -379,17 +375,16 @@ async function checaVersao(){
 }
 window.addEventListener("load",()=>setTimeout(checaVersao,3000));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checaVersao()});
+function maybeAskNames(){
+  if(S.askedNames||!ready()||!S.ready.n)return;
+  if(!S.names||!S.names.a){S.askedNames=true;openSettings(true)}
+}
+
 /* ---------- render geral ---------- */
 document.querySelectorAll(".tb").forEach(b=>b.addEventListener("click",()=>{S.tab=b.dataset.tab;renderAll();window.scrollTo(0,0)}));
-
+$("#btnAjustes").addEventListener("click",()=>openSettings(false));
 
 function renderAll(){
-  const hub=!S.g;
-  $("#v-hub").hidden=!hub;$("#abas").hidden=hub;$("#btnVolta").hidden=hub;
-  $("#app").className="app"+(hub?"":" cor-"+S.g.color);
-  $("#titulo").textContent=hub?"Listinha":S.g.name;$("#titulo").classList.toggle("nome",!hub);$("#resumo").classList.toggle("arroba",hub);
-  if(hub){for(const t of ["lista","mapa","mem","retro"])$("#v-"+t).hidden=true;$("#fabs").innerHTML="";renderHub();return}
-  $("#btnAjustes").innerHTML="⚙";$("#btnAjustes").setAttribute("aria-label","Ajustes da listinha");
   const ideias=S.items.filter(i=>!isDone(i)).length;
   $("#resumo").textContent=ready()?`${pl(ideias,"ideia","ideias")} · ${pl(S.mems.length,"memória","memórias")}`:(S.failed?"caderno fechado":"abrindo o caderno…");
   document.querySelectorAll(".tb").forEach(b=>b.toggleAttribute("aria-current",b.dataset.tab===S.tab)||b.dataset.tab===S.tab&&b.setAttribute("aria-current","page"));
@@ -419,7 +414,7 @@ function itemMeta(it){
   if(c)parts.push(c.emoji+" "+c.name);
   if(it.cost!=null)parts.push(COST[it.cost]);
   if(it.duration)parts.push(DUR[it.duration]);
-  const q=quemSugeriu(it);if(q)parts.push("ideia de "+q);
+  if(it.suggested_by)parts.push(it.suggested_by==="ambos"?"ideia dos dois":"ideia de "+nameOf(it.suggested_by));
   return parts.join(" · ");
 }
 function renderLista(){
@@ -431,8 +426,8 @@ function renderLista(){
   if(S.filter!=="all")list=list.filter(i=>i.category_id===S.filter);
   const chips=`<div class="chips" role="toolbar" aria-label="Filtrar"><button class="chip" type="button" data-f="all" aria-pressed="${S.filter==="all"}">Tudo</button>${usedCats.map(c=>`<button class="chip ${TINT[catIdx(c.id)%4]}" type="button" data-f="${esc(c.id)}" aria-pressed="${S.filter===c.id}">${esc(c.emoji)} ${esc(c.name)}</button>`).join("")}${nDone?`<button class="chip" type="button" data-done aria-pressed="${S.showDone}">✓ Feitas (${nDone})</button>`:""}</div>`;
   let body;
-  if(!S.items.length) body=`<div class="empty"><b>A primeira página está em branco</b>Coloque aqui a primeira coisa para fazer algum dia. Só o nome já basta, o resto dá pra completar depois.</div>`;
-  else if(!list.length) body=`<div class="empty"><b>Nada por aqui</b>${S.showDone?"Nenhuma ideia nesse filtro.":"Tudo desse filtro já virou memória. Toque em “✓ Feitas” pra ver."}</div>`;
+  if(!S.items.length) body=`<div class="empty"><b>A primeira página está em branco</b>Coloquem aqui a primeira coisa que vocês querem fazer juntos. Só o nome já basta, o resto dá pra completar depois.</div>`;
+  else if(!list.length) body=`<div class="empty"><b>Nada por aqui</b>${S.showDone?"Nenhuma ideia nesse filtro.":"Tudo desse filtro já virou memória. Toquem em “✓ Feitas” pra ver."}</div>`;
   else body=`<ul class="items">${list.map(it=>{const d=isDone(it);return `<li class="it${d?" done":""}"><button class="ck" type="button" data-ck="${esc(it.id)}" aria-label="${d?"Feita":"Marcar como feita"}: ${esc(it.title)}"><span>${d?"✓":""}</span></button><button class="itb" type="button" data-open="${esc(it.id)}"><span class="tx"><b>${esc(it.title)}</b><small>${esc(itemMeta(it))||"&nbsp;"}</small></span><span class="hv" aria-label="${it.desire||2} de 3 de vontade">${"♥".repeat(it.desire||2)}</span></button></li>`}).join("")}</ul>`;
   el.innerHTML=chips+body;
   el.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.filter=b.dataset.f;renderLista()});
@@ -524,7 +519,7 @@ function bindPlace(root,p){
   root.querySelector("#plHere").onclick=ev=>{
     if(!navigator.geolocation){toast("Este celular não deixou pegar a localização.");return}
     const btn=ev.currentTarget;btn.disabled=true;btn.textContent="Localizando…";
-    navigator.geolocation.getCurrentPosition(pos=>{mark(pos.coords.latitude,pos.coords.longitude);if(!inp.value.trim()){inp.value="Onde eu estava";p.place_name=inp.value}btn.disabled=false;btn.textContent="Estou aqui"},
+    navigator.geolocation.getCurrentPosition(pos=>{mark(pos.coords.latitude,pos.coords.longitude);if(!inp.value.trim()){inp.value="Onde a gente estava";p.place_name=inp.value}btn.disabled=false;btn.textContent="Estou aqui"},
       ()=>{toast("Não consegui a localização. Confere se o celular deixou.");btn.disabled=false;btn.textContent="Estou aqui"},{enableHighAccuracy:true,timeout:15000});
   };
 }
@@ -552,14 +547,13 @@ function bindCatPick(r,cb){
 
 /* ---------- nova ideia / editar ---------- */
 function openItemForm(it){
-  const e=it?{...it}:{id:uid(),title:"",category_id:S.filter!=="all"?S.filter:null,suggested_by:null,suggested_ids:[],place_name:"",lat:null,lng:null,link:"",cost:null,duration:null,desire:2,notes:"",created_at:new Date().toISOString()};
+  const e=it?{...it}:{id:uid(),title:"",category_id:S.filter!=="all"?S.filter:null,suggested_by:null,place_name:"",lat:null,lng:null,link:"",cost:null,duration:null,desire:2,notes:"",created_at:new Date().toISOString()};
   const outro=/^outro:/.test(e.suggested_by||"")?e.suggested_by.slice(6):"";
-  const por=new Set(e.suggested_ids||[]);
-  const quem=[...S.membros.map(m=>[m.id,m.name]),...[...por].filter(i=>!membro(i)).map(i=>[i,nomeDe(i)])];
-  const html=`<label class="f" for="ti">O que entra na lista?</label><input class="t" id="ti" value="${esc(e.title)}" maxlength="140" autofocus placeholder="Ex.: Comer no japonês da Liberdade">
+  const nm=[["a",nameOf("a")],["b",nameOf("b")],["ambos","Os dois"],["outro","Outra pessoa"]];
+  const html=`<label class="f" for="ti">O que vocês querem fazer?</label><input class="t" id="ti" value="${esc(e.title)}" maxlength="140" autofocus placeholder="Ex.: Comer no japonês da Liberdade">
   <label class="f">Categoria</label>${catPickHtml(e.category_id)}
   <label class="f">Vontade</label><div class="hearts row" id="hearts"></div>
-  <label class="f">Quem sugeriu</label><div class="seg" id="by" role="group">${quem.map(([i,n])=>`<button type="button" data-q="${esc(i)}" aria-pressed="${por.has(i)}">${esc(n)}</button>`).join("")}<button type="button" data-q="outro" aria-pressed="${!!outro}">Outra pessoa</button></div><input class="t" id="byo" value="${esc(outro)}" maxlength="60" placeholder="Quem foi?" aria-label="Nome de quem sugeriu" autocomplete="off" style="margin-top:6px${outro?"":";display:none"}">
+  <label class="f">Quem sugeriu</label>${seg("by",nm,outro?"outro":e.suggested_by)}<input class="t" id="byo" value="${esc(outro)}" maxlength="60" placeholder="Quem foi? Ex.: Pai da Lista" autocomplete="off" style="margin-top:6px${outro?"":";display:none"}">
   ${placeHtml(e)}
   <label class="f" for="li">Link</label><input class="t" id="li" value="${esc(e.link)}" placeholder="Instagram, ingresso, receita…" inputmode="url" autocomplete="off">
   <label class="f">Custo</label>${seg("cost",COST.map((l,i)=>[i,l]),e.cost)}
@@ -571,16 +565,13 @@ function openItemForm(it){
     const drawH=()=>{hearts.innerHTML=[1,2,3].map(n=>`<button type="button" data-h="${n}" aria-label="${n} de 3" aria-pressed="${e.desire===n}">${n<=e.desire?"♥":"♡"}</button>`).join("");hearts.querySelectorAll("button").forEach(b=>b.onclick=()=>{e.desire=+b.dataset.h;drawH()})};drawH();
     bindCatPick(r,v=>e.category_id=v);
     const byo=r.querySelector("#byo");
-    let temOutro=!!outro;
-    r.querySelectorAll("#by [data-q]").forEach(b=>b.onclick=()=>{const q=b.dataset.q,on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));
-      if(q==="outro"){temOutro=on;byo.style.display=on?"":"none";if(on)byo.focus()}else on?por.add(q):por.delete(q)});
+    bindSeg(r,"by",v=>{e.suggested_by=v;byo.style.display=v==="outro"?"":"none";if(v==="outro")byo.focus()});
     bindSeg(r,"cost",v=>e.cost=v==null?null:+v);bindSeg(r,"dur",v=>e.duration=v);
     bindPlace(r,e);
     r.querySelector("#sv").onclick=async()=>{
       e.title=r.querySelector("#ti").value.trim();if(!e.title){toast("Dá um nome pra ideia.");r.querySelector("#ti").focus();return}
       e.link=normLink(r.querySelector("#li").value);e.notes=r.querySelector("#no").value.trim();e.place_name=r.querySelector("#pl").value.trim();
-      e.suggested_ids=[...por];
-      if(temOutro){const q=byo.value.trim();if(!q){toast("Escreve quem sugeriu.");byo.focus();return}e.suggested_by="outro:"+q.slice(0,60)}else if(outro)e.suggested_by=null;
+      if(e.suggested_by==="outro"||/^outro:/.test(e.suggested_by||"")){const q=byo.value.trim();if(!q){toast("Escreve quem sugeriu.");byo.focus();return}e.suggested_by="outro:"+q.slice(0,60)}
       try{await save("items",e);close();toast(it?"Ideia atualizada.":"Ideia na lista!")}catch(_){}
     };
   });
@@ -593,7 +584,7 @@ function openItem(id){
   const rows=[];
   if(c)rows.push(["🏷️",esc(c.emoji+" "+c.name)]);
   rows.push(["♥",`<span class="hv">${"♥".repeat(it.desire||2)}</span> de vontade`]);
-  const qs=quemSugeriu(it);if(qs)rows.push(["💡","Ideia de "+esc(qs)]);
+  if(it.suggested_by)rows.push(["💡",it.suggested_by==="ambos"?"Ideia dos dois":"Ideia de "+esc(nameOf(it.suggested_by))]);
   if(it.place_name||it.lat!=null)rows.push(["📍",`<a href="${esc(mapsUrl(it))}" target="_blank" rel="noopener">${esc(it.place_name||"Ver no mapa")}</a>`]);
   if(safeUrl(it.link))rows.push(["🔗",`<a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.link.replace(/^https?:\/\//,""))}</a>`]);
   if(it.cost!=null)rows.push(["💰",esc(COST[it.cost])]);
@@ -601,15 +592,15 @@ function openItem(id){
   if(it.notes)rows.push(["✎",`<span style="white-space:pre-wrap">${esc(it.notes)}</span>`]);
   const html=`<dl class="det">${rows.map(([a,b])=>`<dt aria-hidden="true">${a}</dt><dd>${b}</dd>`).join("")}</dl>
   ${ms.length?`<label class="f">Virou memória</label><div class="cards">${ms.map(memCard).join("")}</div>`:""}
-  <div class="actions"><button class="btn pri" type="button" id="fz">${ms.length?"Fizemos de novo!":"Fizemos! Guardar memória"}</button><button class="btn" type="button" id="ed">Editar</button>${possoApagar(it)?`<button class="btn danger" type="button" id="ap">Apagar</button>`:""}</div><div id="cf"></div>`;
+  <div class="actions"><button class="btn pri" type="button" id="fz">${ms.length?"Fizemos de novo!":"Fizemos! Guardar memória"}</button><button class="btn" type="button" id="ed">Editar</button><button class="btn danger" type="button" id="ap">Apagar</button></div><div id="cf"></div>`;
   openSheet(it.title,html,(r,close)=>{
     r.querySelector("#fz").onclick=()=>{close();openMemForm(it,null)};
     r.querySelector("#ed").onclick=()=>{close();openItemForm(it)};
     r.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>{close();openMemory(b.dataset.mem)});
-    const ap=r.querySelector("#ap");if(ap)ap.onclick=()=>{
+    r.querySelector("#ap").onclick=()=>{
       r.querySelector("#cf").innerHTML=`<div class="confirm"><p>Apagar “${esc(it.title)}” da lista?${ms.length?" As memórias continuam guardadas.":""}</p><div class="row"><button class="btn danger full" type="button" id="y">Apagar</button><button class="btn" type="button" id="n">Deixa quieto</button></div></div>`;
       r.querySelector("#n").onclick=()=>r.querySelector("#cf").innerHTML="";
-      r.querySelector("#y").onclick=async()=>{try{await del("items",it.id);close();toast("Ideia apagada.")}catch(_){toast("Não consegui apagar. Tenta de novo.")}};
+      r.querySelector("#y").onclick=async()=>{try{for(const m of ms)await save("memories",{...m,item_id:null});await del("items",it.id);close();toast("Ideia apagada.")}catch(_){toast("Não consegui apagar. Tenta de novo.")}};
     };
   });
 }
@@ -622,13 +613,32 @@ async function resizeImage(file){
   const full=await mk(2048,.85),thumb=await mk(640,.78);bmp.close&&bmp.close();
   return {full,thumb};
 }
-const MAXF=20*1024*1024;
-const newPath=ext=>`${S.g.id}/${uid()}.${ext}`;
+function videoThumb(file){
+  return new Promise(res=>{
+    const v=document.createElement("video");const url=URL.createObjectURL(file);let done=false;
+    const fin=b=>{if(done)return;done=true;URL.revokeObjectURL(url);res(b)};
+    setTimeout(()=>fin(null),8000);
+    v.muted=true;v.playsInline=true;v.preload="metadata";v.src=url;
+    v.onloadeddata=()=>{try{v.currentTime=Math.min(.5,(v.duration||1)/2)}catch(_){fin(null)}};
+    v.onseeked=async()=>{try{const s=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement("canvas");c.width=Math.round(v.videoWidth*s)||320;c.height=Math.round(v.videoHeight*s)||240;c.getContext("2d").drawImage(v,0,0,c.width,c.height);fin(await canvasBlob(c,.78))}catch(_){fin(null)}};
+    v.onerror=()=>fin(null);
+  });
+}
+const MAXV=50*1024*1024;
+const newPath=ext=>{const d=new Date();return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${uid()}.${ext}`};
 async function put(b,ext,type){const p=newPath(ext);const {error}=await sb.storage.from("media").upload(p,b,{contentType:type||b.type||"application/octet-stream",cacheControl:"31536000"});if(error){const e=new Error(error.message);e.code=/size|large/i.test(error.message)?"too_large":"upload";throw e}return p}
 async function uploadOne(file){
+  if(file.type.startsWith("video/")){
+    if(file.size>MAXV)throw {code:"too_large"};
+    const th=await videoThumb(file);
+    const ext=(file.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"")||"mp4";
+    const p=await put(file,ext,file.type);let t=null;
+    if(th){try{t=await put(th,"jpg","image/jpeg")}catch(_){}}
+    return {id:p,thumb:t,kind:"video"};
+  }
   let full=file,thumb=null;
   try{const r=await resizeImage(file);full=r.full;thumb=r.thumb}catch(_){}
-  if(full.size>MAXF)throw {code:"too_large"};
+  if(full.size>MAXV)throw {code:"too_large"};
   const p=full===file?await put(file,(file.name.split(".").pop()||"jpg").toLowerCase(),file.type||"image/jpeg"):await put(full,"jpg","image/jpeg");
   let t=null;if(thumb){try{t=await put(thumb,"jpg","image/jpeg")}catch(_){}}
   return {id:p,thumb:t,kind:"photo"};
@@ -640,24 +650,24 @@ function openMemForm(item,mem){
   const e=mem?{...mem,media:[...(mem.media||[])]}:{id:uid(),item_id:item?item.id:null,category_id:item?item.category_id:null,title:item?item.title:"",date:todayStr(),text:"",place_name:item?item.place_name||"":"",lat:item?item.lat??null:null,lng:item?item.lng??null:null,again:null,created_at:new Date().toISOString(),media:[]};
   const removed=new Set();const newFiles=[];let busy=false;
   const avulsa=!e.item_id;
-  const html=`<label class="f" for="mt">Título</label><input class="t" id="mt" value="${esc(e.title)}" maxlength="140" ${item?"":"autofocus"} placeholder="O que aconteceu?">
+  const html=`<label class="f" for="mt">Título</label><input class="t" id="mt" value="${esc(e.title)}" maxlength="140" ${item?"":"autofocus"} placeholder="O que vocês fizeram?">
   <label class="f" for="md">Data</label><input class="t" type="date" id="md" value="${esc(e.date)}" max="${todayStr()}">
-  <label class="f">Fotos</label><label class="pick"><input type="file" id="mf" accept="image/*" multiple>＋ Escolher fotos</label>
-  <p class="hint">Quantas quiser, em várias levas.</p><div class="thumbs" id="mth"></div>
+  <label class="f">Fotos e vídeos</label><label class="pick"><input type="file" id="mf" accept="image/*,video/*" multiple>＋ Escolher fotos e vídeos</label>
+  <p class="hint">Quantos quiserem, em várias levas. Cada vídeo pode ter até 50 MB.</p><div class="thumbs" id="mth"></div>
   <label class="f" for="mx">Quer contar alguma coisa?</label><textarea class="t" id="mx" placeholder="Uma frase, uma piada interna, o que deu errado…">${esc(e.text)}</textarea>
   ${placeHtml(e)}
   ${avulsa?`<label class="f">Categoria</label>${catPickHtml(e.category_id)}`:""}
-  <label class="f">Faria de novo?</label>${seg("ag",[["sim","Sim"],["nao","Uma vez bastou"]],e.again===true?"sim":e.again===false?"nao":"")}
+  <label class="f">Fariam de novo?</label>${seg("ag",[["sim","Sim"],["nao","Uma vez bastou"]],e.again===true?"sim":e.again===false?"nao":"")}
   <div class="actions"><button class="btn pri" type="button" id="ms">Guardar memória</button></div>`;
   openSheet(mem?"Editar memória":"Guardar memória",html,(r,close)=>{
     const th=r.querySelector("#mth");
     const draw=()=>{
-      th.innerHTML=e.media.map((m,i)=>`<div class="th${removed.has(m.id)?" off":""}">${m.thumb||m.kind==="photo"?`<img src="${esc(mediaThumb(m))}" alt="" loading="lazy">`:"vídeo"}${m.kind==="video"?`<span class="play">▶</span>`:""}${souAdmin()||m.by===S.me||!m.row?`<button class="rm" type="button" data-old="${i}" aria-label="${removed.has(m.id)?"Desfazer":"Tirar"}">${removed.has(m.id)?"↺":"✕"}</button>`:""}</div>`).join("")+
-      newFiles.map((f,i)=>`<div class="th"><img src="${esc(f._url)}" alt=""><button class="rm" type="button" data-new="${i}" aria-label="Tirar">✕</button></div>`).join("");
+      th.innerHTML=e.media.map((m,i)=>`<div class="th${removed.has(m.id)?" off":""}">${m.thumb||m.kind==="photo"?`<img src="${esc(mediaThumb(m))}" alt="" loading="lazy">`:"vídeo"}${m.kind==="video"?`<span class="play">▶</span>`:""}<button class="rm" type="button" data-old="${i}" aria-label="${removed.has(m.id)?"Desfazer":"Tirar"}">${removed.has(m.id)?"↺":"✕"}</button></div>`).join("")+
+      newFiles.map((f,i)=>`<div class="th">${f.type.startsWith("image/")?`<img src="${esc(f._url)}" alt="">`:"vídeo"}${f.type.startsWith("video/")?`<span class="play">▶</span>`:""}<button class="rm" type="button" data-new="${i}" aria-label="Tirar">✕</button></div>`).join("");
       th.querySelectorAll("[data-old]").forEach(b=>b.onclick=()=>{const m=e.media[+b.dataset.old];removed.has(m.id)?removed.delete(m.id):removed.add(m.id);draw()});
       th.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>{const f=newFiles.splice(+b.dataset.new,1)[0];URL.revokeObjectURL(f._url);draw()});
     };draw();
-    r.querySelector("#mf").onchange=ev=>{for(const f of ev.target.files){if(!f.type.startsWith("image/")){toast(`“${f.name}” não é foto. A Listinha guarda só fotos.`);continue}f._url=URL.createObjectURL(f);newFiles.push(f)}ev.target.value="";draw()};
+    r.querySelector("#mf").onchange=ev=>{for(const f of ev.target.files){if(f.type.startsWith("video/")&&f.size>MAXV){toast(`“${f.name}” passa de 50 MB e não cabe.`);continue}f._url=URL.createObjectURL(f);newFiles.push(f)}ev.target.value="";draw()};
     bindPlace(r,e);
     if(avulsa)bindCatPick(r,v=>e.category_id=v);
     bindSeg(r,"ag",v=>e.again=v==="sim"?true:v==="nao"?false:null);
@@ -693,8 +703,8 @@ function openMemForm(item,mem){
 
 /* ---------- tela da memória ---------- */
 const temImg=x=>x&&(x.thumb||x.kind==="photo");
-function capaMedia(m){const md=m.media||[],k=m.cover,e=k&&md.find(x=>x.id===k.p&&temImg(x));return e||md[0]}
-function capaOf(m){const f=capaMedia(m),k=m.cover;return f&&k&&k.p===f.id?k:null}
+function capaMedia(m){const md=m.media||[],k=S.capas&&S.capas[m.id],e=k&&md.find(x=>x.id===k.p&&temImg(x));return e||md[0]}
+function capaOf(m){const f=capaMedia(m),k=S.capas&&S.capas[m.id];return f&&k&&k.p===f.id?k:null}
 function capaStyle(k){if(!k)return "";const x=+k.x||50,y=+k.y||50,z=Math.max(1,+k.z||1);return `object-position:${x}% ${y}%;transform:scale(${z});transform-origin:${x}% ${y}%`}
 function memCover(m){
   const c=cat(m.category_id);const f=capaMedia(m);
@@ -710,59 +720,54 @@ function openMemory(id){
   const it=m.item_id&&S.items.find(i=>i.id===m.item_id);
   const tags=[c?c.emoji+" "+c.name:"",m.again===true?"♥ faria de novo":m.again===false?"uma vez bastou":""].filter(Boolean);
   const html=`<div class="pg"><button class="back" type="button" id="bk">‹ Voltar</button>
-  <div class="mh"><small>${esc(fmtLong(m.date))}</small><h1>${esc(m.title)}</h1>${m.place_name?`<small>📍 <a href="${esc(mapsUrl(m))}" target="_blank" rel="noopener">${esc(m.place_name)}</a></small>`:""}${m.created_by&&S.membros.length>1?`<small>Guardada por ${esc(nomeDe(m.created_by))}</small>`:""}</div>
+  <div class="mh"><small>${esc(fmtLong(m.date))}</small><h1>${esc(m.title)}</h1>${m.place_name?`<small>📍 <a href="${esc(mapsUrl(m))}" target="_blank" rel="noopener">${esc(m.place_name)}</a></small>`:""}</div>
   ${media.length?`<div class="gal">${media.map((x,i)=>`<button type="button" data-v="${i}" aria-label="Abrir ${x.kind==="video"?"vídeo":"foto"} ${i+1}">${x.thumb||x.kind==="photo"?`<img src="${esc(i===0&&x.kind==="photo"?blob(x.id):mediaThumb(x))}" alt="" loading="lazy">`:""}${x.kind==="video"?`<span class="th"><span class="play">▶</span></span>`:""}</button>`).join("")}</div>`:""}
   ${m.text?`<p class="memtxt">${esc(m.text)}</p>`:""}
   ${tags.length?`<div class="tags">${tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:""}
-  <div class="actions">${it?`<button class="btn" type="button" id="vi">Ver a ideia</button>`:""}${media.some(temImg)?`<button class="btn" type="button" id="rq">Mudar capa</button>`:""}<button class="btn" type="button" id="ed">Editar</button>${possoApagar(m)?`<button class="btn danger" type="button" id="ap">Apagar</button>`:""}</div><div id="cf"></div></div>`;
+  <div class="actions">${it?`<button class="btn" type="button" id="vi">Ver a ideia</button>`:""}${media.some(temImg)?`<button class="btn" type="button" id="rq">Mudar capa</button>`:""}<button class="btn" type="button" id="ed">Editar</button><button class="btn danger" type="button" id="ap">Apagar</button></div><div id="cf"></div></div>`;
   openFull(html,(ov,close)=>{
     ov.querySelector("#bk").onclick=close;
     const rq=ov.querySelector("#rq");if(rq)rq.onclick=()=>openCrop(m);
     ov.querySelectorAll(".gal [data-v]").forEach(b=>b.onclick=()=>openViewer(media,+b.dataset.v));
     if(it)ov.querySelector("#vi").onclick=()=>{close();openItem(it.id)};
     ov.querySelector("#ed").onclick=()=>{close();openMemForm(it||null,m)};
-    const ap=ov.querySelector("#ap");if(ap)ap.onclick=()=>{
-      if(!souAdmin()&&media.some(x=>x.by!==S.me)){ov.querySelector("#cf").innerHTML=`<div class="confirm"><p>Tem foto de outra pessoa aqui dentro. Só um administrador pode apagar a memória inteira.</p></div>`;return}
-      ov.querySelector("#cf").innerHTML=`<div class="confirm"><p>Apagar esta memória e ${media.length?"as fotos dela":"o que está escrito nela"}? Não dá pra desfazer.</p><div class="row"><button class="btn danger full" type="button" id="y">Apagar de vez</button><button class="btn" type="button" id="n">Deixa quieto</button></div></div>`;
+    ov.querySelector("#ap").onclick=()=>{
+      ov.querySelector("#cf").innerHTML=`<div class="confirm"><p>Apagar esta memória e ${pl(media.length,"arquivo","arquivos")}? Não dá pra desfazer.</p><div class="row"><button class="btn danger full" type="button" id="y">Apagar de vez</button><button class="btn" type="button" id="n">Deixa quieto</button></div></div>`;
       ov.querySelector("#n").onclick=()=>ov.querySelector("#cf").innerHTML="";
-      ov.querySelector("#y").onclick=async()=>{try{await del("memories",m.id);try{await removeFiles(media.flatMap(x=>[x.id,x.thumb]))}catch(_){}close();toast("Memória apagada.")}catch(_){toast("Não consegui apagar. Tenta de novo.")}};
+      ov.querySelector("#y").onclick=async()=>{try{await sb.from("media").delete().eq("memory_id",m.id);await del("memories",m.id);try{await removeFiles(media.flatMap(x=>[x.id,x.thumb]))}catch(_){}close();toast("Memória apagada.")}catch(_){toast("Não consegui apagar. Tenta de novo.")}};
     };
   });
 }
-// Arrastar e dar zoom numa foto. k = {x,y,z} vai sendo atualizado.
-function enquadrar(cr,zm,k){
-  const cl=v=>Math.min(100,Math.max(0,v)),img=cr.querySelector("img");
-  const draw=()=>{img.style.cssText=capaStyle(k);zm.value=k.z};draw();
-  let p=null;
-  cr.addEventListener("pointerdown",e=>{p={sx:e.clientX,sy:e.clientY,x:k.x,y:k.y};cr.setPointerCapture(e.pointerId)});
-  cr.addEventListener("pointermove",e=>{if(!p)return;const r=cr.getBoundingClientRect();
-    k.x=cl(p.x-(e.clientX-p.sx)/r.width*100*1.6/k.z);k.y=cl(p.y-(e.clientY-p.sy)/r.height*100*1.6/k.z);draw()});
-  const end=()=>{p=null};cr.addEventListener("pointerup",end);cr.addEventListener("pointercancel",end);
-  zm.oninput=()=>{k.z=+zm.value;draw()};
-  return ()=>{k.x=50;k.y=50;k.z=1;draw()};
-}
 function openCrop(m){
   const fotos=m.media.filter(temImg);let f=temImg(capaMedia(m))?capaMedia(m):fotos[0];
-  const k0=capaOf(m)||{},k={x:+k0.x||50,y:+k0.y||50,z:Math.max(1,+k0.z||1)};let busy=false;
+  const k=capaOf(m)||{x:50,y:50,z:1};let x=+k.x||50,y=+k.y||50,z=Math.max(1,+k.z||1),busy=false;
   const srcOf=a=>a.kind==="photo"?blob(a.id):mediaThumb(a);
   openFull(`<div class="pg"><button class="back" type="button" id="bk">‹ Voltar</button>
   <div class="mh"><small>Capa da memória</small><h1>${esc(m.title)}</h1></div>
   ${fotos.length>1?`<label class="f">Escolha a foto da capa</label><div class="pick" id="pk">${fotos.map((a,i)=>`<button type="button" data-i="${i}" aria-label="Foto ${i+1}" aria-pressed="${a.id===f.id}"><img src="${esc(mediaThumb(a))}" alt="" loading="lazy"></button>`).join("")}</div><label class="f">Enquadramento</label>`:""}
   <div class="crop" id="cr"><img src="${esc(srcOf(f))}" alt=""></div>
   <p class="hint">Arraste a foto para escolher o que aparece na capa.</p>
-  <label class="f" for="zm" style="margin-top:14px">Zoom</label><input class="zoom" type="range" id="zm" min="1" max="3" step="0.01" value="${k.z}">
+  <label class="f" for="zm" style="margin-top:14px">Zoom</label><input class="zoom" type="range" id="zm" min="1" max="3" step="0.01" value="${z}">
   <div class="actions"><button class="btn pri" type="button" id="sv">Salvar capa</button><button class="btn" type="button" id="rs">Voltar ao centro</button></div></div>`,(ov,close)=>{
     const cr=ov.querySelector("#cr"),img=cr.querySelector("img"),zm=ov.querySelector("#zm");
-    const centro=enquadrar(cr,zm,k);
-    ov.querySelectorAll("#pk [data-i]").forEach(b=>b.onclick=()=>{f=fotos[+b.dataset.i];img.src=srcOf(f);centro();
+    const cl=v=>Math.min(100,Math.max(0,v));
+    const draw=()=>{img.style.cssText=capaStyle({x,y,z})};draw();
+    ov.querySelectorAll("#pk [data-i]").forEach(b=>b.onclick=()=>{f=fotos[+b.dataset.i];img.src=srcOf(f);x=50;y=50;z=1;zm.value=1;draw();
       ov.querySelectorAll("#pk [data-i]").forEach(o=>o.setAttribute("aria-pressed",String(o===b)))});
-    ov.querySelector("#rs").onclick=centro;
+    let p=null;
+    cr.addEventListener("pointerdown",e=>{p={sx:e.clientX,sy:e.clientY,x,y};cr.setPointerCapture(e.pointerId)});
+    cr.addEventListener("pointermove",e=>{if(!p)return;const r=cr.getBoundingClientRect();
+      x=cl(p.x-(e.clientX-p.sx)/r.width*100*1.6/z);y=cl(p.y-(e.clientY-p.sy)/r.height*100*1.6/z);draw()});
+    const end=()=>{p=null};cr.addEventListener("pointerup",end);cr.addEventListener("pointercancel",end);
+    zm.oninput=()=>{z=+zm.value;draw()};
+    ov.querySelector("#rs").onclick=()=>{x=50;y=50;z=1;zm.value=1;draw()};
     ov.querySelector("#bk").onclick=close;
     ov.querySelector("#sv").onclick=async()=>{if(busy)return;busy=true;const b=ov.querySelector("#sv");b.disabled=true;b.textContent="Salvando…";
       const r=n=>Math.round(n*100)/100;
-      try{const cover={p:f.id,x:r(k.x),y:r(k.y),z:r(k.z)};
-        const {error}=await sb.from("memories").update({cover}).eq("id",m.id);if(error)throw error;
-        m.cover=cover;renderAll();scheduleLoad(50);close();toast("Capa atualizada.")}
+      try{const {data,error:e1}=await sb.from("settings").select("value").eq("id","capas");if(e1)throw e1;
+        const all={...((data&&data[0]&&data[0].value)||{})};all[m.id]={p:f.id,x:r(x),y:r(y),z:r(z)};
+        const {error}=await sb.from("settings").upsert({id:"capas",value:all});if(error)throw error;
+        S.capas=all;renderAll();scheduleLoad(50);close();toast("Capa atualizada.")}
       catch(_){busy=false;b.disabled=false;b.textContent="Salvar capa";toast("Não consegui salvar. Confere a internet e tenta de novo.")}};
   });
 }
@@ -783,7 +788,7 @@ function openViewer(media,start){
 /* ---------- memórias (linha do tempo) ---------- */
 function renderMem(){
   const el=$("#v-mem");
-  if(!S.mems.length){el.innerHTML=`<div class="empty" style="padding-top:40px"><b>Nenhuma memória ainda</b>Quando algo da lista acontecer, toque no quadradinho. A ideia vira memória, com fotos e o que mais quiser contar. Dá pra guardar algo que nem estava na lista no botão +.</div>`;return}
+  if(!S.mems.length){el.innerHTML=`<div class="empty" style="padding-top:40px"><b>Nenhuma memória ainda</b>Quando vocês fizerem algo da lista, toquem no quadradinho dela. A ideia vira memória com fotos, vídeos e o que mais quiserem contar. Dá pra guardar algo que nem estava na lista no botão +.</div>`;return}
   const by={};for(const m of S.mems){const d=parseD(m.date);(by[d.getFullYear()]??={})[d.getMonth()]??=[];by[d.getFullYear()][d.getMonth()].push(m)}
   el.innerHTML=Object.keys(by).sort((a,b)=>b-a).map(y=>`<h2 class="sec">${y}</h2>`+Object.keys(by[y]).sort((a,b)=>b-a).map(mo=>`<h3 class="mon">${MESES[mo]}</h3><div class="cards">${by[y][mo].sort((a,b)=>b.date.localeCompare(a.date)).map(memCard).join("")}</div>`).join("")).join("");
   el.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>openMemory(b.dataset.mem));
@@ -838,7 +843,7 @@ function renderMapa(){
       L.marker([it.lat,it.lng],{icon,title:it.title,keyboard:true}).on("click",()=>openItem(it.id)).addTo(layer);pts.push([it.lat,it.lng])}
   }
   if(pts.length===1)map.setView(pts[0],13);else if(pts.length)map.fitBounds(pts,{padding:[40,40],maxZoom:14});else map.setView([-14.5,-52],4);
-  $("#mapMsg").innerHTML=pts.length?"":`<div class="mapmsg">${S.mapMode==="fomos"?"Nenhuma memória com lugar marcado ainda. Ao guardar uma memória, escreva o lugar e toque em “Achar no mapa”.":"Nenhuma ideia com lugar marcado. Na ideia, escreva o lugar e toque em “Achar no mapa”."}</div>`;
+  $("#mapMsg").innerHTML=pts.length?"":`<div class="mapmsg">${S.mapMode==="fomos"?"Nenhuma memória com lugar marcado ainda. Ao guardar uma memória, escrevam o lugar e toquem em “Achar no mapa”.":"Nenhuma ideia com lugar marcado. Na ideia, escrevam o lugar e toquem em “Achar no mapa”."}</div>`;
 }
 
 /* ---------- retrô ---------- */
@@ -853,24 +858,25 @@ function retroData(y){
   const topPlace=[...places.values()].sort((a,b)=>b.n-a.n)[0];
   const mostPics=[...ms].sort((a,b)=>(b.media||[]).length-(a.media||[]).length)[0];
   const newIdeas=S.items.filter(i=>(i.created_at||"").slice(0,4)===String(y)).length;
-  return {ms,photos:media.filter(x=>x.kind==="photo"),places:places.size,months,topCat,topMonth,topPlace,mostPics,newIdeas};
+  return {ms,photos:media.filter(x=>x.kind==="photo"),videos:media.filter(x=>x.kind==="video").length,places:places.size,months,topCat,topMonth,topPlace,mostPics,newIdeas};
 }
 function renderRetro(){
   const el=$("#v-retro");
   const years=[...new Set(S.mems.map(m=>parseD(m.date).getFullYear()))].sort((a,b)=>b-a);
-  if(!years.length){el.innerHTML=`<div class="empty" style="padding-top:40px"><b>A retrospectiva começa com a primeira memória</b>Aqui vão aparecer os números do ano, o mês mais animado, o lugar que mais se repetiu e um modo stories pra assistir.</div>`;return}
+  if(!years.length){el.innerHTML=`<div class="empty" style="padding-top:40px"><b>A retrospectiva começa com a primeira memória</b>Aqui vão aparecer os números do ano, o mês mais animado, o lugar que vocês mais voltaram e um modo stories pra assistir juntinhos.</div>`;return}
   if(!years.includes(S.retroYear))S.retroYear=years[0];
   const y=S.retroYear,R=retroData(y),mx=Math.max(1,...R.months);
   const hl=[];
-  if(R.topCat){const c=cat(R.topCat[0]);if(c)hl.push(["O que mais teve",`${c.emoji} ${c.name} (${pl(R.topCat[1],"vez","vezes")})`])}
+  if(R.topCat){const c=cat(R.topCat[0]);if(c)hl.push(["O que mais fizeram",`${c.emoji} ${c.name} (${pl(R.topCat[1],"vez","vezes")})`])}
   if(R.ms.length)hl.push(["Mês mais animado",`${MESES[R.topMonth]} (${pl(R.months[R.topMonth],"memória","memórias")})`]);
-  if(R.topPlace&&R.topPlace.n>1)hl.push(["Lugar que mais se repetiu",`${R.topPlace.name} (${pl(R.topPlace.n,"vez","vezes")})`]);
+  if(R.topPlace&&R.topPlace.n>1)hl.push(["Lugar que mais voltaram",`${R.topPlace.name} (${pl(R.topPlace.n,"vez","vezes")})`]);
   hl.push(["Primeira do ano",`${R.ms[0].title}, ${fmtShort(R.ms[0].date)}`]);
   if(R.ms.length>1)hl.push(["Última do ano",`${R.ms[R.ms.length-1].title}, ${fmtShort(R.ms[R.ms.length-1].date)}`]);
-  if(R.mostPics&&(R.mostPics.media||[]).length)hl.push(["A mais fotografada",`${R.mostPics.title} (${pl(R.mostPics.media.length,"foto","fotos")})`]);
+  if(R.mostPics&&(R.mostPics.media||[]).length)hl.push(["A mais fotografada",`${R.mostPics.title} (${pl(R.mostPics.media.length,"arquivo","arquivos")})`]);
+  hl.push(["Ideias novas na lista",String(R.newIdeas)]);
   const mos=R.ms.flatMap(m=>(m.media||[]).filter(x=>x.kind==="photo").map(x=>({x,m}))).slice(0,36);
   el.innerHTML=`<div class="chips" role="toolbar" aria-label="Ano">${years.map(a=>`<button class="chip" type="button" data-y="${a}" aria-pressed="${a===y}">${a}</button>`).join("")}</div>
-  <div class="stats"><div class="stat"><b>${R.ms.length}</b><span>${R.ms.length===1?"memória":"memórias"}</span></div><div class="stat"><b>${R.photos.length}</b><span>${R.photos.length===1?"foto":"fotos"}</span></div><div class="stat"><b>${R.newIdeas}</b><span>${R.newIdeas===1?"ideia nova":"ideias novas"}</span></div><div class="stat"><b>${R.places}</b><span>${R.places===1?"lugar":"lugares"}</span></div></div>
+  <div class="stats"><div class="stat"><b>${R.ms.length}</b><span>${R.ms.length===1?"memória":"memórias"}</span></div><div class="stat"><b>${R.photos.length}</b><span>${R.photos.length===1?"foto":"fotos"}</span></div><div class="stat"><b>${R.videos}</b><span>${R.videos===1?"vídeo":"vídeos"}</span></div><div class="stat"><b>${R.places}</b><span>${R.places===1?"lugar":"lugares"}</span></div></div>
   <div class="actions"><button class="btn pri" type="button" id="play">▶ Assistir a retrospectiva</button></div>
   <h2 class="sec">Memórias por mês</h2>
   <div class="bars" role="img" aria-label="Memórias por mês em ${y}">${R.months.map((n,i)=>`<div class="bar${n===mx&&n>0?" top":""}"><span>${n||""}</span><i style="height:${Math.round(n/mx*100)}%"></i></div>`).join("")}</div>
@@ -883,7 +889,7 @@ function renderRetro(){
 }
 function openStories(y,R){
   const pend=S.items.filter(i=>!isDone(i)).length;
-  const slides=[{big:`<h2>${y}</h2><p>${pl(R.ms.length,"memória","memórias")} em ${esc(S.g.name)}</p>`,bg:"#2c2f3a"},
+  const slides=[{big:`<h2>${y}</h2><p>${pl(R.ms.length,"memória","memórias")} de vocês dois</p>`,bg:"#2c2f3a"},
     ...R.ms.map(m=>{const f=(m.media||[]).find(x=>x.kind==="photo")||(m.media||[]).find(x=>x.thumb);return {m,img:f?(f.kind==="photo"?blob(f.id):blob(f.thumb)):null,bg:TINTV[catIdx(m.category_id)%4]}}),
     {big:`<h2 style="font-size:44px">Que venham mais</h2><p>${pend?pl(pend,"ideia ainda espera","ideias ainda esperam")+" na lista.":"A lista está zerada. Hora de sonhar mais."}</p>`,bg:"#e2655d"}];
   let i=0,t=null;
@@ -909,8 +915,8 @@ function openRaffle(){
   const f={cat:null,cost:null,time:null,again:"nao"};
   const html=`<label class="f">Categoria</label><div class="catgrid" data-seg="cat"><button type="button" data-v="" aria-pressed="true">Tanto faz</button>${S.cats.filter(c=>S.items.some(i=>i.category_id===c.id)).map(c=>`<button type="button" data-v="${esc(c.id)}" aria-pressed="false">${esc(c.emoji)} ${esc(c.name)}</button>`).join("")}</div>
   <label class="f">Gastar no máximo</label>${seg("cost",[["","Tanto faz"],["0","Nada"],["1","$"],["2","$$"]],"")}
-  <label class="f">Tempo disponível</label>${seg("time",[["","Tanto faz"],["rapido","Pouquinho"],["horas","Algumas horas"],["tarde","Uma tarde"],["dia","O dia todo"]],"")}
-  <label class="f">Incluir o que já foi feito e marcado “faria de novo”?</label>${seg("ag",[["sim","Sim"],["nao","Não"]],"nao")}
+  <label class="f">Tempo que vocês têm</label>${seg("time",[["","Tanto faz"],["rapido","Pouquinho"],["horas","Algumas horas"],["tarde","Uma tarde"],["dia","O dia todo"]],"")}
+  <label class="f">Incluir o que já fizeram e marcaram “faria de novo”?</label>${seg("ag",[["sim","Sim"],["nao","Não"]],"nao")}
   <div class="roleta" id="rl" aria-live="polite">?</div><div id="rr"></div>
   <div class="actions"><button class="btn pri" type="button" id="go">Sortear</button></div>`;
   openSheet("Sortear uma",html,(r,close)=>{
@@ -938,6 +944,41 @@ function openRaffle(){
   });
 }
 
+/* ---------- ajustes ---------- */
+function openSettings(first){
+  if(!ready()){toast("O caderno ainda não abriu.");return}
+  const n={a:S.names?.a||"",b:S.names?.b||""};
+  const rows=S.cats.map(c=>({...c,_del:false}));
+  const html=`${first?`<p class="hint" style="font-size:14px;color:var(--ink)">Primeiro, como vocês se chamam? Os nomes aparecem em “quem sugeriu”.</p>`:""}
+  <label class="f" for="na">Nome 1</label><input class="t" id="na" value="${esc(n.a)}" maxlength="30" autofocus>
+  <label class="f" for="nb">Nome 2</label><input class="t" id="nb" value="${esc(n.b)}" maxlength="30">
+  <div class="actions"><button class="btn pri" type="button" id="sn">Salvar nomes</button></div>
+  <label class="f">Categorias</label><div id="cr"></div>
+  <div class="row"><button class="btn" type="button" id="ac">＋ Nova categoria</button><button class="btn pri" type="button" id="sc">Salvar categorias</button></div>
+  <label class="f">Usar a dois</label><p class="hint" style="font-size:13.5px;color:var(--ink)">Mandem o link do site um pro outro e entrem com a mesma senha. O que um coloca aparece no celular do outro.</p>
+  <div class="actions"><button class="btn" type="button" id="out">Sair deste celular</button></div>`;
+  openSheet(first?"Bem-vindos à Listinha":"Ajustes",html,(r,close)=>{
+    const cr=r.querySelector("#cr");
+    const draw=()=>{cr.innerHTML=rows.map((c,i)=>`<div class="catrow${c._del?" off":""}"><input class="em" data-e="${i}" value="${esc(c.emoji)}" maxlength="4" aria-label="Emoji"><input data-n="${i}" value="${esc(c.name)}" maxlength="40" aria-label="Nome da categoria"><button type="button" data-d="${i}" aria-label="${c._del?"Desfazer":"Apagar"}">${c._del?"↺":"✕"}</button></div>`).join("");
+      cr.querySelectorAll("[data-e]").forEach(x=>x.oninput=()=>rows[+x.dataset.e].emoji=x.value);
+      cr.querySelectorAll("[data-n]").forEach(x=>x.oninput=()=>rows[+x.dataset.n].name=x.value);
+      cr.querySelectorAll("[data-d]").forEach(x=>x.onclick=()=>{rows[+x.dataset.d]._del=!rows[+x.dataset.d]._del;draw()})};draw();
+    r.querySelector("#ac").onclick=()=>{rows.push({id:uid(),name:"",emoji:"✨",sort:rows.length,created_at:new Date().toISOString(),_new:true});draw();cr.querySelector(`[data-n="${rows.length-1}"]`).focus()};
+    r.querySelector("#sn").onclick=async()=>{const a=r.querySelector("#na").value.trim(),b=r.querySelector("#nb").value.trim();if(!a||!b){toast("Preenche os dois nomes.");return}
+      try{const {error}=await sb.from("settings").upsert({id:"nomes",value:{a,b}});if(error)throw error;scheduleLoad(50);toast("Nomes salvos.");if(first)close()}catch(_){toast("Não consegui salvar. Confere a internet e tenta de novo.")}};
+    r.querySelector("#sc").onclick=async()=>{
+      const dels=rows.filter(c=>c._del&&!c._new);
+      const used=dels.filter(c=>S.items.some(i=>i.category_id===c.id)||S.mems.some(m=>m.category_id===c.id));
+      const doIt=async()=>{try{
+        for(const c of dels){for(const it of S.items.filter(i=>i.category_id===c.id))await save("items",{...it,category_id:null});for(const m of S.mems.filter(x=>x.category_id===c.id))await save("memories",{...m,category_id:null});await del("categories",c.id)}
+        let k=0;for(const c of rows){if(c._del)continue;const nm=(c.name||"").trim();if(!nm)continue;const {_del,_new,...o}=c;o.name=nm;o.emoji=(o.emoji||"").trim()||"✨";o.sort=k++;const old=S.cats.find(x=>x.id===o.id);if(!old||old.name!==o.name||old.emoji!==o.emoji||old.sort!==o.sort)await save("categories",o)}
+        toast("Categorias salvas.");close()}catch(_){}};
+      if(used.length){const box=document.createElement("div");box.className="confirm";box.innerHTML=`<p>${esc(used.map(c=>c.emoji+" "+c.name).join(", "))} ${used.length===1?"tem":"têm"} coisas dentro. Elas ficam sem categoria. Pode apagar?</p><div class="row"><button class="btn danger full" type="button">Apagar</button><button class="btn" type="button">Deixa quieto</button></div>`;
+        r.querySelector("#sc").after(box);const [y,no]=box.querySelectorAll("button");y.onclick=()=>{box.remove();doIt()};no.onclick=()=>box.remove()}
+      else doIt();
+    };
+    r.querySelector("#out").onclick=logout;
+  });
+}
 </script>
-<script src="js/grupos.js"></script>
 </body></html>

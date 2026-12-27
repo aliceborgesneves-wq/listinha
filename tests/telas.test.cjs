@@ -1,9 +1,10 @@
 // O roteiro da Alice e do Lucas, feito em telas de celular: cadastro com e-mail, convite, papéis, saída.
 const test=require("node:test"),A=require("node:assert/strict"),path=require("node:path"),fs=require("node:fs");
 const {chromium,devices}=require("playwright");
-const {MAIL}=require("./local.cjs"),servidor=require("./servidor.cjs");
-const SITE="http://127.0.0.1:3000/",FOTOS=process.env.FOTOS,id=Date.now().toString(36),SENHA="senha-de-teste";
-const foto=path.join(__dirname,"..","icons","icon-512.png");
+const {MAIL,URL_,PUB}=require("./local.cjs"),servidor=require("./servidor.cjs");
+const SITE="http://127.0.0.1:3000/grupos/",FOTOS=process.env.FOTOS,id=Date.now().toString(36),SENHA="senha-de-teste";
+// Com a confirmação de e-mail ligada ou desligada, conforme o banco.
+let CONFIRMA;const foto=path.join(__dirname,"..","icons","icon-512.png");
 async function linkDoEmail(para){
   for(let i=0;i<40;i++){const j=await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent("to:"+para)}`)).json();
     if(j.messages?.length){const m=await (await fetch(`${MAIL}/api/v1/message/${j.messages[0].ID}`)).json();return m.HTML.match(/href="([^"]+)"/)[1].replace(/&amp;/g,"&")}
@@ -11,6 +12,7 @@ async function linkDoEmail(para){
   throw new Error("e-mail não chegou");
 }
 test("roteiro completo",{timeout:100000},async t=>{
+  CONFIRMA=!(await (await fetch(URL_+"/auth/v1/settings",{headers:{apikey:PUB}})).json()).mailer_autoconfirm;
   const srv=await servidor(),nav=await chromium.launch();const erros=[];
   t.after(async()=>{await nav.close();srv.closeAllConnections();srv.close()});
   const abrir=async(ap="iPhone 13",larg)=>{const c=await nav.newContext({...devices[ap],...(larg?{viewport:{width:larg,height:640}}:{}),locale:"pt-BR",serviceWorkers:"block"});
@@ -19,8 +21,7 @@ test("roteiro completo",{timeout:100000},async t=>{
   const b=(p,n)=>p.getByRole("button",{name:n,exact:typeof n==="string"});
   const cria=async(p,nome,url=SITE)=>{const email=`${nome}-${id}@exemplo.test`.toLowerCase();await p.goto(url);
     if(url===SITE)await b(p,"Criar uma conta").click();else await shot(p,"01-convite-antes-da-conta");
-    await p.fill("#em",email);await p.fill("#pw",SENHA);await b(p,"Criar minha conta").click();await p.getByText("Falta confirmar o e-mail").waitFor();
-    await p.goto(await linkDoEmail(email));await p.fill("#no",nome);await p.fill("#ar",nome+id);if(nome==="Alice")await shot(p,"02-perfil");await b(p,"Continuar").click();return email};
+    await p.fill("#em",email);await p.fill("#pw",SENHA);await b(p,"Criar minha conta").click();if(CONFIRMA){await p.getByText("Falta confirmar o e-mail").waitFor();await p.goto(await linkDoEmail(email))}await p.fill("#no",nome);await p.fill("#ar",nome+id);if(nome==="Alice")await shot(p,"02-perfil");await b(p,"Continuar").click();return email};
   const nova=async(p,n)=>{await b(p,/Nova listinha/).click();await p.fill("#ln",n)};
   const hub=p=>p.click("#btnVolta");const ajustes=p=>p.click("#btnAjustes");const titulo=(p,n)=>p.locator("#titulo",{hasText:n}).waitFor();
   const alice=await abrir(),lucas=await abrir("Pixel 7"),caio=await abrir("iPhone 13",320);

@@ -1,6 +1,9 @@
 -- Fase 1: contas individuais, listinhas independentes, papéis e convites.
--- Só acrescenta: nenhuma linha existente é apagada ou reescrita. As linhas antigas ficam sem
--- listinha (listinha_id nulo) e invisíveis até a migração da Fase 2 ligá-las à listinha do casal.
+-- Só acrescenta: nenhuma linha existente é apagada ou reescrita.
+-- Convivência: as linhas de hoje ficam sem listinha (listinha_id nulo) e só a conta do casal as vê, então o
+-- site atual segue funcionando. As contas novas só enxergam as próprias listinhas. Quando os dois aprovarem,
+-- private.adopt_legacy leva tudo para a listinha deles, e private.return_legacy desfaz.
+-- Os álbuns de festa do mesmo projeto não são citados nem alterados.
 
 create schema if not exists private;
 revoke all on schema private from public;
@@ -82,21 +85,18 @@ alter table public.memories add column listinha_id uuid references public.listin
 alter table public.media add column created_by uuid references auth.users(id) on delete set null;
 create index categories_listinha on public.categories(listinha_id);
 create index items_listinha on public.items(listinha_id, created_at);
-create index items_category on public.items(category_id);
 create index memories_listinha on public.memories(listinha_id, created_at);
-create index memories_item on public.memories(item_id);
-create index memories_category on public.memories(category_id);
-create index media_memory on public.media(memory_id);
 create index media_path on public.media(path);
 create index media_thumb on public.media(thumb_path);
--- Categoria e ideia ligadas precisam ser da mesma listinha.
-alter table public.items drop constraint items_category_id_fkey,
-  add constraint items_category_id_fkey foreign key (category_id, listinha_id) references public.categories(id, listinha_id) on delete set null (category_id);
-alter table public.memories drop constraint memories_category_id_fkey, drop constraint memories_item_id_fkey,
-  add constraint memories_category_id_fkey foreign key (category_id, listinha_id) references public.categories(id, listinha_id) on delete set null (category_id),
-  add constraint memories_item_id_fkey foreign key (item_id, listinha_id) references public.items(id, listinha_id) on delete set null (item_id);
+-- Categoria e ideia ligadas precisam ser da mesma listinha. As ligações antigas continuam valendo para as linhas de hoje.
+alter table public.items add constraint items_category_da_listinha foreign key (category_id, listinha_id) references public.categories(id, listinha_id) on delete set null (category_id);
+alter table public.memories
+  add constraint memories_category_da_listinha foreign key (category_id, listinha_id) references public.categories(id, listinha_id) on delete set null (category_id),
+  add constraint memories_item_da_listinha foreign key (item_id, listinha_id) references public.items(id, listinha_id) on delete set null (item_id);
 
 -- ---------- quem pode o quê ----------
+create function private.is_casal() returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from auth.users where id = auth.uid() and email = 'casal@listinha.app') $$;
 create function private.is_member(l uuid) returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.memberships m join public.listinhas g on g.id = m.listinha_id
     where m.listinha_id = l and m.user_id = auth.uid() and g.deleted_at is null) $$;
@@ -123,10 +123,21 @@ create function private.can_read_file(n text) returns boolean language sql stabl
   select exists (select 1 from public.media x where (x.path = n or x.thumb_path = n) and private.can_see_memory(x.memory_id))
       or exists (select 1 from public.listinhas g where g.cover_path = n and private.is_member(g.id)) $$;
 
+-- Fotos que vieram do site atual moram em pastas de ano e mês. Aqui fica anotado de qual listinha são.
+create table private.adopted_files (name text primary key, listinha_id uuid not null references public.listinhas(id) on delete cascade);
+alter table private.adopted_files enable row level security;
+create function private.file_listinha(n text) returns uuid language sql stable security definer set search_path = '' as $$
+  select coalesce(private.folder(n), (select listinha_id from private.adopted_files where name = n)) $$;
+create function private.is_legacy_memory(mem uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.memories where id = mem and listinha_id is null) $$;
+-- Arquivo do site atual: o que está em memória sem listinha, ou a pasta de ano e mês enquanto a foto não entrou em um grupo.
+create function private.is_legacy_file(n text) returns boolean language sql stable security definer set search_path = '' as $$
+  select private.file_listinha(n) is null or exists (select 1 from public.media x where (x.path = n or x.thumb_path = n) and private.is_legacy_memory(x.memory_id)) $$;
+
 -- Autoria e datas vêm do servidor: a janela de histórico depende de created_at.
 create function private.stamp() returns trigger language plpgsql set search_path = '' as $$
 begin
-  if auth.uid() is null then return new; end if;
+  if auth.uid() is null or private.is_casal() then return new; end if;
   if tg_op = 'INSERT' then
     new.created_at := clock_timestamp(); new.created_by := auth.uid();
   else
@@ -176,16 +187,25 @@ grant select on public.profiles, public.listinhas, public.memberships to authent
 grant insert (id, name, username, avatar), update (name, username, avatar) on public.profiles to authenticated;
 grant update (name, description, color, cover_path, cover_crop, invite_cover) on public.listinhas to authenticated;
 grant select (id, listinha_id, invited_user, full_history, created_by, created_at, expires_at, revoked_at, closed_at, uses) on public.invites to authenticated;
-grant select, insert, update, delete on public.categories, public.items, public.memories, public.media to authenticated;
+grant select, insert, update, delete on public.categories, public.items, public.memories, public.media, public.settings to authenticated;
 
 create policy ver on public.profiles for select to authenticated using (id = (select auth.uid()) or private.shares_listinha(id));
-create policy criar on public.profiles for insert to authenticated with check (id = (select auth.uid()));
+create policy criar on public.profiles for insert to authenticated with check (id = (select auth.uid()) and not private.is_casal());
 create policy editar on public.profiles for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
 create policy ver on public.listinhas for select to authenticated using (private.is_member(id) or private.is_admin_even_deleted(id));
 create policy editar on public.listinhas for update to authenticated using (private.is_admin(id)) with check (private.is_admin(id));
 create policy ver on public.memberships for select to authenticated using (private.is_member(listinha_id) or (user_id = (select auth.uid()) and private.is_admin_even_deleted(listinha_id)));
 create policy ver on public.invites for select to authenticated using (private.is_admin(listinha_id));
+
+-- Site atual: a conta do casal com as linhas sem listinha, e mais ninguém.
+create policy casal on public.categories for all to authenticated using (listinha_id is null and (select private.is_casal())) with check (listinha_id is null and (select private.is_casal()));
+create policy casal on public.items for all to authenticated using (listinha_id is null and (select private.is_casal())) with check (listinha_id is null and (select private.is_casal()));
+create policy casal on public.memories for all to authenticated using (listinha_id is null and (select private.is_casal())) with check (listinha_id is null and (select private.is_casal()));
+create policy casal on public.media for all to authenticated using ((select private.is_casal()) and private.is_legacy_memory(memory_id)) with check ((select private.is_casal()) and private.is_legacy_memory(memory_id));
+create policy casal on public.settings for all to authenticated using ((select private.is_casal())) with check ((select private.is_casal()));
+create policy "casal" on storage.objects for all to authenticated using (bucket_id = 'media' and (select private.is_casal()) and private.is_legacy_file(name))
+  with check (bucket_id = 'media' and (select private.is_casal()) and private.folder(name) is null);
 
 create policy ver on public.categories for select to authenticated using (private.is_member(listinha_id));
 create policy criar on public.categories for insert to authenticated with check (private.is_member(listinha_id));
@@ -214,12 +234,11 @@ create policy apagar on public.media for delete to authenticated using (private.
   and (created_by = (select auth.uid()) or private.is_admin(private.memory_listinha(memory_id))));
 
 create policy "listinha ver foto" on storage.objects for select to authenticated using (bucket_id = 'media'
-  and (private.can_read_file(name) or (owner_id = (select auth.uid())::text and private.is_member(private.folder(name)))));
-create policy "listinha enviar foto" on storage.objects for insert to authenticated with check (bucket_id = 'media' and private.is_member(private.folder(name)));
+  and (private.can_read_file(name) or private.is_admin(private.file_listinha(name)) or (owner_id = (select auth.uid())::text and private.is_member(private.folder(name)))));
+create policy "listinha enviar foto" on storage.objects for insert to authenticated with check (bucket_id = 'media' and private.is_member(private.folder(name))
+  and lower(storage.extension(name)) in ('jpg','jpeg','png','webp','gif','heic','heif'));
 create policy "listinha apagar foto" on storage.objects for delete to authenticated using (bucket_id = 'media'
-  and private.is_member(private.folder(name)) and (owner_id = (select auth.uid())::text or private.is_admin(private.folder(name))));
-update storage.buckets set public = false, file_size_limit = 20971520,
-  allowed_mime_types = array['image/jpeg','image/png','image/webp','image/gif','image/heic','image/heif'] where id = 'media';
+  and (private.is_admin(private.file_listinha(name)) or (owner_id = (select auth.uid())::text and private.is_member(private.folder(name)))));
 
 -- ---------- ações ----------
 create function private.need_profile() returns uuid language plpgsql stable security definer set search_path = '' as $$
@@ -397,10 +416,47 @@ begin
   return null;
 end $$;
 
+-- ---------- as memórias de hoje entram na listinha do casal (e voltam, se preciso) ----------
+create function private.adopt_legacy(a uuid, b uuid, p_name text) returns uuid language plpgsql security definer set search_path = '' as $$
+declare l uuid;
+begin
+  lock table public.categories, public.items, public.memories, public.media, public.settings in share row exclusive mode;
+  insert into public.listinhas (name, created_by) values (p_name, a) returning id into l;
+  insert into public.memberships (listinha_id, user_id, role) values (l, a, 'admin'), (l, b, 'admin');
+  insert into private.adopted_files select distinct n, l from public.media x join public.memories m on m.id = x.memory_id, unnest(array[x.path, x.thumb_path]) n
+    where m.listinha_id is null and n is not null and private.folder(n) is null;
+  update public.categories set listinha_id = l where listinha_id is null;
+  update public.items set listinha_id = l,
+      suggested_ids = case suggested_by when 'a' then array[a] when 'b' then array[b] when 'ambos' then array[a,b] else suggested_ids end,
+      suggested_by = case when suggested_by in ('a','b','ambos') then null else suggested_by end
+    where listinha_id is null;
+  update public.memories m set listinha_id = l,
+      cover = coalesce((select s.value -> m.id::text from public.settings s where s.id = 'capas'), m.cover)
+    where listinha_id is null;
+  return l;
+end $$;
+create function private.return_legacy(l uuid, a uuid, b uuid) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  lock table public.categories, public.items, public.memories, public.media, public.settings in share row exclusive mode;
+  insert into public.settings (id, value) select 'capas', jsonb_object_agg(id, cover) from public.memories where listinha_id = l and cover is not null having count(*) > 0
+    on conflict (id) do update set value = excluded.value;
+  update public.memories set listinha_id = null, cover = null where listinha_id = l;
+  update public.items i set listinha_id = null, suggested_ids = '{}', suggested_by = case
+      when i.suggested_ids = '{}' then i.suggested_by
+      when i.suggested_ids = array[a] then 'a' when i.suggested_ids = array[b] then 'b'
+      when i.suggested_ids @> array[a,b] and cardinality(i.suggested_ids) = 2 then 'ambos'
+      else 'outro:' || left((select string_agg(p.name, ', ') from public.profiles p where p.id = any(i.suggested_ids)), 60) end
+    where listinha_id = l;
+  update public.categories set listinha_id = null where listinha_id = l;
+  delete from private.adopted_files where listinha_id = l;
+  update public.listinhas set deleted_at = now() where id = l;
+end $$;
+
 -- Funções nascem abertas a todos no Postgres: fecha tudo e libera uma a uma.
 revoke execute on all functions in schema private from public, anon, authenticated;
 grant execute on function private.is_member(uuid), private.is_admin(uuid), private.is_admin_even_deleted(uuid), private.can_see(uuid,timestamptz),
-  private.can_see_memory(uuid), private.memory_listinha(uuid), private.others_photos(uuid), private.shares_listinha(uuid), private.folder(text), private.can_read_file(text) to authenticated;
+  private.can_see_memory(uuid), private.memory_listinha(uuid), private.others_photos(uuid), private.shares_listinha(uuid), private.folder(text), private.can_read_file(text),
+  private.file_listinha(text), private.is_casal(), private.is_legacy_memory(uuid), private.is_legacy_file(text) to authenticated;
 do $$ declare f regprocedure; begin
   foreach f in array array['public.create_listinha(text,text,text)','public.delete_listinha(uuid)','public.restore_listinha(uuid)','public.set_role(uuid,uuid,text)',
     'public.remove_member(uuid,uuid)','public.leave_listinha(uuid)','public.create_invite_link(uuid,boolean)','public.find_profile(text)',
