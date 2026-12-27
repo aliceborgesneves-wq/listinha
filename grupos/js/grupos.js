@@ -5,7 +5,7 @@ const CORES=[["coral","Coral"],["sun","Amarelo"],["mint","Verde"],["sky","Azul"]
 const ERROS={ULTIMO_ADMIN:"Você é a única pessoa que administra. Escolha outro administrador antes.",SOZINHO:"Só tem você aqui. Se não quiser mais, exclua a listinha.",
   SEM_PERMISSAO:"Só administradores podem fazer isso.",NAO_E_MEMBRO:"Essa pessoa não está mais na listinha.",JA_E_MEMBRO:"Essa pessoa já está na listinha.",NAO_ACHEI:"Não achei ninguém com esse @.",
   MUITAS_TENTATIVAS:"Muitas tentativas seguidas. Espere alguns minutos.",CONVITE_VENCIDO:"Esse convite venceu. Peça um novo.",CONVITE_CANCELADO:"Esse convite foi cancelado. Peça um novo.",
-  CONVITE_REMOVIDO:"Esse convite não vale mais para você. Peça um novo a um administrador.",CONVITE_INVALIDO:"Esse convite não existe mais.",PRAZO_ENCERRADO:"Passaram os 30 dias para recuperar.",
+  CONVITE_REMOVIDO:"Esse convite não vale mais para você. Peça um novo a um administrador.",CONVITE_INVALIDO:"Esse convite não existe mais.",SEM_AUTORIZACAO:"Alguma coisa que você escolheu não pode mais ser copiada. Feche e tente de novo.",PRAZO_ENCERRADO:"Passaram os 30 dias para recuperar.",
   "Invalid login credentials":"E-mail ou senha não conferem.","Email not confirmed":"Confirme seu e-mail pelo link que mandamos.","already registered":"Esse e-mail já tem conta. Toque em “Já tenho conta”.",
   "Password should":"A senha precisa de pelo menos 8 caracteres.","different from the old":"Escolha uma senha diferente da atual.","not authorized":"O envio de e-mails ainda não funciona. Fale com a Alice para trocar a senha.","rate limit":"Muitos pedidos seguidos. Espere alguns minutos."};
 const msgErro=e=>{const t=String(e?.message||e);const k=Object.keys(ERROS).find(k=>t.includes(k));return k?ERROS[k]:"Não deu certo. Confere a internet e tenta de novo."};
@@ -114,10 +114,10 @@ function openPerfil(){
 /* ---------- hub ---------- */
 async function loadHub(){
   try{
-    const [ls,ms,cv]=await Promise.all([todas(()=>sb.from("listinhas").select("*, memberships(count)").order("created_at").order("id")),
-      todas(()=>sb.from("memberships").select("listinha_id,role").eq("user_id",S.me).order("listinha_id")),rpc("my_invites")]);
+    const [ls,ms,cv,ar]=await Promise.all([todas(()=>sb.from("listinhas").select("*, memberships(count)").order("created_at").order("id")),
+      todas(()=>sb.from("memberships").select("listinha_id,role").eq("user_id",S.me).order("listinha_id")),rpc("my_invites"),todas(()=>sb.from("archives").select("id,name,color,created_at").order("created_at",{ascending:false}).order("id"))]);
     const papel=new Map(ms.map(m=>[m.listinha_id,m.role]));
-    S.lists=ls.map(({memberships:c,...l})=>({...l,n:c[0]?.count||1,role:papel.get(l.id)})).filter(l=>l.role);S.convites=cv;S.failed=false;
+    S.lists=ls.map(({memberships:c,...l})=>({...l,n:c[0]?.count||1,role:papel.get(l.id)})).filter(l=>l.role).concat(ar.map(a=>({...a,arquivo:true})));S.convites=cv;S.failed=false;
     if(!S.g){renderAll();if(await signMissing(S.lists.filter(l=>!l.deleted_at).map(l=>l.cover_path))&&!S.g)renderAll()}
   }catch(e){if(S.lists)toast("Sem internet agora. Mostrando o que já tinha carregado.");else{S.failed=true;if(!S.g)renderAll()}}
 }
@@ -127,10 +127,11 @@ function renderHub(){
   const g=$("#btnAjustes"),el=$("#v-hub");g.innerHTML=S.perfil?av(S.perfil):"⚙";g.setAttribute("aria-label","Meu perfil");
   $("#resumo").textContent=S.perfil?"@"+S.perfil.username:"";
   if(!S.lists){el.innerHTML=S.failed?`<div class="notice"><b>Não consegui abrir suas listinhas</b>Confere a internet e recarrega a página.</div>`:`<div class="loading">Abrindo suas listinhas…</div>`;return}
-  const vivas=S.lists.filter(l=>!l.deleted_at),fora=S.lists.filter(l=>l.deleted_at&&restam(l)>0);
+  const arqs=S.lists.filter(l=>l.arquivo),vivas=S.lists.filter(l=>!l.deleted_at&&!l.arquivo),fora=S.lists.filter(l=>l.deleted_at&&restam(l)>0);
   el.innerHTML=S.convites.map(c=>cartaoConvite(c).replace(/<\/div>$/,`<div class="row" style="margin-top:10px"><button class="btn pri" type="button" data-sim="${esc(c.id)}">Entrar</button><button class="btn" type="button" data-nao="${esc(c.id)}">Recusar</button></div></div>`)).join("")+
   `<h2 class="sec">Minhas listinhas</h2>${vivas.length?"":`<p class="desc">Crie a primeira. Pode ser só sua, do casal, da família, dos amigos ou de uma viagem.</p>`}
   <div class="cards" style="margin-top:10px">${vivas.map(l=>`<button class="card lcard ${cor(l.color)}" type="button" data-l="${esc(l.id)}">${capaLista(l)}<span class="ct"><b>${esc(l.name)}</b><small>${l.n===1?"só você":pl(l.n,"pessoa","pessoas")}</small></span></button>`).join("")}<button class="card novo" type="button" id="nova"><i aria-hidden="true">+</i>Nova listinha</button></div>
+  ${arqs.length?`<h3 class="mon" style="margin-top:28px">Cópias que guardei ao sair</h3><div class="cards">${arqs.map(l=>`<button class="card lcard arq ${cor(l.color)}" type="button" data-l="${esc(l.id)}"><span class="ct"><b>${esc(l.name)}</b><small>até ${esc(fmtShort(l.created_at.slice(0,10)))} ${esc(l.created_at.slice(0,4))}, só leitura</small></span></button>`).join("")}</div>`:""}
   ${fora.length?`<h3 class="mon" style="margin-top:28px">Excluídas</h3><ul class="pess">${fora.map(l=>`<li><span class="tx"><b>${esc(l.name)}</b><small>${pl(restam(l),"dia","dias")} para recuperar</small></span><button class="btn" type="button" data-volta="${esc(l.id)}">Recuperar</button></li>`).join("")}</ul>`:""}`;
   el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>irPara(b.dataset.l));
   el.querySelector("#nova").onclick=()=>openListaForm(null);
@@ -148,7 +149,7 @@ function rota(){
   if(id&&!l){toast("Você não participa dessa listinha.");irPara(null);return}
   if((l?.id||null)===(S.g?.id||null)&&(l||!S.g)){if(!l)renderAll();return}
   fechaTudo();S.g=l||null;
-  Object.assign(S,{cats:[],items:[],mems:[],membros:[],ready:false,failed:false,tab:"lista",filter:"all",showDone:false,retroYear:null});
+  Object.assign(S,{cats:[],items:[],mems:[],cols:[],votos:new Map(),meus:new Map(),memMode:"tudo",membros:[],ready:false,failed:false,tab:"lista",filter:"all",showDone:false,retroYear:null});
   renderAll();window.scrollTo(0,0);scheduleLoad(0);
 }
 window.addEventListener("hashchange",()=>{if(!pegaConvite())rota();else entrou()});
@@ -196,19 +197,25 @@ function openListaForm(g){
 /* ---------- ajustes da listinha ---------- */
 function openGrupo(){
   if(!ready()){toast("A listinha ainda não abriu.");return}
+  if(soLeitura()){openArquivo();return}
   const adm=souAdmin(),so=S.membros.length===1;
   openSheet("Ajustes da listinha",`${S.g.description?`<p class="desc">${esc(S.g.description)}</p>`:""}
   <label class="f">${pl(S.membros.length,"pessoa","pessoas")}</label><ul class="pess">${S.membros.map(m=>{const dentro=`${av(m)}<span class="tx"><b>${esc(m.name)}${m.id===S.me?" (você)":""}</b><small>@${esc(m.username)}${adm&&m.history_from?" · vê a partir de "+esc(new Date(m.history_from).toLocaleDateString("pt-BR")):""}</small></span>${m.role==="admin"?`<span class="selo">administra</span>`:""}`;
     return `<li>${adm&&!so?`<button class="itb" type="button" data-p="${esc(m.id)}">${dentro}<span aria-hidden="true">›</span></button>`:dentro}</li>`}).join("")}</ul>
   ${adm?`<div class="actions"><button class="btn pri" type="button" id="cv">${so?"Só você por aqui. Convidar alguém":"Convidar"}</button></div>`:`<p class="hint">Só administradores convidam pessoas.</p>`}
   <div class="actions">${adm?`<button class="btn" type="button" id="ed">Editar nome, cor e capa</button>`:""}<button class="btn" type="button" id="ct">Categorias</button></div>
+  ${so?"":`<label class="marca"><input type="checkbox" id="ac" ${membro(S.me)?.allow_copy?"checked":""}><span>Deixar que copiem para outras listinhas as fotos, os relatos e os comentários que eu guardei aqui.</span></label>`}
   <div class="actions">${so?"":`<button class="btn danger" type="button" id="sa">Sair da listinha</button>`}${adm?`<button class="btn danger" type="button" id="ex">Excluir listinha</button>`:""}</div><div id="cf"></div>`,(r,close)=>{
     const on=(id,fn)=>{const b=r.querySelector(id);if(b)b.onclick=fn},cf=r.querySelector("#cf");
     on("#cv",()=>{close();openConvidar()});on("#ed",()=>{close();openListaForm(S.g)});on("#ct",()=>{close();openCategorias()});
     r.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{close();openPessoa(membro(b.dataset.p))});
+    const ac=r.querySelector("#ac");if(ac)ac.onchange=async()=>{ac.disabled=true;try{await rpc("set_allow_copy",{p_listinha:S.g.id,p_allow:ac.checked});const eu=membro(S.me);if(eu)eu.allow_copy=ac.checked;toast(ac.checked?"Liberado.":"Ninguém copia mais o que é seu.")}catch(e){ac.checked=!ac.checked;toast(msgErro(e))}ac.disabled=false};
     on("#sa",()=>{
       if(adm&&S.membros.filter(m=>m.role==="admin").length===1){cf.innerHTML=`<div class="confirm"><p>${esc(ERROS.ULTIMO_ADMIN)} Toque no nome da pessoa e em “Tornar administrador”.</p></div>`;cf.scrollIntoView({block:"nearest"});return}
-      confirma(cf,"Você perde o acesso na hora, inclusive às fotos. O que você guardou continua na listinha. Guardar uma cópia ao sair ainda não existe.","Sair da listinha",async()=>{await rpc("leave_listinha",{p_listinha:S.g.id});await loadHub();sairDaTela("Você saiu da listinha.")})});
+      cf.innerHTML=`<div class="confirm"><p>O que você guardou continua na listinha. Quer levar uma cópia do que você vê hoje? Fica só para ler, só para você, e não recebe nada novo.</p><div class="escolha"><button class="btn pri" type="button">Guardar uma cópia e sair</button><button class="btn danger" type="button">Sair sem cópia</button><button class="btn" type="button">Deixa quieto</button></div></div>`;
+      const [c1,c2,c3]=cf.querySelectorAll("button");c3.onclick=()=>cf.innerHTML="";cf.scrollIntoView({block:"nearest"});
+      c1.onclick=()=>comBotao(c1,"Guardando…",async()=>{await rpc("archive_and_leave",{p_listinha:S.g.id});await loadHub();sairDaTela("Você saiu. A cópia está em Minhas listinhas.")});
+      c2.onclick=()=>comBotao(c2,"Saindo…",async()=>{await rpc("leave_listinha",{p_listinha:S.g.id});await loadHub();sairDaTela("Você saiu da listinha.")})});
     on("#ex",()=>confirma(cf,`Excluir “${S.g.name}” ${so?"":"para todo mundo"}? Dá para recuperar por 30 dias, em Minhas listinhas.`,"Excluir",async()=>{await rpc("delete_listinha",{p_listinha:S.g.id});await loadHub();sairDaTela("Listinha excluída.")}));
   });
 }

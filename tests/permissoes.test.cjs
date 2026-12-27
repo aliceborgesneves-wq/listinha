@@ -55,7 +55,7 @@ t.test("listinha só minha, várias listinhas e isolamento total entre grupos",a
 }),
 t.test("sem login não lê nada nem executa ações",async()=>{
   const x=anon();
-  for(const tb of ["profiles","listinhas","memberships","items","memories","media","categories","settings"])err(await x.from(tb).select("*"),"42501");
+  for(const tb of ["profiles","listinhas","memberships","items","memories","media","categories","settings","idea_votes","collections","memory_notes","memory_comments","memory_people","archives"])err(await x.from(tb).select("*"),"42501");
   err(await x.rpc("create_listinha",{p_name:"x"}),"42501");err(await x.rpc("find_profile",{p_username:"x"}),"42501");
 }),
 t.test("membro comum não administra nem por chamada direta",async()=>{
@@ -157,5 +157,92 @@ t.test("perfil: @ único e só eu edito o meu",async()=>{
 t.test("procurar @ em série é barrado",async()=>{
   const a=await pessoa("ana");const rs=[];for(let i=0;i<41;i++)rs.push(await a.rpc("find_profile",{p_username:"x"+i}));
   A.equal(rs[39].error,null);err(rs[40],"MUITAS_TENTATIVAS");
+}),
+t.test("corações: média de quem votou, voto próprio e voto secreto",async()=>{
+  const [a,b,c,x]=await Promise.all(["ana","bia","caio","xis"].map(pessoa));const l=await nova(a);const k=await link(a,l);ok(await entra(b,k.token));ok(await entra(c,k.token));
+  const i=uuid();ok(await a.from("items").insert({id:i,listinha_id:l,title:"Praia"}));
+  const media=async q=>{const r=ok(await q.rpc("idea_hearts",{p_listinha:l}))[0];return r&&[+r.average,r.votes,r.named.map(n=>n.id+n.hearts)]};
+  A.equal(await media(a),undefined);
+  ok(await a.from("idea_votes").upsert({item_id:i,hearts:3}));ok(await b.from("idea_votes").upsert({item_id:i,hearts:1}));
+  A.deepEqual(await media(c),[2,2,[a.uid+3,b.uid+1].sort()],"3 e 1 dá 2, e quem não votou não conta");
+  await Promise.all([1,2,3].map(h=>b.from("idea_votes").upsert({item_id:i,hearts:h})));A.equal((await media(a))[1],2,"um voto por pessoa");
+  ok(await b.from("idea_votes").upsert({item_id:i,hearts:1,secret:true}));
+  for(const q of [a,c]){A.deepEqual(await media(q),[2,2,[a.uid+3]]);A.ok(!JSON.stringify(ok(await q.from("idea_votes").select("*"))).includes(b.uid),"voto secreto vazou")}
+  A.equal(ok(await b.from("idea_votes").select("*")).length,1);
+  err(await a.from("idea_votes").insert({item_id:i,user_id:c.uid,hearts:3}),"42501");A.equal(ok(await a.from("idea_votes").update({hearts:3}).eq("user_id",b.uid).select()).length,0);
+  A.equal(ok(await a.from("idea_votes").delete().eq("user_id",b.uid).select()).length,0);err(await a.from("idea_votes").upsert({item_id:i,hearts:4}),"23514");
+  err(await x.from("idea_votes").insert({item_id:i,hearts:3}),"42501");A.equal(ok(await x.rpc("idea_hearts",{p_listinha:l})).length,0);err(await anon().rpc("idea_hearts",{p_listinha:l}),"42501");
+  ok(await a.rpc("remove_member",{p_listinha:l,p_user:b.uid}));A.deepEqual(await media(a),[3,1,[a.uid+3]],"quem saiu não conta");
+}),
+t.test("relatos e comentários: cada um cuida do seu, ao mesmo tempo",async()=>{
+  const [a,b,x]=await Promise.all(["ana","bia","xis"].map(pessoa));const l=await nova(a);ok(await entra(b,(await link(a,l)).token));
+  const m=uuid();ok(await b.from("memories").insert({id:m,listinha_id:l,title:"Show",text:"texto da Bia"}));
+  const [na,nb]=[uuid(),uuid()];(await Promise.all([a.from("memory_notes").insert({id:na,memory_id:m,text:"lado da Ana"}),b.from("memory_notes").insert({id:nb,memory_id:m,text:"lado da Bia"}),a.from("memories").update({title:"Show!"}).eq("id",m)])).forEach(ok);
+  A.equal(ok(await a.from("memory_notes").select("*")).length,2);err(await a.from("memory_notes").insert({memory_id:m,text:"outro"}),"23505");
+  ok(await a.from("memories").update({text:"mexi"}).eq("id",m));A.equal(ok(await a.from("memories").select("text").eq("id",m))[0].text,"texto da Bia");
+  ok(await b.from("memories").update({text:"mexi"}).eq("id",m));A.equal(ok(await a.from("memories").select("text").eq("id",m))[0].text,"mexi");
+  for(const tb of ["memory_notes","memory_comments"]){
+    if(tb==="memory_comments")ok(await b.from(tb).insert({id:nb,memory_id:m,text:"rs"}));
+    A.equal(ok(await a.from(tb).update({text:"x"}).eq("id",nb).select()).length,0,"nem administrador reescreve o outro");
+    err(await a.from(tb).insert({memory_id:m,text:"x",author_name:"Bia"}),"42501");err(await a.from(tb).insert({memory_id:m,text:"x",created_by:b.uid}),"42501");
+    A.equal(ok(await x.from(tb).select("*")).length,0);err(await x.from(tb).insert({memory_id:m,text:"x"}),"42501")}
+  A.equal(ok(await b.from("memory_notes").delete().eq("id",na).select()).length,0);
+  A.equal(ok(await b.from("memories").delete().eq("id",m).select()).length,0,"tem relato da Ana dentro");
+  ok(await a.from("memory_people").insert([{memory_id:m,user_id:a.uid},{memory_id:m,user_id:b.uid}]));err(await a.from("memory_people").insert({memory_id:m,user_id:x.uid}),"42501");
+  A.equal(ok(await x.from("memories").select("*")).length,0);A.equal(ok(await x.from("memory_people").select("*")).length,0);
+}),
+t.test("memória maior: junta, separa e respeita histórico e grupo",async()=>{
+  const [a,b,x]=await Promise.all(["ana","bia","xis"].map(pessoa));const l=await nova(a),lx=await nova(x);
+  const cv=uuid();ok(await a.from("collections").insert({id:cv,listinha_id:l,title:"Antiga"}));const velha=uuid();ok(await a.from("memories").insert({id:velha,listinha_id:l,title:"v",collection_id:cv}));ok(await a.from("memory_notes").insert({memory_id:velha,text:"segredo"}));ok(await a.from("memory_comments").insert({memory_id:velha,text:"segredo"}));ok(await a.from("memory_people").insert({memory_id:velha,user_id:a.uid}));
+  const iv=uuid();ok(await a.from("items").insert({id:iv,listinha_id:l,title:"i"}));ok(await a.from("idea_votes").insert({item_id:iv,hearts:3}));
+  ok(await entra(b,(await link(a,l,false)).token));
+  for(const tb of ["collections","memories","memory_notes","memory_comments","memory_people","idea_votes"])A.equal(ok(await b.from(tb).select("*")).length,0,tb+" antigo vazou");A.equal(ok(await b.rpc("idea_hearts",{p_listinha:l})).length,0);
+  const c=uuid();ok(await a.from("collections").insert({id:c,listinha_id:l,title:"Buenos Aires",starts_on:"2026-03-01",ends_on:"2026-03-05"}));
+  const [m1,m2]=[uuid(),uuid()];ok(await a.from("memories").insert({id:m1,listinha_id:l,title:"Caminito",collection_id:c}));ok(await b.from("memories").insert({id:m2,listinha_id:l,title:"Sorvete",collection_id:c}));
+  ok(await a.from("memory_people").insert([{memory_id:m1,user_id:a.uid},{memory_id:m1,user_id:b.uid},{memory_id:m2,user_id:b.uid}]));
+  A.equal(ok(await x.from("collections").select("*")).length,0);err(await x.from("memories").insert({listinha_id:lx,title:"x",collection_id:c}),"foreign key");err(await x.from("collections").insert({listinha_id:l,title:"x"}),"42501");
+  err(await a.from("collections").update({ends_on:"2026-02-01"}).eq("id",c),"23514");
+  ok(await b.from("collections").update({title:"BsAs"}).eq("id",c));A.equal(ok(await b.from("collections").delete().eq("id",c).select()).length,0);
+  A.equal(ok(await a.from("collections").delete().eq("id",c).select()).length,1);A.deepEqual(ok(await a.from("memories").select("collection_id").in("id",[m1,m2])).map(r=>r.collection_id),[null,null],"as menores continuam");
+}),
+t.test("copiar para outra listinha: só o autorizado, sem ligação com a origem",async()=>{
+  const [a,b,x]=await Promise.all(["ana","bia","xis"].map(pessoa));const l=await nova(a),d=await nova(a,"Família"),dx=await nova(x);ok(await entra(b,(await link(a,l)).token));ok(await entra(x,(await link(a,d)).token));
+  const {m,p}=await memoria(a,l,"Viagem");const pb=`${l}/${uuid()}.jpg`,fb=uuid();ok(await b.storage.from("media").upload(pb,JPG,{contentType:"image/jpeg"}));ok(await b.from("media").insert({id:fb,memory_id:m,kind:"photo",path:pb,author_name:"Ana"}));
+  A.equal(ok(await a.from("media").select("author_name").eq("id",fb))[0].author_name,null,"ninguém assina por outro");
+  const nb=uuid(),na=uuid(),cb=uuid();ok(await b.from("memory_notes").insert({id:nb,memory_id:m,text:"da Bia"}));ok(await a.from("memory_notes").insert({id:na,memory_id:m,text:"da Ana"}));ok(await b.from("memory_comments").insert({id:cb,memory_id:m,text:"kkk"}));
+  ok(await a.from("memory_people").insert([{memory_id:m,user_id:a.uid},{memory_id:m,user_id:b.uid}]));ok(await a.from("memories").update({cover:{p:pb,x:10,y:20,z:2}}).eq("id",m));
+  const pv=()=>a.rpc("copy_preview",{p_memory:m,p_target:d}).then(ok);let v=await pv();A.equal(v.media.length,1);A.deepEqual([v.notes,v.comments,v.people],[[na],[],[a.uid]]);
+  const dp=`${d}/${uuid()}.jpg`,args={p_memory:m,p_target:d,p_media:[{id:fb,path:dp}],p_notes:[na,nb],p_comments:[cb],p_text:false,p_people:true};
+  ok(await a.storage.from("media").copy(pb,dp));err(await a.rpc("copy_memory",args),"SEM_AUTORIZACAO");
+  ok(await b.rpc("set_allow_copy",{p_listinha:l,p_allow:true}));A.equal((await pv()).media.length,2);
+  err(await a.rpc("copy_memory",{...args,p_media:[{id:fb,path:pb}]}),"FOTO_FORA_DO_LUGAR");err(await a.rpc("copy_memory",{...args,p_media:[{id:fb,path:`${d}/nada.jpg`}]}),"FOTO_FORA_DO_LUGAR");
+  err(await x.rpc("copy_memory",{...args,p_target:dx,p_media:[]}),"SEM_PERMISSAO");err(await a.rpc("copy_preview",{p_memory:m,p_target:dx}),"SEM_PERMISSAO");A.ok((await x.storage.from("media").copy(p,`${dx}/${uuid()}.jpg`)).error);
+  const n=ok(await a.rpc("copy_memory",args));
+  const r=ok(await x.from("memories").select("*, media(*), memory_notes(*), memory_comments(*), memory_people(*)"));A.equal(r.length,1);const q=r[0];
+  A.deepEqual([q.id,q.title,q.cover.p,q.cover.x,q.guests,q.memory_people.map(z=>z.user_id)],[n,"Viagem",dp,10,["bia"],[a.uid]]);A.ok(q.copied_at);
+  A.deepEqual(q.memory_notes.map(z=>[z.text,z.author_name]).sort(),[["da Ana",null],["da Bia","bia"]]);A.deepEqual(q.memory_comments.map(z=>z.author_name),["bia"]);A.equal(q.media[0].author_name,"bia");
+  for(const s of [l,m,b.uid,pb])A.ok(!JSON.stringify(r).includes(s),"a cópia mostra a origem");
+  ok(await x.storage.from("media").createSignedUrl(dp,60));A.ok((await x.storage.from("media").createSignedUrl(pb,60)).error);
+  // Independentes: mexer num lado não muda o outro, e a cópia de fala alheia não se edita nem segue adiante
+  ok(await b.from("memory_notes").update({text:"mudei"}).eq("id",nb));ok(await a.from("memories").update({title:"Outro"}).eq("id",m));
+  A.equal(ok(await x.from("memories").select("title"))[0].title,"Viagem");A.ok(ok(await x.from("memory_notes").select("text")).some(z=>z.text==="da Bia"));
+  A.equal(ok(await a.from("memory_notes").update({text:"falso"}).eq("memory_id",n).eq("author_name","bia").select()).length,0);
+  A.deepEqual(ok(await a.rpc("copy_preview",{p_memory:n,p_target:await nova(a)})).media,[]);
+  ok(await a.from("memories").delete().eq("id",n));ok(await a.storage.from("media").remove([dp]));ok(await b.storage.from("media").createSignedUrl(pb,60));
+}),
+t.test("sair guardando uma cópia: congelada, só minha, sem o que eu não via",async()=>{
+  const [a,b,c]=await Promise.all(["ana","bia","caio"].map(pessoa));const l=await nova(a,"Turma");const velha=await memoria(a,l,"Antes da Bia");
+  ok(await entra(b,(await link(a,l,false)).token));ok(await entra(c,(await link(a,l)).token));const {m,p}=await memoria(a,l,"Festa");const f=await memoria(a,l,"Outra");ok(await c.from("memory_notes").insert({memory_id:m,text:"do Caio"}));
+  const i=uuid();ok(await a.from("items").insert({id:i,listinha_id:l,title:"Ideia"}));ok(await c.from("idea_votes").insert({item_id:i,hearts:2,secret:true}));
+  const ar=ok(await b.rpc("archive_and_leave",{p_listinha:l}));
+  ok(await a.from("memories").update({title:"Mudou"}).eq("id",m));const nova_=await memoria(a,l,"Depois");
+  const g=ok(await b.from("archives").select("*"));A.equal(g.length,1);const d=g[0].data;A.deepEqual(d.memories.map(z=>z.title).sort(),["Festa","Outra"]);A.equal(d.memories.find(z=>z.id===m).memory_notes[0].text,"do Caio");
+  A.deepEqual([d.hearts[0].votes,d.hearts[0].named],[1,[]]);A.ok(!JSON.stringify(g).includes("Antes da Bia"));
+  A.equal(ok(await b.from("memories").select("*")).length,0);ok(await b.storage.from("media").createSignedUrl(p,60));
+  for(const q of [velha.p,nova_.p])A.ok((await b.storage.from("media").createSignedUrl(q,60)).error);A.ok((await b.storage.from("media").upload(`${l}/${uuid()}.jpg`,JPG,{contentType:"image/jpeg"})).error);
+  for(const q of [a,c])A.equal(ok(await q.from("archives").select("*")).length,0);err(await b.from("archives").insert({user_id:b.uid,name:"x",color:"sun",data:{}}),"42501");err(await b.from("archives").update({name:"x"}).eq("id",ar),"42501");
+  ok(await a.from("media").delete().eq("path",f.p));A.ok((await b.storage.from("media").createSignedUrl(f.p,60)).error,"foto retirada some do arquivo");
+  err(await a.rpc("archive_and_leave",{p_listinha:l}),"ULTIMO_ADMIN");A.equal(ok(await a.from("archives").select("*")).length,0);
+  A.equal(ok(await b.from("archives").delete().eq("id",ar).select()).length,1);A.ok((await b.storage.from("media").createSignedUrl(p,60)).error);
 }),
 ])});
