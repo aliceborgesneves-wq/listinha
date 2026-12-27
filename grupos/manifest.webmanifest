@@ -1,7 +1,7 @@
 {
-  "name":"Listinha em grupos (teste)",
-  "short_name":"Listinha teste",
-  "description": "O caderno de ideias e memórias de vocês dois",
+  "name":"Listinha",
+  "short_name":"Listinha",
+  "description": "O caderno de ideias e memórias de cada grupo",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
