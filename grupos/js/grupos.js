@@ -7,7 +7,7 @@ const ERROS={ULTIMO_ADMIN:"Você é a única pessoa que administra. Escolha outr
   MUITAS_TENTATIVAS:"Muitas tentativas seguidas. Espere alguns minutos.",CONVITE_VENCIDO:"Esse convite venceu. Peça um novo.",CONVITE_CANCELADO:"Esse convite foi cancelado. Peça um novo.",
   CONVITE_REMOVIDO:"Esse convite não vale mais para você. Peça um novo a um administrador.",CONVITE_INVALIDO:"Esse convite não existe mais.",PRAZO_ENCERRADO:"Passaram os 30 dias para recuperar.",
   "Invalid login credentials":"E-mail ou senha não conferem.","Email not confirmed":"Confirme seu e-mail pelo link que mandamos.","already registered":"Esse e-mail já tem conta. Toque em “Já tenho conta”.",
-  "Password should":"A senha precisa de pelo menos 8 caracteres.","different from the old":"Escolha uma senha diferente da atual.","not authorized":"O envio de e-mails ainda não funciona nesta versão de teste. Fale com a Alice para trocar a senha.","rate limit":"Muitos pedidos seguidos. Espere alguns minutos."};
+  "Password should":"A senha precisa de pelo menos 8 caracteres.","different from the old":"Escolha uma senha diferente da atual.","not authorized":"O envio de e-mails ainda não funciona. Fale com a Alice para trocar a senha.","rate limit":"Muitos pedidos seguidos. Espere alguns minutos."};
 const msgErro=e=>{const t=String(e?.message||e);const k=Object.keys(ERROS).find(k=>t.includes(k));return k?ERROS[k]:"Não deu certo. Confere a internet e tenta de novo."};
 async function rpc(nome,args){const {data,error}=await sb.rpc(nome,args);if(error)throw error;return data}
 const av=(p,g)=>`<span class="av${g?" g":""}" aria-hidden="true">${p?.avatar?`<img src="${esc(p.avatar)}" alt="">`:esc((p?.name||"?").trim()[0])}</span>`;
@@ -288,7 +288,7 @@ function pegaConvite(){
 async function entrou(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){await telaEntrar();return}
-  if(session.user.email==="casal@listinha.app"){await sb.auth.signOut({scope:"local"});await telaEntrar("criar","A conta compartilhada só abre a Listinha antiga. Aqui cada pessoa cria a sua.");return}
+  if(session.user.email==="casal@listinha.app"){await sb.auth.signOut({scope:"local"});await telaEntrar("criar","A senha compartilhada não abre mais a Listinha. Agora cada pessoa entra com a sua conta.");return}
   S.me=session.user.id;
   const {data:p,error}=await sb.from("profiles").select("*").eq("id",S.me).maybeSingle();
   if(error){porta(`<h1 class="logo">Listinha</h1><div class="notice"><b>Não consegui abrir</b>Confere a internet e tenta de novo.</div><div class="actions"><button class="btn pri" type="button">Tentar de novo</button></div>`,el=>el.querySelector("button").onclick=ev=>comBotao(ev.currentTarget,"Abrindo…",entrou));return}
