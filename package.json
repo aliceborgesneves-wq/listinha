@@ -1,0 +1,14 @@
+{
+  "name": "listinha",
+  "private": true,
+  "description": "Só ferramentas de teste. O site em si não tem etapa de montagem.",
+  "scripts": {
+    "banco": "supabase start -x studio,logflare,vector,imgproxy,edge-runtime,postgres-meta,supavisor",
+    "banco:zerar": "supabase db reset",
+    "site": "node tests/servidor.cjs",
+    "test:permissoes": "node --test tests/permissoes.test.cjs",
+    "test:migracao": "node --test tests/migracao.test.cjs",
+    "test:telas": "node --test tests/telas.test.cjs"
+  },
+  "devDependencies": { "supabase": "3.8.0", "playwright": "1.63.0", "@supabase/supabase-js": "2.45.4" }
+}

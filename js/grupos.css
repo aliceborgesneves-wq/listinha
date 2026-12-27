@@ -1,0 +1,41 @@
+/* Contas, hub, listinhas e convites. Usa as mesmas cores e medidas do Planner em index.html */
+.cor-coral{--cor:var(--coral);--corc:var(--t-coral)}.cor-sun{--cor:var(--sun);--corc:var(--t-sun)}
+.cor-mint{--cor:var(--mint);--corc:var(--t-mint)}.cor-sky{--cor:var(--sky);--corc:var(--t-sky)}
+.faixa{background:var(--sun);border-bottom:1.5px solid var(--ink);text-align:center;font-size:12.5px;padding:3px 10px}
+header.top>div{min-width:0;flex:1}
+.volta{flex:none;width:44px;height:44px;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper);font-size:24px;line-height:1}
+.logo.nome{font-size:23px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sub.arroba{text-transform:none;letter-spacing:.02em;font-size:13px}
+.gear{flex:none;overflow:hidden;padding:0}
+.av{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--t-sky);font-weight:700;font-size:16px;text-transform:uppercase}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.gear .av{width:100%;height:100%;border-radius:0}
+.av.g{width:88px;height:88px;font-size:32px;border:1.5px solid var(--ink)}
+.lcard{border-left:9px solid var(--cor)}
+.lcard .cover{background:var(--corc)}
+.lcard b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:15px;line-height:1.25}
+.novo{border-style:dashed;background:transparent;min-height:150px;align-items:center;justify-content:center;font-size:15px;gap:2px;padding:10px;text-align:center}
+.novo i{font-style:normal;font-size:28px;line-height:1}
+.convite{border:1.5px solid var(--ink);border-left:9px solid var(--cor);border-radius:8px;background:var(--paper);padding:12px;margin-top:12px}
+.convite p{margin:0 0 10px;overflow-wrap:anywhere}
+.pess{list-style:none;margin:0;padding:0}
+.pess li{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px dashed #dcd9d0;padding:6px 0}
+.pess .tx b{font-size:15px}
+.pess button.itb{padding:0;min-height:44px}
+.selo{font-size:11.5px;background:var(--t-mint);border-radius:6px;padding:1px 8px;flex:none}
+.selo.off{background:var(--t-plain)}
+.cores{display:flex;gap:8px}
+.cores button{width:52px;height:46px;border:1.5px solid var(--ink);border-radius:8px;background:var(--cor)}
+.cores button[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:2px}
+.marca{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-top:14px;min-height:44px}
+.marca input{width:22px;height:22px;flex:none;accent-color:var(--ink);margin:0}
+.lk{width:100%;border:1.5px dashed var(--ink);border-radius:8px;background:#fff;padding:10px 12px;font-size:16px}
+.porta{display:flex;flex-direction:column;justify-content:safe center}
+.porta>*{flex:none}
+.porta .logo{font-size:44px}
+.porta .convite .cover{border-radius:6px;margin-bottom:10px;background:var(--corc)}
+.liga{background:none;border:0;padding:0;min-height:44px;text-decoration:underline;font-size:14px;text-align:left}
+.erro{color:#b2372f;font-size:14px;margin:10px 0 0}.erro:empty{display:none}
+.pessoa{display:flex;align-items:center;gap:12px;margin-top:12px}
+.desc{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media (max-width:340px){.cards{grid-template-columns:1fr}}

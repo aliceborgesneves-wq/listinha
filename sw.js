@@ -1,5 +1,5 @@
-const V="listinha-v3";
-const SHELL=["./","index.html","manifest.webmanifest","vendor/leaflet.js","vendor/leaflet.css","vendor/supabase.js","icons/icon-192.png","icons/icon-512.png"];
+const V="listinha-v4";
+const SHELL=["./","index.html","config.js","js/grupos.js","js/grupos.css","manifest.webmanifest","vendor/leaflet.js","vendor/leaflet.css","vendor/supabase.js","icons/icon-192.png","icons/icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{

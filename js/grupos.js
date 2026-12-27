@@ -1,0 +1,320 @@
+"use strict";
+/* Contas, hub, listinhas, integrantes e convites. Usa as utilidades de index.html.
+   Aqui só se escondem botões: quem decide o que cada pessoa pode é o banco (supabase/migrations). */
+const CORES=[["coral","Coral"],["sun","Amarelo"],["mint","Verde"],["sky","Azul"]];
+const ERROS={ULTIMO_ADMIN:"Você é a única pessoa que administra. Escolha outro administrador antes.",SOZINHO:"Só tem você aqui. Se não quiser mais, exclua a listinha.",
+  SEM_PERMISSAO:"Só administradores podem fazer isso.",NAO_E_MEMBRO:"Essa pessoa não está mais na listinha.",JA_E_MEMBRO:"Essa pessoa já está na listinha.",NAO_ACHEI:"Não achei ninguém com esse @.",
+  MUITAS_TENTATIVAS:"Muitas tentativas seguidas. Espere alguns minutos.",CONVITE_VENCIDO:"Esse convite venceu. Peça um novo.",CONVITE_CANCELADO:"Esse convite foi cancelado. Peça um novo.",
+  CONVITE_REMOVIDO:"Esse convite não vale mais para você. Peça um novo a um administrador.",CONVITE_INVALIDO:"Esse convite não existe mais.",PRAZO_ENCERRADO:"Passaram os 30 dias para recuperar.",
+  "Invalid login credentials":"E-mail ou senha não conferem.","Email not confirmed":"Confirme seu e-mail pelo link que mandamos.","already registered":"Esse e-mail já tem conta. Toque em “Já tenho conta”.",
+  "Password should":"A senha precisa de pelo menos 8 caracteres.","different from the old":"Escolha uma senha diferente da atual.","rate limit":"Muitos pedidos seguidos. Espere alguns minutos."};
+const msgErro=e=>{const t=String(e?.message||e);const k=Object.keys(ERROS).find(k=>t.includes(k));return k?ERROS[k]:"Não deu certo. Confere a internet e tenta de novo."};
+async function rpc(nome,args){const {data,error}=await sb.rpc(nome,args);if(error)throw error;return data}
+const av=(p,g)=>`<span class="av${g?" g":""}" aria-hidden="true">${p?.avatar?`<img src="${esc(p.avatar)}" alt="">`:esc((p?.name||"?").trim()[0])}</span>`;
+const cor=c=>"cor-"+(CORES.some(([k])=>k===c)?c:"coral");
+// Trava o botão enquanto trabalha e mostra o erro no lugar certo.
+async function comBotao(b,texto,fn,onde){
+  if(b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent=texto;if(onde)onde.textContent="";
+  try{await fn()}catch(e){onde?onde.textContent=msgErro(e):toast(msgErro(e))}
+  if(b.isConnected){b.disabled=false;b.textContent=t}
+}
+function confirma(el,texto,sim,fn){
+  el.innerHTML=`<div class="confirm"><p>${esc(texto)}</p><div class="row"><button class="btn danger full" type="button">${esc(sim)}</button><button class="btn" type="button">Deixa quieto</button></div></div>`;
+  const [y,n]=el.querySelectorAll("button");n.onclick=()=>el.innerHTML="";y.onclick=()=>comBotao(y,"Um instante…",fn);
+  el.scrollIntoView({block:"nearest"});
+}
+const fechaTudo=()=>{while(stack.length){const n=stack.length;stack[n-1]();if(stack.length===n)break}};
+
+/* ---------- porta de entrada ---------- */
+const BASE=location.origin+location.pathname;
+const guardado={get:()=>localStorage.getItem("listinha-convite"),set:t=>localStorage.setItem("listinha-convite",t),del:()=>localStorage.removeItem("listinha-convite")};
+function porta(html,mount){
+  document.getElementById("porta")?.remove();
+  const el=document.createElement("div");el.className="full";el.id="porta";el.innerHTML=`<div class="pg porta">${html}</div>`;
+  document.body.appendChild(el);mount&&mount(el);return el;
+}
+const fechaPorta=()=>document.getElementById("porta")?.remove();
+const senhaHtml=(id,auto)=>`<input class="t" type="password" id="${id}" autocomplete="${auto}" minlength="8" required>`;
+const cartaoConvite=p=>`<div class="convite ${cor(p.color)}">${p.cover?`<span class="cover"><img src="${esc(p.cover)}" alt=""></span>`:""}<div class="pessoa" style="margin:0 0 8px">${av({name:p.by_name,avatar:p.by_avatar})}<span>${esc(p.by_name||"Alguém")} convidou você para</span></div><b style="font-size:22px;overflow-wrap:anywhere">${esc(p.name)}</b><p class="hint" style="margin-top:6px">${p.full_history?"Você vai ver tudo o que já está guardado.":"Você vai ver o que for guardado depois da sua entrada."}</p></div>`;
+
+async function telaEntrar(modo,aviso){
+  let pv=null;const tk=guardado.get();
+  if(tk){try{pv=await rpc("preview_invite",{p_token:tk})}catch(_){}
+    if(pv&&pv.state!=="ok"){guardado.del();aviso=ERROS["CONVITE_"+pv.state.toUpperCase()]||aviso;pv=null}}
+  modo=modo||(pv?"criar":"entrar");const criar=modo==="criar",esqueci=modo==="esqueci";
+  porta(`<h1 class="logo">Listinha</h1>${pv?cartaoConvite(pv):`<p class="sub">o caderno do que a gente vive junto</p>`}
+  <form id="fe" novalidate><label class="f" for="em">E-mail</label><input class="t" type="email" id="em" autocomplete="email" inputmode="email" required>
+  ${esqueci?"":`<label class="f" for="pw">Senha</label>${senhaHtml("pw",criar?"new-password":"current-password")}${criar?`<p class="hint">Pelo menos 8 caracteres.</p>`:""}`}
+  <p class="erro" id="er" role="alert">${esc(aviso||"")}</p>
+  <div class="actions"><button class="btn pri" type="submit" id="ir">${esqueci?"Mandar link por e-mail":criar?"Criar minha conta":"Entrar"}</button></div></form>
+  <div class="row" style="justify-content:space-between;margin-top:14px"><button class="liga" type="button" data-m="${criar||esqueci?"entrar":"criar"}">${criar||esqueci?"Já tenho conta":"Criar uma conta"}</button>${criar||esqueci?"":`<button class="liga" type="button" data-m="esqueci">Esqueci a senha</button>`}</div>`,el=>{
+    const er=el.querySelector("#er"),em=el.querySelector("#em"),pw=el.querySelector("#pw");
+    el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>telaEntrar(b.dataset.m));
+    el.querySelector("#fe").onsubmit=ev=>{ev.preventDefault();
+      const email=em.value.trim();if(!/^\S+@\S+\.\S+$/.test(email)){er.textContent="Confere o e-mail.";em.focus();return}
+      if(pw&&(criar?pw.value.length<8:!pw.value)){er.textContent=criar?"A senha precisa de pelo menos 8 caracteres.":"Escreve a senha.";pw.focus();return}
+      comBotao(el.querySelector("#ir"),"Um instante…",async()=>{
+        if(esqueci){const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:BASE});if(error)throw error;telaRecado("Olhe seu e-mail",`Se ${email} tiver conta, o link para criar uma senha nova chega em instantes.`);return}
+        if(criar){
+          // O convite vai junto da conta: funciona mesmo se o e-mail for aberto em outro aparelho.
+          const {data,error}=await sb.auth.signUp({email,password:pw.value,options:{emailRedirectTo:BASE,data:pv?{convite:tk}:{}}});if(error)throw error;
+          if(!data.session){telaRecado("Falta confirmar o e-mail",`Mandamos um link para ${email}. Toque nele para continuar${pv?" e entrar na listinha":""}.`);return}
+        }else{const {error}=await sb.auth.signInWithPassword({email,password:pw.value});if(error)throw error}
+        await entrou();
+      },er)};
+  });
+}
+function telaRecado(titulo,texto){porta(`<h1 class="logo" style="font-size:30px">${esc(titulo)}</h1><p>${esc(texto)}</p><div class="actions"><button class="btn" type="button" id="vt">Voltar</button></div>`,el=>el.querySelector("#vt").onclick=()=>telaEntrar("entrar"))}
+function telaNovaSenha(){
+  porta(`<h1 class="logo" style="font-size:30px">Senha nova</h1><form id="fs" novalidate><label class="f" for="pw">Escolha a senha</label>${senhaHtml("pw","new-password")}<p class="hint">Pelo menos 8 caracteres.</p><p class="erro" id="er" role="alert"></p><div class="actions"><button class="btn pri" type="submit" id="ir">Salvar e entrar</button></div></form>`,el=>{
+    el.querySelector("#fs").onsubmit=ev=>{ev.preventDefault();const v=el.querySelector("#pw").value,er=el.querySelector("#er");if(v.length<8){er.textContent=ERROS["Password should"];return}
+      comBotao(el.querySelector("#ir"),"Salvando…",async()=>{const {error}=await sb.auth.updateUser({password:v});if(error)throw error;toast("Senha trocada.");await entrou()},er)}});
+}
+async function logout(){await sb.auth.signOut({scope:"local"});location.hash="";location.reload()}
+
+/* ---------- perfil ---------- */
+async function fotoPequena(src,w,h,k){
+  const bmp=src instanceof Blob?await createImageBitmap(src,{imageOrientation:"from-image"}):src;
+  const c=document.createElement("canvas");c.width=w;c.height=h;
+  // Mesmo recorte que object-fit: cover com o enquadramento escolhido
+  const {x,y,z}=k||{x:50,y:50,z:1},s=Math.max(w/bmp.width,h/bmp.height)*z,W=bmp.width*s,H=bmp.height*s;
+  c.getContext("2d").drawImage(bmp,(w-W)*x/100,(h-H)*y/100,W,H);
+  for(let q=.82;q>.2;q-=.15){const u=c.toDataURL("image/jpeg",q);if(u.length<80000)return u}
+  throw new Error("foto grande demais");
+}
+const limpaArroba=v=>v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9_.]/g,"").replace(/^[_.]+/,"").slice(0,20);
+function perfilForm(p){return `<div class="pessoa"><span id="avv">${av(p,true)}</span><label class="btn" style="display:inline-grid;place-items:center;cursor:pointer">Escolher foto<input class="sr" type="file" id="fo" accept="image/*"></label></div>
+  <label class="f" for="no">Nome</label><input class="t" id="no" maxlength="40" autocomplete="name" value="${esc(p.name||"")}">
+  <label class="f" for="ar">Seu @</label><input class="t" id="ar" maxlength="21" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" value="${esc(p.username?"@"+p.username:"")}" placeholder="@">
+  <p class="hint">É por ele que te convidam. Seu perfil não é público e seu e-mail não aparece para ninguém.</p><p class="erro" id="er" role="alert"></p>`}
+function bindPerfil(r,p,novo){
+  const no=r.querySelector("#no"),ar=r.querySelector("#ar"),er=r.querySelector("#er");let mexeu=!!p.username,avatar=p.avatar||null;
+  no.oninput=()=>{if(!mexeu)ar.value=limpaArroba(no.value)?"@"+limpaArroba(no.value):"";if(!avatar)r.querySelector("#avv").innerHTML=av({name:no.value||"?"},true)};
+  ar.oninput=()=>{mexeu=true;const v=limpaArroba(ar.value);if(ar.value!=="@"+v)ar.value=v||ar.value.startsWith("@")?"@"+v:""};
+  r.querySelector("#fo").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;try{avatar=await fotoPequena(f,256,256);r.querySelector("#avv").innerHTML=av({avatar},true)}catch(_){toast("Não consegui abrir essa foto. Tenta outra.")}};
+  return async()=>{
+    const o={name:no.value.trim(),username:limpaArroba(ar.value),avatar};
+    if(!o.name){er.textContent="Escreve seu nome.";no.focus();return false}
+    if(o.username.length<3){er.textContent="O @ precisa de pelo menos 3 letras ou números.";ar.focus();return false}
+    const {error}=novo?await sb.from("profiles").insert({id:S.me,...o}):await sb.from("profiles").update(o).eq("id",S.me);
+    if(error){if(error.code==="23505"&&/username/.test(error.message)){er.textContent="Esse @ já é de outra pessoa. Tenta outro.";ar.focus();return false}throw error}
+    S.perfil={id:S.me,...o};return true};
+}
+function telaPerfilNovo(){
+  porta(`<h1 class="logo" style="font-size:30px">Como te chamam?</h1><form id="fp" novalidate>${perfilForm({})}<div class="actions"><button class="btn pri" type="submit" id="ir">Continuar</button></div></form>`,el=>{
+    const salvar=bindPerfil(el,{},true);el.querySelector("#fp").onsubmit=ev=>{ev.preventDefault();comBotao(el.querySelector("#ir"),"Salvando…",async()=>{if(await salvar())await entrou()},el.querySelector("#er"))}});
+}
+function openPerfil(){
+  openSheet("Meu perfil",`${perfilForm(S.perfil)}<div class="actions"><button class="btn pri" type="button" id="sv">Salvar</button><button class="btn" type="button" id="out">Sair deste celular</button></div>`,(r,close)=>{
+    const salvar=bindPerfil(r,S.perfil,false);
+    r.querySelector("#sv").onclick=ev=>comBotao(ev.currentTarget,"Salvando…",async()=>{if(await salvar()){close();renderAll();toast("Perfil salvo.")}},r.querySelector("#er"));
+    r.querySelector("#out").onclick=logout});
+}
+
+/* ---------- hub ---------- */
+async function loadHub(){
+  try{
+    const [ls,ms,cv]=await Promise.all([todas(()=>sb.from("listinhas").select("*, memberships(count)").order("created_at").order("id")),
+      todas(()=>sb.from("memberships").select("listinha_id,role").eq("user_id",S.me).order("listinha_id")),rpc("my_invites")]);
+    const papel=new Map(ms.map(m=>[m.listinha_id,m.role]));
+    S.lists=ls.map(({memberships:c,...l})=>({...l,n:c[0]?.count||1,role:papel.get(l.id)})).filter(l=>l.role);S.convites=cv;S.failed=false;
+    if(!S.g){renderAll();if(await signMissing(S.lists.filter(l=>!l.deleted_at).map(l=>l.cover_path))&&!S.g)renderAll()}
+  }catch(e){if(S.lists)toast("Sem internet agora. Mostrando o que já tinha carregado.");else{S.failed=true;if(!S.g)renderAll()}}
+}
+const capaLista=l=>`<span class="cover">${l.cover_path&&blob(l.cover_path)?`<img src="${esc(blob(l.cover_path))}" alt="" style="${capaStyle(l.cover_crop)}">`:`<span aria-hidden="true">❀</span>`}</span>`;
+const DIA=864e5,restam=l=>Math.ceil(30-(Date.now()-new Date(l.deleted_at))/DIA);
+function renderHub(){
+  const g=$("#btnAjustes"),el=$("#v-hub");g.innerHTML=S.perfil?av(S.perfil):"⚙";g.setAttribute("aria-label","Meu perfil");
+  $("#resumo").textContent=S.perfil?"@"+S.perfil.username:"";
+  if(!S.lists){el.innerHTML=S.failed?`<div class="notice"><b>Não consegui abrir suas listinhas</b>Confere a internet e recarrega a página.</div>`:`<div class="loading">Abrindo suas listinhas…</div>`;return}
+  const vivas=S.lists.filter(l=>!l.deleted_at),fora=S.lists.filter(l=>l.deleted_at&&restam(l)>0);
+  el.innerHTML=S.convites.map(c=>cartaoConvite(c).replace(/<\/div>$/,`<div class="row" style="margin-top:10px"><button class="btn pri" type="button" data-sim="${esc(c.id)}">Entrar</button><button class="btn" type="button" data-nao="${esc(c.id)}">Recusar</button></div></div>`)).join("")+
+  `<h2 class="sec">Minhas listinhas</h2>${vivas.length?"":`<p class="desc">Crie a primeira. Pode ser só sua, do casal, da família, dos amigos ou de uma viagem.</p>`}
+  <div class="cards" style="margin-top:10px">${vivas.map(l=>`<button class="card lcard ${cor(l.color)}" type="button" data-l="${esc(l.id)}">${capaLista(l)}<span class="ct"><b>${esc(l.name)}</b><small>${l.n===1?"só você":pl(l.n,"pessoa","pessoas")}</small></span></button>`).join("")}<button class="card novo" type="button" id="nova"><i aria-hidden="true">+</i>Nova listinha</button></div>
+  ${fora.length?`<h3 class="mon" style="margin-top:28px">Excluídas</h3><ul class="pess">${fora.map(l=>`<li><span class="tx"><b>${esc(l.name)}</b><small>${pl(restam(l),"dia","dias")} para recuperar</small></span><button class="btn" type="button" data-volta="${esc(l.id)}">Recuperar</button></li>`).join("")}</ul>`:""}`;
+  el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>irPara(b.dataset.l));
+  el.querySelector("#nova").onclick=()=>openListaForm(null);
+  el.querySelectorAll("[data-sim]").forEach(b=>b.onclick=()=>comBotao(b,"Entrando…",async()=>{const l=await rpc("answer_invite",{p_invite:b.dataset.sim,p_accept:true});await loadHub();irPara(l)}));
+  el.querySelectorAll("[data-nao]").forEach(b=>b.onclick=()=>comBotao(b,"Recusando…",async()=>{await rpc("answer_invite",{p_invite:b.dataset.nao,p_accept:false});await loadHub()}));
+  el.querySelectorAll("[data-volta]").forEach(b=>b.onclick=()=>comBotao(b,"Recuperando…",async()=>{await rpc("restore_listinha",{p_listinha:b.dataset.volta});await loadHub();toast("Listinha recuperada.")}));
+}
+
+/* ---------- navegação: cada listinha tem endereço próprio, então o botão voltar do celular funciona ---------- */
+const irPara=id=>{const h=id?"#/l/"+id:"#/";if(location.hash===h)rota();else location.hash=h};
+function sairDaTela(msg){fechaTudo();if(msg)toast(msg);irPara(null)}
+function rota(){
+  if(!S.me||!S.perfil||!S.lists)return;
+  const id=(location.hash.match(/^#\/l\/([0-9a-f-]{36})$/)||[])[1],l=id&&S.lists.find(x=>x.id===id&&!x.deleted_at);
+  if(id&&!l){toast("Você não participa dessa listinha.");irPara(null);return}
+  if((l?.id||null)===(S.g?.id||null)&&(l||!S.g)){if(!l)renderAll();return}
+  fechaTudo();S.g=l||null;
+  Object.assign(S,{cats:[],items:[],mems:[],membros:[],ready:false,failed:false,tab:"lista",filter:"all",showDone:false,retroYear:null});
+  renderAll();window.scrollTo(0,0);scheduleLoad(0);
+}
+window.addEventListener("hashchange",()=>{if(!pegaConvite())rota();else entrou()});
+$("#btnVolta").onclick=()=>irPara(null);
+$("#btnAjustes").onclick=()=>{if(S.g)openGrupo();else if(S.perfil)openPerfil()};
+
+/* ---------- criar e editar listinha ---------- */
+function openListaForm(g){
+  const e={color:g?.color||"coral"},k=g?.cover_crop?{...g.cover_crop}:{x:50,y:50,z:1};let arquivo=null,busy=false;
+  openSheet(g?"Editar listinha":"Nova listinha",`<label class="f" for="ln">Nome</label><input class="t" id="ln" maxlength="60" autofocus value="${esc(g?.name||"")}" placeholder="Ex.: Família, Viagem pro Chile, Só minha">
+  <label class="f">Cor</label><div class="cores" role="group" aria-label="Cor">${CORES.map(([c,n])=>`<button class="cor-${c}" type="button" data-c="${c}" aria-label="${n}" aria-pressed="${c===e.color}"></button>`).join("")}</div>
+  <label class="f" for="ld">Descrição</label><textarea class="t" id="ld" maxlength="280" placeholder="Opcional">${esc(g?.description||"")}</textarea>
+  <label class="f">Foto da capa</label><label class="pick"><input type="file" id="lf" accept="image/*">＋ Escolher foto</label>
+  <div id="lc" ${g?.cover_path?"":"hidden"} style="margin-top:10px"><div class="crop"><img src="${esc(g?.cover_path?blob(g.cover_path):"")}" alt=""></div><p class="hint">Arraste a foto para enquadrar.</p><label class="f" for="lz">Zoom</label><input class="zoom" style="margin-top:0" type="range" id="lz" min="1" max="3" step="0.01">
+  <label class="marca"><input type="checkbox" id="lp" ${g?.invite_cover?"checked":""}><span>Mostrar a capa no convite. Quem tiver o link vê essa foto antes de entrar.</span></label></div>
+  <p class="erro" id="er" role="alert"></p><div class="actions"><button class="btn pri" type="button" id="sv">${g?"Salvar":"Criar listinha"}</button></div>`,(r,close)=>{
+    const img=r.querySelector(".crop img"),centro=enquadrar(r.querySelector(".crop"),r.querySelector("#lz"),k);
+    r.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{e.color=b.dataset.c;r.querySelectorAll("[data-c]").forEach(o=>o.setAttribute("aria-pressed",String(o===b)))});
+    r.querySelector("#lf").onchange=ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;if(!f.type.startsWith("image/")){toast("Escolhe uma foto.");return}
+      arquivo=f;if(img.src.startsWith("blob:"))URL.revokeObjectURL(img.src);img.src=URL.createObjectURL(f);centro();r.querySelector("#lc").hidden=false};
+    r.querySelector("#sv").onclick=ev=>{
+      const er=r.querySelector("#er"),name=r.querySelector("#ln").value.trim(),description=r.querySelector("#ld").value.trim()||null;
+      if(!name){er.textContent="Dá um nome pra listinha.";r.querySelector("#ln").focus();return}
+      busy=true;comBotao(ev.currentTarget,"Salvando…",async()=>{
+        try{
+          const novo=!g,id=g?g.id:await rpc("create_listinha",{p_name:name,p_description:description,p_color:e.color});
+          if(novo)g={id,name,color:e.color};
+          const muda=novo?{}:{name,description,color:e.color};let semCapa=false;const antiga=g.cover_path;
+          if(arquivo||g.cover_path){try{
+            const fonte=arquivo||await (await fetch(blob(g.cover_path))).blob();
+            if(arquivo){const {full}=await resizeImage(arquivo);const p=`${id}/capa-${uid()}.jpg`;
+              const {error}=await sb.storage.from("media").upload(p,full,{contentType:"image/jpeg",cacheControl:"31536000"});if(error)throw error;muda.cover_path=p}
+            muda.cover_crop={x:Math.round(k.x),y:Math.round(k.y),z:Math.round(k.z*100)/100};
+            muda.invite_cover=r.querySelector("#lp").checked?await fotoPequena(fonte,480,360,k):null;
+          }catch(_){semCapa=true;delete muda.cover_path;delete muda.cover_crop;if(!r.querySelector("#lp").checked)muda.invite_cover=null}}
+          if(Object.keys(muda).length){const {data,error}=await sb.from("listinhas").update(muda).eq("id",id).select("id");if(error)throw error;if(!data.length)throw new Error("SEM_PERMISSAO")}
+          if(muda.cover_path&&antiga)try{await removeFiles([antiga])}catch(_){}
+          busy=false;close();await loadHub();if(novo)irPara(id);else scheduleLoad(0);
+          toast(semCapa?"Salvei a listinha, mas a capa não subiu. Tenta a foto de novo.":novo?"Listinha criada!":"Listinha atualizada.");
+        }finally{busy=false}
+      },er)};
+  },{busy:()=>busy});
+}
+
+/* ---------- ajustes da listinha ---------- */
+function openGrupo(){
+  if(!ready()){toast("A listinha ainda não abriu.");return}
+  const adm=souAdmin(),so=S.membros.length===1;
+  openSheet("Ajustes da listinha",`${S.g.description?`<p class="desc">${esc(S.g.description)}</p>`:""}
+  <label class="f">${pl(S.membros.length,"pessoa","pessoas")}</label><ul class="pess">${S.membros.map(m=>{const dentro=`${av(m)}<span class="tx"><b>${esc(m.name)}${m.id===S.me?" (você)":""}</b><small>@${esc(m.username)}${adm&&m.history_from?" · vê a partir de "+esc(new Date(m.history_from).toLocaleDateString("pt-BR")):""}</small></span>${m.role==="admin"?`<span class="selo">administra</span>`:""}`;
+    return `<li>${adm&&!so?`<button class="itb" type="button" data-p="${esc(m.id)}">${dentro}<span aria-hidden="true">›</span></button>`:dentro}</li>`}).join("")}</ul>
+  ${adm?`<div class="actions"><button class="btn pri" type="button" id="cv">${so?"Só você por aqui. Convidar alguém":"Convidar"}</button></div>`:`<p class="hint">Só administradores convidam pessoas.</p>`}
+  <div class="actions">${adm?`<button class="btn" type="button" id="ed">Editar nome, cor e capa</button>`:""}<button class="btn" type="button" id="ct">Categorias</button></div>
+  <div class="actions">${so?"":`<button class="btn danger" type="button" id="sa">Sair da listinha</button>`}${adm?`<button class="btn danger" type="button" id="ex">Excluir listinha</button>`:""}</div><div id="cf"></div>`,(r,close)=>{
+    const on=(id,fn)=>{const b=r.querySelector(id);if(b)b.onclick=fn},cf=r.querySelector("#cf");
+    on("#cv",()=>{close();openConvidar()});on("#ed",()=>{close();openListaForm(S.g)});on("#ct",()=>{close();openCategorias()});
+    r.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{close();openPessoa(membro(b.dataset.p))});
+    on("#sa",()=>{
+      if(adm&&S.membros.filter(m=>m.role==="admin").length===1){cf.innerHTML=`<div class="confirm"><p>${esc(ERROS.ULTIMO_ADMIN)} Toque no nome da pessoa e em “Tornar administrador”.</p></div>`;cf.scrollIntoView({block:"nearest"});return}
+      confirma(cf,"Você perde o acesso na hora, inclusive às fotos. O que você guardou continua na listinha. Guardar uma cópia ao sair ainda não existe.","Sair da listinha",async()=>{await rpc("leave_listinha",{p_listinha:S.g.id});await loadHub();sairDaTela("Você saiu da listinha.")})});
+    on("#ex",()=>confirma(cf,`Excluir “${S.g.name}” ${so?"":"para todo mundo"}? Dá para recuperar por 30 dias, em Minhas listinhas.`,"Excluir",async()=>{await rpc("delete_listinha",{p_listinha:S.g.id});await loadHub();sairDaTela("Listinha excluída.")}));
+  });
+}
+function openPessoa(m){
+  if(!m)return;const adm=m.role==="admin",eu=m.id===S.me,unico=adm&&S.membros.filter(x=>x.role==="admin").length===1;
+  openSheet(m.name,`<div class="pessoa">${av(m,true)}<span><b>${esc(m.name)}</b><br>@${esc(m.username)}<br><small>${adm?"Administra a listinha":"Participa da listinha"}</small></span></div>
+  <div class="actions">${adm?(unico?"":`<button class="btn" type="button" id="pa">Deixar de administrar</button>`):`<button class="btn pri" type="button" id="pa">Tornar administrador</button>`}${eu?"":`<button class="btn danger" type="button" id="re">Remover</button>`}</div>${unico?`<p class="hint">Toda listinha precisa de pelo menos um administrador.</p>`:""}<div id="cf"></div>`,(r,close)=>{
+    const cf=r.querySelector("#cf"),pa=r.querySelector("#pa"),re=r.querySelector("#re");
+    const muda=async(f,ok)=>{await f();close();toast(ok);await loadAll();if(S.g)openGrupo()};
+    const papel=()=>muda(()=>rpc("set_role",{p_listinha:S.g.id,p_user:m.id,p_role:adm?"membro":"admin"}),adm?"Pronto, agora é membro.":m.name+" agora administra.");
+    if(pa)pa.onclick=()=>adm?confirma(cf,"Os convites em aberto que essa pessoa criou também são cancelados.","Deixar de administrar",papel)
+      :confirma(cf,`${m.name} vai poder convidar, remover pessoas, editar e excluir a listinha.${m.history_from?" Também passa a ver todo o histórico.":""}`,"Tornar administrador",papel);
+    if(re)re.onclick=()=>confirma(cf,`${m.name} perde o acesso na hora. O que guardou continua na listinha.`,"Remover",()=>muda(()=>rpc("remove_member",{p_listinha:S.g.id,p_user:m.id}),m.name+" foi removido da listinha."));
+  });
+}
+
+/* ---------- convidar ---------- */
+function openConvidar(){
+  let tudo=true;const gid=S.g.id;
+  openSheet("Convidar",`<label class="f">O que a pessoa vai ver</label>${seg("hi",[["tudo","Tudo o que já existe"],["novo","Só daqui pra frente"]],"tudo")}
+  <label class="f" for="ar">Pelo @</label><form class="row" id="fa" style="flex-wrap:nowrap"><input class="t" id="ar" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="@ completo" style="min-width:0"><button class="btn" type="submit" id="pr">Procurar</button></form><div id="ac" aria-live="polite"></div>
+  <label class="f">Por link</label><p class="hint" style="margin-top:0">Vale 7 dias e serve para mais de uma pessoa. Quem tiver o link consegue entrar.</p><div class="actions" style="margin-top:10px"><button class="btn pri" type="button" id="cl">Criar link</button></div><div id="ln"></div>
+  <div id="ab"></div>`,(r,close)=>{
+    bindSeg(r,"hi",v=>{tudo=v!=="novo";r.querySelector("#ln").innerHTML=""},false);
+    const ac=r.querySelector("#ac"),ab=r.querySelector("#ab");
+    const abertos=async()=>{
+      const {data,error}=await sb.from("invites").select("id,invited_user,full_history,created_at,expires_at,uses").eq("listinha_id",gid).is("revoked_at",null).is("closed_at",null).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(50);
+      if(error||!r.isConnected)return;
+      ab.innerHTML=data.length?`<label class="f">Convites em aberto</label><ul class="pess">${data.map(i=>`<li><span class="tx"><b>${i.invited_user?"Convite por @":"Link"} de ${esc(new Date(i.created_at).toLocaleDateString("pt-BR",{day:"numeric",month:"short"}))}</b><small>${i.full_history?"vê tudo":"só daqui pra frente"} · até ${esc(new Date(i.expires_at).toLocaleDateString("pt-BR",{day:"numeric",month:"short"}))}${i.uses?" · "+pl(i.uses,"pessoa entrou","pessoas entraram"):""}</small></span><button class="btn" type="button" data-x="${esc(i.id)}">Cancelar</button></li>`).join("")}</ul>`:"";
+      ab.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>comBotao(b,"…",async()=>{await rpc("revoke_invite",{p_invite:b.dataset.x});r.querySelector("#ln").innerHTML="";toast("Convite cancelado.");await abertos()}));
+    };abertos();
+    r.querySelector("#fa").onsubmit=ev=>{ev.preventDefault();const u=r.querySelector("#ar").value.trim();if(!u)return;ac.innerHTML="";
+      comBotao(r.querySelector("#pr"),"…",async()=>{
+        const [p]=await rpc("find_profile",{p_username:u});if(!p){ac.innerHTML=`<p class="hint">Não achei ninguém com esse @. Precisa ser o @ completo.</p>`;return}
+        ac.innerHTML=`<div class="pessoa">${av(p)}<span class="tx"><b>${esc(p.name)}</b><small>@${esc(p.username)}</small></span><button class="btn pri" type="button">Convidar</button></div>`;
+        const b=ac.querySelector("button");b.onclick=()=>comBotao(b,"…",async()=>{await rpc("invite_by_username",{p_listinha:gid,p_username:p.username,p_full_history:tudo});ac.innerHTML=`<p class="hint">Convite enviado. Ele aparece quando ${esc(p.name)} abrir a Listinha.</p>`;r.querySelector("#ar").value="";await abertos()});
+      })};
+    r.querySelector("#cl").onclick=ev=>comBotao(ev.currentTarget,"Criando…",async()=>{
+      const [c]=await rpc("create_invite_link",{p_listinha:gid,p_full_history:tudo}),url=BASE+"#convite="+c.token,ln=r.querySelector("#ln");
+      ln.innerHTML=`<label class="f" for="lk">Link do convite</label><input class="lk" id="lk" readonly value="${esc(url)}"><p class="hint">Mande agora: por segurança, o link não aparece de novo depois.</p><div class="actions"><button class="btn sun" type="button" id="co">${navigator.share?"Mandar":"Copiar link"}</button></div>`;
+      ln.querySelector("#lk").onfocus=e=>e.target.select();
+      ln.querySelector("#co").onclick=async()=>{
+        if(navigator.share){try{await navigator.share({title:"Listinha",text:`Entra na nossa listinha “${S.g.name}”`,url});return}catch(e){if(e.name==="AbortError")return}}
+        try{await navigator.clipboard.writeText(url);toast("Link copiado.")}catch(_){ln.querySelector("#lk").focus();toast("Segura no link e copia.")}};
+      await abertos();
+    });
+  });
+}
+
+/* ---------- categorias ---------- */
+function openCategorias(){
+  const rows=S.cats.map(c=>({...c,_del:false}));
+  openSheet("Categorias",`<div id="cr"></div>${souAdmin()?"":`<p class="hint">Você pode criar categorias e mexer nas que criou.</p>`}<div class="actions"><button class="btn" type="button" id="ac">＋ Nova categoria</button><button class="btn pri" type="button" id="sc">Salvar</button></div><div id="cf"></div>`,(r,close)=>{
+    const cr=r.querySelector("#cr");
+    const draw=()=>{cr.innerHTML=rows.map((c,i)=>{const pode=c._new||possoApagar(c),ro=pode?"":"disabled";return `<div class="catrow${c._del?" off":""}"><input class="em" data-e="${i}" value="${esc(c.emoji)}" maxlength="4" aria-label="Emoji" ${ro}><input data-n="${i}" value="${esc(c.name)}" maxlength="40" aria-label="Nome da categoria" ${ro}>${pode?`<button type="button" data-d="${i}" aria-label="${c._del?"Desfazer":"Apagar"} ${esc(c.name)}">${c._del?"↺":"✕"}</button>`:""}</div>`}).join("");
+      cr.querySelectorAll("[data-e]").forEach(x=>x.oninput=()=>rows[+x.dataset.e].emoji=x.value);
+      cr.querySelectorAll("[data-n]").forEach(x=>x.oninput=()=>rows[+x.dataset.n].name=x.value);
+      cr.querySelectorAll("[data-d]").forEach(x=>x.onclick=()=>{const c=rows[+x.dataset.d];if(c._new)rows.splice(+x.dataset.d,1);else c._del=!c._del;draw()})};draw();
+    r.querySelector("#ac").onclick=()=>{rows.push({id:uid(),name:"",emoji:"✨",_new:true});draw();cr.querySelector(`[data-n="${rows.length-1}"]`).focus()};
+    r.querySelector("#sc").onclick=ev=>{
+      const b=ev.currentTarget,dels=rows.filter(c=>c._del),used=dels.filter(c=>[...S.items,...S.mems].some(i=>i.category_id===c.id));
+      const doIt=async()=>{
+        for(const c of dels)await del("categories",c.id);
+        let sort=S.cats.reduce((m,x)=>Math.max(m,x.sort??0),-1)+1;
+        for(const c of rows){const name=(c.name||"").trim(),emoji=(c.emoji||"").trim()||"✨";if(c._del||!name)continue;const old=S.cats.find(x=>x.id===c.id);
+          if(!old)await save("categories",{id:c.id,name,emoji,sort:sort++});else if(old.name!==name||old.emoji!==emoji)await save("categories",{id:c.id,name,emoji,sort:old.sort})}
+        close();toast("Categorias salvas.")};
+      if(used.length)confirma(r.querySelector("#cf"),`${used.map(c=>c.emoji+" "+c.name).join(", ")}: o que está dentro fica sem categoria. Pode apagar?`,"Apagar",doIt);else comBotao(b,"Salvando…",doIt)};
+  });
+}
+
+/* ---------- início ---------- */
+function pegaConvite(){
+  const m=location.hash.match(/^#convite=([0-9a-f]{64})$/);if(!m)return false;
+  guardado.set(m[1]);history.replaceState(null,"",BASE);return true;
+}
+async function entrou(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){await telaEntrar();return}
+  S.me=session.user.id;
+  const {data:p,error}=await sb.from("profiles").select("*").eq("id",S.me).maybeSingle();
+  if(error){porta(`<h1 class="logo">Listinha</h1><div class="notice"><b>Não consegui abrir</b>Confere a internet e tenta de novo.</div><div class="actions"><button class="btn pri" type="button">Tentar de novo</button></div>`,el=>el.querySelector("button").onclick=ev=>comBotao(ev.currentTarget,"Abrindo…",entrou));return}
+  if(!p){telaPerfilNovo();return}
+  S.perfil=p;
+  // O convite guardado na conta só vale uma vez: depois de respondido, não volta a aparecer.
+  const daConta=session.user.user_metadata?.convite,visto=localStorage.getItem("listinha-visto"),tk=guardado.get()||(daConta!==visto&&daConta)||null;
+  if(tk){
+    let pv=null;try{pv=await rpc("preview_invite",{p_token:tk})}catch(_){toast("Não consegui abrir o convite. Confere a internet.")}
+    const feito=()=>{guardado.del();localStorage.setItem("listinha-visto",tk);if(daConta)sb.auth.updateUser({data:{convite:null}}).catch(()=>{})};
+    if(pv?.state==="ok"){
+      porta(`<h1 class="logo">Listinha</h1>${cartaoConvite(pv)}<p class="erro" id="er" role="alert"></p><div class="actions"><button class="btn pri" type="button" id="si">Entrar na listinha</button><button class="btn" type="button" id="na">Agora não</button></div>`,el=>{
+        el.querySelector("#si").onclick=ev=>comBotao(ev.currentTarget,"Entrando…",async()=>{const l=await rpc("accept_invite_link",{p_token:tk});feito();history.replaceState(null,"",BASE+"#/l/"+l);await abre()},el.querySelector("#er"));
+        el.querySelector("#na").onclick=()=>{feito();abre()}});return}
+    if(pv){feito();if(pv.state==="ja_membro")history.replaceState(null,"",BASE+"#/l/"+pv.listinha_id);else toast(ERROS["CONVITE_"+pv.state.toUpperCase()]||ERROS.CONVITE_INVALIDO)}
+  }
+  await abre();
+}
+let aoVivo=false;
+async function abre(){fechaPorta();S.g=null;renderAll();await loadHub();rota();if(!aoVivo){aoVivo=true;startRealtime()}}
+(async function boot(){
+  $("#faixa").hidden=!CFG.teste;
+  if(!sb){porta(`<h1 class="logo">Listinha</h1><div class="notice"><b>Versão em construção</b>Este endereço ainda não está ligado a um banco. A Listinha de sempre continua no endereço de sempre.</div>`);return}
+  const h=location.hash,senha=/type=recovery/.test(h),linkRuim=/error_code=/.test(h);
+  pegaConvite();renderAll();
+  await sb.auth.getSession();
+  if(linkRuim){history.replaceState(null,"",BASE);await telaEntrar("entrar","Esse link do e-mail venceu ou já foi usado. Entre ou peça outro.");return}
+  if(senha){telaNovaSenha();return}
+  await entrou();
+})();
