@@ -70,9 +70,16 @@ const TINTV=["var(--t-coral)","var(--t-sun)","var(--t-mint)","var(--t-sky)"];
 const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"";
 const normLink=u=>{u=(u||"").trim();if(!u)return "";return /^https?:\/\//i.test(u)?u:"https://"+u};
 const mapsUrl=o=>o.lat!=null&&o.lng!=null?`https://www.google.com/maps/search/?api=1&query=${o.lat},${o.lng}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.place_name||"")}`;
-const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+// O movimento faz parte da Listinha e vem ligado em todo celular, mesmo nos que pedem para reduzir as animações
+// (ajuste do aparelho ou economia de bateria). Quem prefere sem desliga em Meu perfil, só naquele aparelho.
+const parado=()=>{try{return localStorage.getItem("listinha-movimento")==="nao"}catch(_){return false}};
+let semMovimento=parado();
+const reduced=()=>semMovimento;
+function mudaMovimento(liga){try{localStorage.setItem("listinha-movimento",liga?"sim":"nao")}catch(_){}semMovimento=!liga;document.documentElement.classList.toggle("parado",semMovimento)}
+document.documentElement.classList.toggle("parado",semMovimento);
+const pedeMenos=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function toast(msg){const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function toast(msg){const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>A(t,[{opacity:1,transform:"translate(-50%,0)"},{opacity:0,transform:"translate(-50%,18px)"}],{duration:240,fica:1}).then(()=>t.remove()),2500)}
 
 /* ---------- estado ---------- */
 const CFG=window.LISTINHA||{};
@@ -173,7 +180,7 @@ if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.ser
 if(antes)setTimeout(()=>{const f=$("#faixa");f.textContent="Da última vez parou em: "+antes},800);
 setInterval(oi,1000);document.addEventListener("visibilitychange",oi);window.addEventListener("pagehide",()=>{try{localStorage.setItem(K,"")}catch(_){}})}
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-28-teste1";
+const VERSAO="2026-12-28-teste2";
 async function checaVersao(){
   try{const t=await (await fetch("index.html?v="+Date.now(),{cache:"no-store"})).text();
     const v=(t.match(/const VERSAO="([^"]+)"/)||[])[1];
@@ -188,7 +195,7 @@ $("#abas").insertAdjacentHTML("beforeend",[["lista","Lista","Lista"],["mapa","Ma
 document.querySelectorAll(".tb").forEach(b=>b.addEventListener("click",()=>vaiTab(b.dataset.tab)));
 $("#btnMais").onclick=e=>{if(ready())baloes(!$("#livro").classList.contains("aberto"),!e.detail)};
 $("#veu").onclick=()=>baloes(false,true);
-$("#fNew").onclick=e=>{nasce=e.currentTarget.getBoundingClientRect();baloes(false);openItemForm()};$("#fNewM").onclick=e=>{nasce=e.currentTarget.getBoundingClientRect();baloes(false);openMemForm(null,null)};
+$("#fNew").onclick=e=>{nasce=e.currentTarget.getBoundingClientRect();nasce.el=$("#btnMais");baloes(false);openItemForm()};$("#fNewM").onclick=e=>{nasce=e.currentTarget.getBoundingClientRect();nasce.el=$("#btnMais");baloes(false);openMemForm(null,null)};
 
 function renderAll(){
   const hub=!S.g,livro=$("#livro"),vh=$("#v-hub");
@@ -274,12 +281,13 @@ function openSheet(title,html,mount,opts={}){
   const ov=document.createElement("div");ov.className="ov";
   ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="shd"><h2>${esc(title)}</h2><button class="bt x" type="button" aria-label="Fechar">${ic("Fecha",8)}</button></div><div class="sb">${html}</div></div>`;
   if([...document.querySelectorAll(".full")].some(e=>e.id!=="porta"))ov.classList.add("cima");
-  const foi=document.activeElement;document.body.appendChild(ov);recua();let aberta=true;
-  const close=()=>{if(!aberta||opts.busy&&opts.busy())return;aberta=false;tiraFolha(ov);const i=stack.indexOf(close);if(i>=0)stack.splice(i,1);if(foi?.isConnected&&!stack.length)foi.focus({preventScroll:true});opts.onClose&&opts.onClose()};
-  puxa(ov,close);const fo=ov.querySelector(".sheet"),n=nasce;nasce=null;
-  // Ideia e Memória crescem de dentro do balão; os campos chegam um atrás do outro.
+  const foi=document.activeElement,n=nasce||deOnde();nasce=null;document.body.appendChild(ov);recua();let aberta=true;
+  const close=()=>{if(!aberta||opts.busy&&opts.busy())return;aberta=false;tiraFolha(ov,volta);const i=stack.indexOf(close);if(i>=0)stack.splice(i,1);if(foi?.isConnected&&!stack.length)foi.focus({preventScroll:true});opts.onClose&&opts.onClose()};
+  puxa(ov,close);const fo=ov.querySelector(".sheet"),volta=n?.el;
+  // Toda folha cresce de dentro do que foi tocado (balão, Sortear uma, a linha da ideia); os campos chegam um atrás do outro.
   if(n){const f=fo.getBoundingClientRect();A(fo,[{transform:`translate(${n.x+n.width/2-f.x-f.width/2}px,${n.y+n.height/2-f.y-f.height/2}px) scale(${n.width/f.width},${n.height/f.height})`,opacity:0},{opacity:1,offset:.3},{transform:"none",opacity:1}],{duration:460,easing:"cubic-bezier(.2,.85,.2,1)"});
-    requestAnimationFrame(()=>[...ov.querySelectorAll(".sb>*:not(.actions)")].slice(0,9).forEach((e,i)=>A(e,[{opacity:0,transform:"translateY(26px)"},{opacity:1,transform:"none"}],{duration:420,delay:130+i*38})))}
+    requestAnimationFrame(()=>[...ov.querySelectorAll(".sb>*:not(.actions)")].slice(0,9).forEach((e,i)=>A(e,[{opacity:0,transform:"translateY(26px)"},{opacity:1,transform:"none"}],{duration:420,delay:130+i*38})));
+    A(ov.querySelector(".x"),[{opacity:0,transform:"rotate(-90deg) scale(.4)"},{opacity:1,transform:"none"}],{duration:520,delay:200,easing:mola})}
   else A(fo,[{transform:"translateY(102%)"},{transform:"none"}],{duration:380});
   ov.addEventListener("click",e=>{if(e.target===ov)close()});
   ov.querySelector(".x").onclick=close;

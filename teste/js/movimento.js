@@ -1,6 +1,6 @@
 "use strict";
 /* Movimentos: mola, foto que viaja, folhas, troca de aba, abrir e fechar o caderninho.
-   Com "reduzir movimento" ligado no aparelho, tudo muda de lugar na hora. */
+   Só fica parado para quem desliga o movimento em Meu perfil. */
 const mola=(()=>{const p=[];for(let i=0;i<=40;i++){const t=i/40;p.push((1-Math.exp(-6.2*t)*Math.cos(9.2*t)).toFixed(3))}p[40]=1;return `linear(${p.join()})`})();
 const MACIO="cubic-bezier(.22,.9,.24,1)",PASSO="cubic-bezier(.62,.02,.2,1)";
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -47,15 +47,39 @@ function retrato(ov){
   for(const e of [c,...b]){e.removeAttribute("id");e.removeAttribute("role");e.removeAttribute("for");for(const k of Object.keys(e.dataset))delete e.dataset[k]}
   c.inert=true;c.setAttribute("aria-hidden","true");c.classList.add("indo");c.style.animation="none";return c;
 }
-function tiraFolha(ov){
+// O último lugar tocado: é dali que as folhas crescem e é para lá que elas voltam.
+let toque=null;
+document.addEventListener("click",e=>{const el=e.target.closest?.("button,label.btn,[role=button]");toque=el&&!el.closest(".tabs")?{el,r:el.getBoundingClientRect(),t:performance.now()}:null},true);
+function deOnde(){
+  if(!toque||performance.now()-toque.t>900||!toque.r.width)return null;const {x,y,width,height}=toque.r;
+  return {x,y,width,height,el:toque.el.closest(".ov")?null:toque.el};
+}
+function tiraFolha(ov,volta){
   if(reduced()){ov.remove();recua();return}
   const y=new DOMMatrix(getComputedStyle(ov.querySelector(".sheet")).transform).m42,c=retrato(ov),s=c.querySelector(".sheet");
-  ov.remove();recua();s.style.transform="";A(s,[{transform:`translateY(${Math.max(0,y)}px)`},{transform:"translateY(105%)"}],{duration:280,easing:"cubic-bezier(.5,0,.6,1)",fica:1}).then(()=>c.remove());
+  ov.remove();recua();s.style.transform="";
+  // Sem ter sido puxada, a folha encolhe de volta para o botão de onde saiu.
+  if(y<4&&naTela(volta)){const f=s.getBoundingClientRect(),n=volta.getBoundingClientRect();
+    A(c.querySelector(".sb"),[{opacity:1},{opacity:0}],{duration:170,fica:1});
+    A(s,[{transform:"none",opacity:1},{opacity:1,offset:.6},{transform:`translate(${n.x+n.width/2-f.x-f.width/2}px,${n.y+n.height/2-f.y-f.height/2}px) scale(${n.width/f.width},${n.height/f.height})`,opacity:0}],{duration:340,easing:"cubic-bezier(.5,.05,.3,1)",fica:1}).then(()=>{c.remove();A(volta,[{transform:"scale(1.05)"},{transform:"none"}],{duration:380,easing:mola})});return}
+  A(s,[{transform:`translateY(${Math.max(0,y)}px)`},{transform:"translateY(105%)"}],{duration:280,easing:"cubic-bezier(.5,0,.6,1)",fica:1}).then(()=>c.remove());
 }
 function tiraTela(ov){
   if(reduced()){ov.remove();return}
   const c=retrato(ov);ov.remove();A(c,[{opacity:1},{opacity:0}],{duration:260,fica:1}).then(()=>c.remove());
 }
+// A página sobe de leve e as partes chegam em ordem.
+const entraPagina=ov=>{A(ov.querySelector(".pg"),[{transform:"translateY(46px) scale(.97)"},{transform:"none"}],{duration:460});desdobra(ov.querySelectorAll(".pg>*"),60)};
+// Escolher uma opção, tocar num botão da barra ou num coração: tudo responde ao dedo.
+document.addEventListener("click",e=>{
+  const b=e.target.closest?.(".seg button,.catgrid button,.hearts button,.cores button,.chip,.fts button,.pick button");
+  if(b)A(b.isConnected?b:null,[{transform:"scale(.88)"},{transform:"none"}],{duration:520,easing:mola});
+});
+// Sem isto o iPhone não mostra o botão afundando quando o dedo encosta.
+document.addEventListener("touchstart",()=>{},{passive:true});
+// No computador o grifo passa pela ideia com o mouse. No celular, passa quando o dedo toca nela.
+document.addEventListener("click",e=>{const g=e.target.closest?.(".it:not(.done) .itb")?.querySelector(".gr");
+  if(g){nib(g);A(g,[{backgroundSize:"0% 100%"},{backgroundSize:"100% 100%",offset:.3},{backgroundSize:"100% 100%",offset:.8},{backgroundSize:"0% 100%"}],{duration:1300})}},true);
 // Puxar a folha para baixo fecha.
 function puxa(ov,close){
   const s=ov.querySelector(".sheet"),c=ov.querySelector(".shd");let y0=null,d=0;
