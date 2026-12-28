@@ -176,7 +176,17 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-28-tela-cheia2";
+const VERSAO="2026-12-28-faixa-baixo";
+/* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
+   (a diferença é a altura da faixa do relógio) e sobra uma faixa vazia embaixo.
+   Mede essa diferença e estica o app até o fim da tela. */
+function medeFalta(){
+  try{const pe=navigator.standalone===true;
+    const alto=matchMedia("(orientation: portrait)").matches?screen.height:screen.width;
+    const f=pe?Math.max(0,Math.round(alto-innerHeight)):0;
+    document.documentElement.style.setProperty("--falta",(f>0&&f<120?f:0)+"px")}catch(_){}
+}
+medeFalta();addEventListener("resize",medeFalta);addEventListener("orientationchange",()=>setTimeout(medeFalta,300));
 async function checaVersao(){
   try{const t=await (await fetch("index.html?v="+Date.now(),{cache:"no-store"})).text();
     const v=(t.match(/const VERSAO="([^"]+)"/)||[])[1];

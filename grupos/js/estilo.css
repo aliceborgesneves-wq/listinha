@@ -23,7 +23,7 @@ img{max-width:100%;-webkit-user-drag:none}i{font-style:normal}a{color:var(--ink)
 :focus-visible{outline:2.5px solid var(--ink);outline-offset:2px;border-radius:6px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .ic{width:21px;height:21px;display:block;flex:none}
-.app{position:fixed;inset:0;max-width:560px;margin:0 auto;overflow:hidden;background:var(--desk);isolation:isolate}
+.app{position:fixed;inset:0;bottom:calc(-1 * var(--falta,0px));max-width:560px;margin:0 auto;overflow:hidden;background:var(--desk);isolation:isolate}
 @media(min-width:561px){.app{box-shadow:0 0 0 1px #d3c9b7,0 20px 50px -30px #5b4a2c80}}
 .tela{position:absolute;inset:0;overflow:hidden}
 .faixa{position:absolute;z-index:40;inset:0 0 auto;background:var(--sun);text-align:center;font-size:12.5px;padding:3px 10px;height:25px;white-space:nowrap;overflow:hidden}
