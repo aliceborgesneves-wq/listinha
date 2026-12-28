@@ -176,19 +176,20 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-28-sem-sombra";
+const VERSAO="2026-12-28-sem-sombra2";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
    da tela, para ela sumir. */
 function corDaFaixa(){
   if(navigator.standalone!==true)return;
-  /* Com o app já esticado até o fim da tela, não há faixa para pintar. Pintar mesmo
-     assim pegava a cor de uma foto escura no meio da troca de aba, e o fundo escuro
-     aparecia como uma sombra no topo. */
-  if(document.documentElement.classList.contains("ios-alto")){document.documentElement.style.backgroundColor="";document.body.style.backgroundColor="";return}
+
   let el=document.elementFromPoint(innerWidth/2,innerHeight-2),c="";
-  while(el&&el!==document.documentElement){const b=getComputedStyle(el).backgroundColor;if(b&&b!=="transparent"&&!/rgba\(.*,\s*0\)$/.test(b)){c=b;break}el=el.parentElement}
+  /* Só vale o fundo de algo largo (metade da tela ou mais). Selos e botões pequenos,
+     como o "8 fotos" escuro de um cartão, eram pegos no meio da troca de aba e
+     deixavam o topo escuro por um instante. */
+  while(el&&el!==document.documentElement){const b=getComputedStyle(el).backgroundColor;
+    if(b&&b!=="transparent"&&!/rgba\(.*,\s*0\)$/.test(b)&&el.getBoundingClientRect().width>=innerWidth*.5){c=b;break}el=el.parentElement}
   if(c){document.documentElement.style.backgroundColor=c;document.body.style.backgroundColor=c}
 }
 /* Além de pintar, tenta desenhar o app por cima da faixa: em vez de preso à
@@ -201,7 +202,7 @@ function esticaApp(){
   if(falta>0&&falta<120){h.style.setProperty("--alto",alto+"px");h.classList.add("ios-alto")}else h.classList.remove("ios-alto");
 }
 esticaApp();addEventListener("resize",()=>setTimeout(esticaApp,50));
-let tFaixa=0;const pedeFaixa=()=>{clearTimeout(tFaixa);tFaixa=setTimeout(corDaFaixa,120)};
+let tFaixa=0,tFaixa2=0;const pedeFaixa=()=>{clearTimeout(tFaixa);clearTimeout(tFaixa2);tFaixa=setTimeout(corDaFaixa,120);tFaixa2=setTimeout(corDaFaixa,700)};
 new MutationObserver(pedeFaixa).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class","hidden","data-tab"]});
 addEventListener("resize",pedeFaixa);addEventListener("scroll",pedeFaixa,true);addEventListener("load",pedeFaixa);
 async function checaVersao(){
