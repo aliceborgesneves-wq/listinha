@@ -265,5 +265,3 @@ body[class*=cor-] .btn.pri,.bola{background:var(--k);color:var(--ink)}
 /* o título fica fora da frente da foto enquanto a capa cresce */
 [data-tab=lista] .tt{z-index:1}
 
-/* Faixa do relógio: o app desenha por baixo dela; uma sombra leve deixa hora e bateria legíveis */
-@media (display-mode:standalone){body::before{content:"";position:fixed;z-index:9999;top:0;left:0;right:0;height:calc(var(--sat) + 8px);background:linear-gradient(#00000038,#0000);pointer-events:none}}
