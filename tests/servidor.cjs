@@ -1,7 +1,7 @@
 // Site local ligado ao banco local. npm run site e abrir http://127.0.0.1:3000/grupos/
 const http=require("node:http"),fs=require("node:fs"),path=require("node:path");
 const {URL_,PUB}=require("./local.cjs"),raiz=path.join(__dirname,"..");
-const T={".html":"text/html; charset=utf-8",".js":"text/javascript",".css":"text/css",".png":"image/png",".woff2":"font/woff2",".webmanifest":"application/manifest+json"};
+const T={".html":"text/html; charset=utf-8",".js":"text/javascript",".css":"text/css",".png":"image/png",".webmanifest":"application/manifest+json"};
 module.exports=(porta=3000)=>new Promise((ok,no)=>{const s=http.createServer((q,r)=>{
   const p=decodeURIComponent(new URL(q.url,"http://x").pathname),f=path.join(raiz,p.endsWith("/")?p+"index.html":p);
   if(p==="/grupos/config.js"){r.writeHead(200,{"content-type":T[".js"]});r.end(`window.LISTINHA=${JSON.stringify({url:URL_,key:PUB,teste:true})}`);return}

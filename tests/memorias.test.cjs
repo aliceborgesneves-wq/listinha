@@ -16,9 +16,9 @@ test("fases 2 e 3",{timeout:150000},async t=>{
   const [alice,lucas,bia]=await Promise.all(["Alice","Lucas","Bia"].map(conta));
   const l=ok(await alice.rpc("create_listinha",{p_name:"Nossa turma",p_color:"sun"})),fam=ok(await alice.rpc("create_listinha",{p_name:"Família",p_color:"mint"}));
   const k=ok(await alice.rpc("create_invite_link",{p_listinha:l,p_full_history:true}))[0].token;for(const c of [lucas,bia])ok(await c.rpc("accept_invite_link",{p_token:k}));
-  const abrir=async(c,ap="iPhone 13",larg)=>{const x=await nav.newContext({...devices[ap],...(larg?{viewport:{width:larg,height:640}}:{}),locale:"pt-BR",serviceWorkers:"block",reducedMotion:"reduce",acceptDownloads:true});
+  const abrir=async(c,ap="iPhone 13",larg)=>{const x=await nav.newContext({...devices[ap],...(larg?{viewport:{width:larg,height:640}}:{}),locale:"pt-BR",serviceWorkers:"block",acceptDownloads:true});
     await x.route(/fonts\.g|openstreetmap|komoot/,r=>process.env.FONTE&&/fonts\.g/.test(r.request().url())?r.continue():r.abort());const p=await x.newPage();p.setDefaultTimeout(8000);p.on("pageerror",e=>erros.push(e.stack));
-    await p.goto(SITE);await p.fill("#em",c.email);await p.fill("#pw",SENHA);await p.getByRole("button",{name:"Entrar",exact:true}).click();await p.locator(".alb.meio").waitFor();for(let i=0;i<4&&!await p.locator(".alb.meio",{hasText:"Nossa turma"}).count();i++){await p.locator(".pal").press(i?"ArrowRight":"Home");await p.waitForTimeout(60)}await p.locator(".alb.meio [data-l]").click();await p.locator("#btnBusca").waitFor();return p};
+    await p.goto(SITE);await p.fill("#em",c.email);await p.fill("#pw",SENHA);await p.getByRole("button",{name:"Entrar",exact:true}).click();await p.locator("[data-l]",{hasText:"Nossa turma"}).click();await p.locator("#btnBusca").waitFor();return p};
   const shot=async(p,n,alvo)=>{A.ok(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll(".pg,.sheet")].every(e=>e.scrollWidth<=e.clientWidth+1)),"tela larga demais: "+n);
     if(FOTOS){fs.mkdirSync(FOTOS,{recursive:true});await p.waitForFunction(()=>!document.querySelector(".toast"));if(alvo)await alvo.scrollIntoViewIfNeeded();await p.waitForTimeout(400);await p.screenshot({path:`${FOTOS}/${n}.png`})}};
   const b=(p,n)=>p.getByRole("button",{name:n,exact:typeof n==="string"});
@@ -26,7 +26,7 @@ test("fases 2 e 3",{timeout:150000},async t=>{
   let parou=false;const passo=(n,f)=>t.test(n,{skip:parou&&"passo anterior falhou"},async()=>{try{await f()}catch(e){parou=true;if(FOTOS)await Promise.all([pa,pl,pb].map((p,i)=>p.screenshot({path:`${FOTOS}/erro-${i}.png`}).catch(()=>{})));throw e}});
 
   await passo("1. votar: 3 e 1 dá média 2, quem não votou não conta",async()=>{
-    await pa.click("#btnMais");await pa.click("#fNew");await pa.fill("#ti","Ver o pôr do sol na serra");await pa.locator("#hearts [data-h='3']").click();await pa.fill("#dp","2027-02-14");await b(pa,"Pôr na lista").click();await pa.getByText("1 voto").waitFor();
+    await pa.click("#fNew");await pa.fill("#ti","Ver o pôr do sol na serra");await pa.locator("#hearts [data-h='3']").click();await pa.fill("#dp","2027-02-14");await b(pa,"Pôr na lista").click();await pa.getByText("1 voto").waitFor();
     await pl.locator(".itb",{hasText:"pôr do sol"}).click();await pl.locator("#mv [data-h='1']").click();await pl.getByText("2 pessoas votaram").waitFor();A.match(await pl.locator(".vmedia").innerText(),/2 de média/);
     await atualiza(pb);await pb.locator(".itb",{hasText:"pôr do sol"}).click();await pb.locator("#mv [data-h='3']").click();await pb.getByText("3 pessoas votaram").waitFor();await Promise.all([pb.waitForResponse(r=>/idea_hearts/.test(r.url())),pb.check("#vs")]);
     await atualiza(pa);await pa.locator(".itb",{hasText:"pôr do sol"}).click();await pa.getByText("3 pessoas votaram").waitFor();await pa.locator("summary").click();await pa.getByText("1 voto sem nome").waitFor();A.equal(await pa.locator("details").getByText("Bia").count(),0);await shot(pa,"01-votos");
@@ -36,7 +36,7 @@ test("fases 2 e 3",{timeout:150000},async t=>{
     ok(await lucas.from("idea_votes").insert({item_id:i("Noite de fondue"),hearts:3}));ok(await alice.from("idea_votes").insert({item_id:i("Noite de fondue"),hearts:2}));await atualiza(pa);await pa.getByText("Noite de fondue").waitFor();await shot(pa,"02-lista-com-coracoes");
   });
   await passo("2. criar a memória maior e pôr memórias dentro",async()=>{
-    await pa.click('[data-tab="mem"]');await pa.click("#btnMais");await shot(pa,"03-baloes");await pa.click("#fNewM");await pa.click("#g");await pa.fill("#ct","Nossa viagem a Buenos Aires");await pa.fill("#c1","2026-03-12");await pa.fill("#c2","2026-03-15");await b(pa,"Criar").click();
+    await pa.click('[data-tab="mem"]');await pa.click("#fNewM");await shot(pa,"03-uma-ou-maior");await pa.locator(".escolha #g").click();await pa.fill("#ct","Nossa viagem a Buenos Aires");await pa.fill("#c1","2026-03-12");await pa.fill("#c2","2026-03-15");await b(pa,"Criar").click();
     await pa.getByText("Ainda está vazia").waitFor();
     const nova=async(tit,data,fs_,nota,quem,lugar)=>{await b(pa,"＋ Memória").click();await pa.fill("#mt",tit);await pa.fill("#md",data);await pa.setInputFiles("#mf",fs_);await pa.fill("#mx",nota);for(const q of quem)await pa.locator("#qe [data-q]",{hasText:q}).click();if(lugar)await pa.fill("#pl",lugar);
       A.equal(await pa.locator("#mc option:checked").innerText(),"Nossa viagem a Buenos Aires");await b(pa,"Guardar memória").click();await pa.locator(".mh h1",{hasText:tit}).waitFor();};
@@ -48,7 +48,7 @@ test("fases 2 e 3",{timeout:150000},async t=>{
     A.equal(await pa.locator(".menor").count(),3);
   });
   await passo("3. Lucas conta o lado dele, Bia comenta, e as duas fotos entram",async()=>{
-    await atualiza(pl);await pl.click('[data-tab="mem"]');await pl.locator(".gcard").click();await pl.locator(".menor",{hasText:"Caminito"}).click();await pl.setInputFiles(".full #mf",fotos[4]);await pl.getByText("Fotos guardadas").waitFor();await pl.locator(".gal button").nth(3).waitFor();A.equal(await pl.locator(".gal button").count(),4);
+    await atualiza(pl);await pl.click('[data-tab="mem"]');await pl.locator(".gcard").click();await pl.locator(".menor",{hasText:"Caminito"}).click();await pl.setInputFiles(".full #mf",fotos[4]);await pl.getByText("Fotos guardadas").waitFor();A.equal(await pl.locator(".gal button").count(),4);
     await b(pl,"Contar o meu lado").click();await pl.fill("#rt","Eu só tirei uma. As outras trinta foram ideia da Bia.");await b(pl,"Salvar").click();await pl.getByText("ideia da Bia").waitFor();A.equal(await b(pl,"Contar o meu lado").count(),0);
     await atualiza(pb);await pb.click('[data-tab="mem"]');await pb.locator(".gcard").click();await pb.locator(".menor",{hasText:"Caminito"}).click();await pb.fill("#cx","Mentira dos dois, tenho provas");await b(pb,"Mandar").click();await pb.locator(".coms li").waitFor();await shot(pb,"06-tela-pequena");
     await pa.locator(".menor",{hasText:"Caminito"}).click();await pa.locator(".coms li").waitFor();A.equal(await pa.locator(".relato").count(),2);await shot(pa,"07-memoria-com-gente");await shot(pa,"08-relatos",pa.locator("#fc"));
@@ -62,7 +62,7 @@ test("fases 2 e 3",{timeout:150000},async t=>{
   });
   await passo("5. copiar para a Família respeita quem liberou",async()=>{
     await b(pa,"Copiar pra outra listinha").click();await b(pa,/Família/).click();await pa.getByText("Fica de fora").waitFor();A.equal(await pa.locator("#cp button").count(),3);await b(pa,"Fechar").click();
-    await b(pl,"Voltar").last().click();await b(pl,"Voltar").click();await pl.click("#btnAjustes");await pl.locator("#ac").check();await pl.getByText("Liberado").waitFor();await b(pl,"Fechar").click();
+    await b(pl,"‹ Voltar").last().click();await b(pl,"‹ Voltar").click();await pl.click("#btnAjustes");await pl.locator("#ac").check();await pl.getByText("Liberado").waitFor();await b(pl,"Fechar").click();
     await b(pa,"Copiar pra outra listinha").click();await b(pa,/Família/).click();await pa.locator("#cp button").nth(3).waitFor();await shot(pa,"09-copiar");await b(pa,"Copiar").click();await pa.getByText("Copiada para").waitFor();
     const n=ok(await alice.from("memories").select("*, media(*), memory_notes(*)").eq("listinha_id",fam));A.equal(n.length,1);A.equal(n[0].media.length,4);A.equal(n[0].memory_notes.length,2);
   });
@@ -80,18 +80,18 @@ test("fases 2 e 3",{timeout:150000},async t=>{
   });
   await passo("8. procurar em relato, comentário, pessoa e ano",async()=>{
     const acha=async(t,n)=>{await pa.fill("#q",t);A.equal(await pa.locator("#rs [data-i]").count(),n,t)};
-    await pa.focus("#btnBusca");await pa.click("#btnBusca");await acha("DOCE de leite",1);await acha("provas",1);await acha("lucas marco",2);await acha("xyz",0);await acha("",0);await pa.selectOption("#qa","2027");A.equal(await pa.locator("#rs [data-i]").count(),1);await pa.selectOption("#qa","");await acha("caminito",1);await shot(pa,"13-procurar");await pa.locator("#rs [data-i]").click();await pa.locator(".mh h1",{hasText:"Caminito"}).waitFor();await pa.locator("#bk").click();
+    await pa.click("#btnBusca");await acha("DOCE de leite",1);await acha("provas",1);await acha("lucas marco",2);await acha("xyz",0);await acha("",0);await pa.selectOption("#qa","2027");A.equal(await pa.locator("#rs [data-i]").count(),1);await pa.selectOption("#qa","");await acha("caminito",1);await shot(pa,"13-procurar");await pa.locator("#rs [data-i]").click();await pa.locator(".mh h1",{hasText:"Caminito"}).waitFor();await pa.locator("#bk").click();
   });
   await passo("9. sorteio com vontade, mapa e retrô seguem funcionando",async()=>{
     await pa.click('[data-tab="lista"]');await pa.click("#fSort");await b(pa,"Quase ♥♥♥").click();await b(pa,"Sortear").click();await pa.locator("#bora").waitFor();A.match(await pa.locator("#rl").innerText(),/fondue/);await b(pa,"Fechar").click();
     await pa.click('[data-tab="mapa"]');await pa.locator("#map").waitFor();await pa.click('[data-tab="retro"]');await pa.locator(".stat").first().waitFor();await pa.click("#play");await pa.locator(".st").waitFor();await pa.keyboard.press("Escape");
   });
   await passo("10. Bia sai levando uma cópia só de leitura",async()=>{
-    while(await pb.locator("#bk").count())await pb.locator("#bk").last().click();await pb.focus("#btnAjustes");await pb.click("#btnAjustes");await b(pb,"Sair da listinha").click();await shot(pb,"14-sair",pb.locator(".confirm"));await b(pb,"Guardar uma cópia e sair").click();await pb.click("#btnGuard");await pb.getByText("Cópias que guardei ao sair").waitFor();
-    ok(await alice.from("memories").insert({listinha_id:l,title:"Depois da Bia"}));await pb.locator(".arq button").click();await pb.getByText("Ver o pôr do sol na serra").waitFor();A.equal(await pb.locator("#btnMais").isVisible(),false);A.equal(await pb.locator("#fSort").count(),0);
+    while(await pb.locator("#bk").count())await pb.locator("#bk").last().click();await pb.click("#btnAjustes");await b(pb,"Sair da listinha").click();await shot(pb,"14-sair",pb.locator(".confirm"));await b(pb,"Guardar uma cópia e sair").click();await pb.getByText("Cópias que guardei ao sair").waitFor();
+    ok(await alice.from("memories").insert({listinha_id:l,title:"Depois da Bia"}));await pb.locator(".arq").click();await pb.getByText("Ver o pôr do sol na serra").waitFor();A.equal(await pb.locator(".fab").count(),0);
     await pb.locator(".itb").first().click();A.equal(await b(pb,"Editar").count(),0);A.equal(await pb.locator("#mv").count(),0);await b(pb,"Fechar").click();
     await pb.click('[data-tab="mem"]');A.equal(await pb.getByText("Depois da Bia").count(),0);await pb.locator("[data-mem]",{hasText:"Caminito"}).click();await pb.waitForFunction(()=>document.querySelector(".gal img")?.naturalWidth>0);A.equal(await pb.locator("#fc,#ed,#ap,#mf").count(),0);await shot(pb,"15-copia-so-leitura");await pb.locator("#bk").click();
-    await pb.focus("#btnAjustes");await pb.click("#btnAjustes");await b(pb,"Apagar esta cópia").click();await b(pb,"Apagar").click();await pb.getByText("Crie a primeira.").waitFor();
+    await pb.click("#btnAjustes");await b(pb,"Apagar esta cópia").click();await b(pb,"Apagar").click();await pb.getByText("Crie a primeira.").waitFor();
   });
   A.deepEqual(erros,[]);
 });
