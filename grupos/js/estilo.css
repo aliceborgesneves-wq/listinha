@@ -265,3 +265,7 @@ body[class*=cor-] .btn.pri,.bola{background:var(--k);color:var(--ink)}
 /* o título fica fora da frente da foto enquanto a capa cresce */
 [data-tab=lista] .tt{z-index:1}
 
+
+/* iPhone: app com a altura real da tela, cobrindo a faixa que o iOS deixa embaixo */
+html.ios-alto,html.ios-alto body{height:var(--alto);overflow:hidden}
+html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
