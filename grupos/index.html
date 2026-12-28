@@ -176,13 +176,17 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-28-alto";
+const VERSAO="2026-12-28-sem-sombra";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
    da tela, para ela sumir. */
 function corDaFaixa(){
   if(navigator.standalone!==true)return;
+  /* Com o app já esticado até o fim da tela, não há faixa para pintar. Pintar mesmo
+     assim pegava a cor de uma foto escura no meio da troca de aba, e o fundo escuro
+     aparecia como uma sombra no topo. */
+  if(document.documentElement.classList.contains("ios-alto")){document.documentElement.style.backgroundColor="";document.body.style.backgroundColor="";return}
   let el=document.elementFromPoint(innerWidth/2,innerHeight-2),c="";
   while(el&&el!==document.documentElement){const b=getComputedStyle(el).backgroundColor;if(b&&b!=="transparent"&&!/rgba\(.*,\s*0\)$/.test(b)){c=b;break}el=el.parentElement}
   if(c){document.documentElement.style.backgroundColor=c;document.body.style.backgroundColor=c}
