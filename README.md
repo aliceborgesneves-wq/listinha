@@ -3,11 +3,8 @@
 Caderno de ideias e memórias em listinhas privadas: do casal, da família, dos amigos ou de uma pessoa só. Site estático (PWA), sem etapa de montagem, com contas, dados e fotos no Supabase.
 
 - `index.html`, `sw.js`, `manifest.webmanifest`: o endereço de sempre, que só leva para `grupos/`. A Listinha antiga, com senha compartilhada, está no histórico até o commit b909ff2
-- `grupos/index.html`: versão em grupos, com ideias, sorteio, memórias, mapa e retrospectiva de uma listinha
+- `grupos/index.html`: versão em grupos, com visual Planner, ideias, sorteio, memórias, mapa e retrospectiva de uma listinha
 - `grupos/js/grupos.js`: contas, perfil, hub, integrantes, papéis e convites
-- `grupos/js/vitrine.js`: a tela inicial, com as listinhas como caderninhos que passam de lado, a ordem de cada pessoa e a capa
-- `grupos/js/movimento.js`: os movimentos, as folhas que sobem e o botão de mais. Respeita quem pede menos movimento no aparelho
-- `grupos/js/desenhos.js`, `grupos/js/estilo.css`, `grupos/fonte/`: ícones, logo, cores e a letra da Listinha
 - `grupos/js/memorias.js`: corações, memórias, relatos, comentários, memórias maiores, busca, cópia e cartão
 - `grupos/config.js`: qual banco a versão em grupos usa.
 - `supabase/migrations`: tabelas, regras de acesso e funções. `supabase/voltar`: como desfazer
@@ -26,7 +23,6 @@ npm run site             # http://127.0.0.1:3000/grupos/ (e-mails caem em http:/
 npm run test:permissoes  # tenta furar as regras chamando o servidor direto
 npm run test:telas       # roteiro da Alice e do Lucas em telas de celular
 npm run test:memorias    # votos, viagem com memórias dentro, relatos, cópia, busca, cartão e saída
-npm run test:visual      # caderninhos, abas, botão de mais e fotos. TELA=1366x650 testa janela baixa
 npm run test:convivencia # site atual e grupos no mesmo banco, entrada das memórias e volta
 npm run test:migracao    # ida e volta da atualização sobre linhas antigas inventadas
 ```
@@ -52,11 +48,6 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - Todos os integrantes editam ideias e memórias. Apagar: quem criou ou um administrador. Memória com foto de outra pessoa, só administrador.
 - Listinha excluída pode ser recuperada por 30 dias. O apagamento definitivo depois disso ainda não é automático.
 - Endereços de foto valem 1 hora. Só fotos, sem vídeo.
-
-## Regras do visual
-
-- A ordem das listinhas é de cada pessoa e fica na conta dela (dados do usuário), sem tabela nova.
-- A capa é uma foto, escolhida por quem criou a listinha entre as memórias ou no celular. As cores são as quatro que o banco aceita.
 
 ## Regras das Fases 2 e 3
 
