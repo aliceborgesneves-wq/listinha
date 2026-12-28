@@ -176,17 +176,20 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-28-faixa-baixo";
+const VERSAO="2026-12-28-faixa-cor";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
-   (a diferença é a altura da faixa do relógio) e sobra uma faixa vazia embaixo.
-   Mede essa diferença e estica o app até o fim da tela. */
-function medeFalta(){
-  try{const pe=navigator.standalone===true;
-    const alto=matchMedia("(orientation: portrait)").matches?screen.height:screen.width;
-    const f=pe?Math.max(0,Math.round(alto-innerHeight)):0;
-    document.documentElement.style.setProperty("--falta",(f>0&&f<120?f:0)+"px")}catch(_){}
+   e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
+   página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
+   da tela, para ela sumir. */
+function corDaFaixa(){
+  if(navigator.standalone!==true)return;
+  let el=document.elementFromPoint(innerWidth/2,innerHeight-2),c="";
+  while(el&&el!==document.documentElement){const b=getComputedStyle(el).backgroundColor;if(b&&b!=="transparent"&&!/rgba\(.*,\s*0\)$/.test(b)){c=b;break}el=el.parentElement}
+  if(c){document.documentElement.style.backgroundColor=c;document.body.style.backgroundColor=c}
 }
-medeFalta();addEventListener("resize",medeFalta);addEventListener("orientationchange",()=>setTimeout(medeFalta,300));
+let tFaixa=0;const pedeFaixa=()=>{clearTimeout(tFaixa);tFaixa=setTimeout(corDaFaixa,120)};
+new MutationObserver(pedeFaixa).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class","hidden","data-tab"]});
+addEventListener("resize",pedeFaixa);addEventListener("scroll",pedeFaixa,true);addEventListener("load",pedeFaixa);
 async function checaVersao(){
   try{const t=await (await fetch("index.html?v="+Date.now(),{cache:"no-store"})).text();
     const v=(t.match(/const VERSAO="([^"]+)"/)||[])[1];
