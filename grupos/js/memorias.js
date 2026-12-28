@@ -30,7 +30,7 @@ function periodo(c){
 }
 const dataCol=c=>{const fs=filhas(c);return c.ends_on||fs[fs.length-1]?.date||c.starts_on||c.created_at.slice(0,10)};
 const genteDe=m=>[...m.people.map(id=>({id,name:nomeDe(id),avatar:membro(id)?.avatar})),...(m.guests||[]).map(name=>({name}))];
-const rostos=(g,max=4)=>g.length?`<span class="rostos" role="img" aria-label="${esc(junta(g.map(p=>p.name)))}">${g.slice(0,max).map(p=>av(p)).join("")}${g.length>max?`<span class="av mais">+${g.length-max}</span>`:""}</span>`:"";
+const rostos=(g,max=4)=>g.length?`<span class="rostos" role="img" aria-label="${esc(junta(g.map(p=>p.name)))}">${g.slice(0,max).map(p=>av(p)).join("")}${g.length>max?`<span class="av mais1">+${g.length-max}</span>`:""}</span>`:"";
 // Uma tela aberta se redesenha quando chega coisa nova, menos enquanto a pessoa escreve ou confirma algo.
 function telaViva(ov,html,liga){
   const pg=ov.querySelector(".pg");let ultimo=null;
@@ -44,7 +44,8 @@ const falhou=error=>{if(error)throw error};
 /* ---------- corações ---------- */
 const vontade=it=>{const v=S.votos.get(it.id);return v?+v.average:it.desire||0};
 const num=n=>String(Math.round(n*10)/10).replace(".",",");
-const cora=n=>`<span class="cora" style="--p:${Math.round(n/3*1000)/10}%" aria-hidden="true">♥♥♥</span>`;
+const coracao=o=>`<svg viewBox="0 0 100 100" fill="currentColor"${o||""}><path d="${ICONES.Cora}"/></svg>`;
+const cora=n=>`<span class="cora" aria-hidden="true">${[0,1,2].map(i=>`<i style="--v:${Math.round(Math.max(0,Math.min(1,n-i))*100)}%">${coracao()}${coracao()}</i>`).join("")}</span>`;
 function coraLinha(it){
   const v=S.votos.get(it.id),so=S.membros.length===1;
   if(v)return `<span class="hvc" role="img" aria-label="Vontade ${num(+v.average)} de 3, ${pl(v.votes,"voto","votos")}">${cora(+v.average)}${so?"":`<small>${pl(v.votes,"voto","votos")}</small>`}</span>`;
@@ -52,8 +53,8 @@ function coraLinha(it){
   return `<span class="hvc" role="img" aria-label="Ninguém votou ainda">${cora(0)}<small>${so?"&nbsp;":"sem votos"}</small></span>`;
 }
 function bindCora(el,ler,mudar){
-  const draw=()=>{const v=ler()||0;el.innerHTML=[1,2,3].map(n=>`<button type="button" data-h="${n}" aria-label="${n} de 3" aria-pressed="${v===n}">${n<=v?"♥":"♡"}</button>`).join("");
-    el.querySelectorAll("button").forEach(b=>b.onclick=()=>{const h=+b.dataset.h;mudar(h===ler()?null:h);draw()})};draw();return draw;
+  const draw=()=>{const v=ler()||0;el.innerHTML=[1,2,3].map(n=>`<button type="button" data-h="${n}" aria-label="${n} de 3" aria-pressed="${v===n}"${n<=v?' class="on"':""}><svg viewBox="0 0 100 100" stroke="currentColor" stroke-width="7" stroke-linejoin="round" aria-hidden="true"><path d="${ICONES.Cora}"/></svg></button>`).join("");
+    el.querySelectorAll("button").forEach(b=>b.onclick=()=>{const h=+b.dataset.h;mudar(h===ler()?null:h);draw();el.querySelector(`[data-h="${h}"]`)?.focus({preventScroll:true});el.querySelectorAll(".on svg").forEach((x,i)=>A(x,[{transform:"scale(.6)"},{transform:"none"}],{duration:560,delay:i*60,easing:mola}))})};draw();return draw;
 }
 function bindVoto(el,it){
   const so=S.membros.length===1;let gravando=Promise.resolve();
@@ -78,20 +79,14 @@ function bindVoto(el,it){
 }
 
 /* ---------- memória nova / editar ---------- */
-function openNovaMem(){
-  openSheet("O que vamos guardar?",`<div class="escolha"><button class="btn" type="button" id="u"><b>Uma memória</b><small>Um dia, um jantar, um passeio.</small></button>
-  <button class="btn sun" type="button" id="g"><b>Uma memória maior</b><small>Uma viagem, um festival, uma temporada. Dentro dela vão as memórias menores.</small></button></div>`,(r,close)=>{
-    r.querySelector("#u").onclick=()=>{close();openMemForm(null,null)};r.querySelector("#g").onclick=()=>{close();openColForm(null)}});
-}
-function openMemForm(item,mem,col){
+function openMemForm(item,mem,col,desiste){
   const e=mem?{...mem,media:[...mem.media]}:{id:uid(),item_id:item?item.id:null,category_id:item?item.category_id:null,collection_id:col?.id||null,title:item?item.title:"",
     date:col?(col.starts_on&&col.starts_on<=todayStr()?filhas(col).at(-1)?.date||col.starts_on:filhas(col).at(-1)?.date||todayStr()):todayStr(),place_name:item?item.place_name||"":"",lat:item?item.lat??null:null,lng:item?item.lng??null:null,again:null,guests:[],created_at:new Date().toISOString(),media:[],people:[S.me]};
-  const removed=new Set(),newFiles=[],quem=new Set(e.people);let busy=false,feita=!!mem,notaFoi=false;
+  const removed=new Set(),newFiles=[],quem=new Set(e.people);let busy=false,feita=!!mem,notaFoi=false,pronta=false;
   const gente=[...S.membros.map(m=>[m.id,m.name]),...e.people.filter(i=>!membro(i)).map(i=>[i,nomeDe(i)])],so=gente.length===1;
-  const html=`<label class="f" for="mt">Título</label><input class="t" id="mt" value="${esc(e.title)}" maxlength="140" ${item?"":"autofocus"} placeholder="O que aconteceu?">
+  const html=`<label class="f">Fotos</label><div class="fts muitas"><label class="arq"><input type="file" id="mf" accept="image/*" multiple aria-label="Escolher fotos do celular">${ic("Mais",8)}<span>Do celular</span></label><div id="mth" style="display:contents"></div></div>
+  <label class="f" for="mt">Título</label><input class="t" id="mt" value="${esc(e.title)}" maxlength="140" placeholder="O que aconteceu?">
   <label class="f" for="md">Data</label><input class="t" type="date" id="md" value="${esc(e.date)}" max="${todayStr()}">
-  <label class="f">Fotos</label><label class="pick"><input type="file" id="mf" accept="image/*" multiple>＋ Escolher fotos</label>
-  <p class="hint">Quantas quiser, em várias levas.</p><div class="thumbs" id="mth"></div>
   ${mem?"":`<label class="f" for="mx">${so?"Quer contar alguma coisa?":"O seu lado da história"}</label><textarea class="t" id="mx" maxlength="10000" placeholder="Uma frase, uma piada interna, o que deu errado…"></textarea>${so?"":`<p class="hint">Cada pessoa conta o seu depois, na mesma memória.</p>`}`}
   <label class="f">Quem estava</label>${so?"":`<div class="seg" id="qe" role="group">${gente.map(([i,n])=>`<button type="button" data-q="${esc(i)}" aria-pressed="${quem.has(i)}">${esc(n)}</button>`).join("")}${gente.length>2?`<button type="button" id="qt">Todo mundo</button>`:""}</div>`}
   <input class="t" id="qo" maxlength="600" value="${esc((e.guests||[]).join(", "))}" aria-label="Quem mais estava, de fora da listinha" placeholder="${so?"Nomes separados por vírgula":"Mais alguém de fora? Separe por vírgula"}" autocomplete="off" style="margin-top:6px">
@@ -100,9 +95,10 @@ function openMemForm(item,mem,col){
   ${placeHtml(e)}
   ${item?"":`<label class="f">Categoria</label>${catPickHtml(e.category_id)}`}
   <label class="f">Faria de novo?</label>${seg("ag",[["sim","Sim"],["nao","Uma vez bastou"]],e.again===true?"sim":e.again===false?"nao":"")}
-  <div class="actions"><button class="btn pri" type="button" id="ms">${mem?"Salvar":"Guardar memória"}</button></div>`;
-  openSheet(mem?"Editar memória":col?"Nova memória em “"+col.title+"”":"Guardar memória",html,(r,close)=>{
-    const $r=s=>r.querySelector(s),th=$r("#mth");
+  ${!item&&!mem&&!col?`<button class="liga larga" type="button" id="g">Foi uma viagem inteira? Criar uma memória maior</button>`:""}
+  <div class="actions pe1"><button class="btn pri" type="button" id="ms">${mem?"Salvar":"Guardar memória"}</button></div>`;
+  openSheet(mem?"Editar memória":col?"Nova memória em “"+col.title+"”":item?"Guardar memória":"Nova memória",html,(r,close)=>{
+    const $r=s=>r.querySelector(s),th=$r("#mth");if($r("#g"))$r("#g").onclick=()=>{close();openColForm(null)};
     const draw=()=>{
       th.innerHTML=e.media.map((m,i)=>`<div class="th${removed.has(m.id)?" off":""}">${temImg(m)?`<img src="${esc(mediaThumb(m))}" alt="" loading="lazy">`:"vídeo"}${m.kind==="video"?`<span class="play">▶</span>`:""}${souAdmin()||m.by===S.me||!m.row?`<button class="rm" type="button" data-old="${i}" aria-label="${removed.has(m.id)?"Desfazer":"Tirar"}">${removed.has(m.id)?"↺":"✕"}</button>`:""}</div>`).join("")+
       newFiles.map((f,i)=>`<div class="th"><img src="${esc(f._url)}" alt=""><button class="rm" type="button" data-new="${i}" aria-label="Tirar">✕</button></div>`).join("");
@@ -120,7 +116,7 @@ function openMemForm(item,mem,col){
     const btn=$r("#ms"),rotulo=btn.textContent;
     btn.onclick=async()=>{
       if(busy)return;
-      e.title=$r("#mt").value.trim();if(!e.title){toast("Dá um título pra memória.");$r("#mt").focus();return}
+      e.title=$r("#mt").value.trim();if(!e.title){toast("Dá um título pra memória.");$r("#mt").focus();treme($r("#mt"));return}
       let d=$r("#md").value||todayStr();if(d>todayStr())d=todayStr();e.date=d;
       e.place_name=$r("#pl").value.trim();e.guests=[...new Set($r("#qo").value.split(",").map(x=>x.trim().slice(0,60)).filter(Boolean))].slice(0,30);
       const mc=$r("#mc"),nova=$r("#mcn").value.trim();if(mc.value==="nova"&&!nova){toast("Dá um nome pra memória maior.");$r("#mcn").focus();return}
@@ -141,13 +137,13 @@ function openMemForm(item,mem,col){
         if(gone.length){falhou((await sb.from("media").delete().in("path",gone.map(m=>m.id))).error);try{await removeFiles(gone.flatMap(m=>[m.id,m.thumb]))}catch(_){}e.media=fica;removed.clear()}
         await ligaFotos(e.id,fica);
         newFiles.forEach(f=>URL.revokeObjectURL(f._url));
-        busy=false;close();await loadAll();
+        busy=false;pronta=true;close();if(!mem&&!item&&!document.querySelector(".full:not(#porta)")&&S.g?.id===gid&&S.tab!=="mem")vaiTab("mem");await loadAll();
         toast(fail?`Memória guardada, mas ${pl(fail,"arquivo não foi","arquivos não foram")}${big?" (grande demais)":""}.`:(mem?"Memória atualizada.":"Memória guardada!"));
         if(!mem)setTimeout(()=>{if(S.g?.id===gid)openMemory(e.id)},300);
       }catch(x){busy=false;btn.disabled=false;btn.textContent=rotulo;if(!document.querySelector(".toast"))toast(msgErro(x))}
     };
     const gid=S.g.id;
-  },{busy:()=>busy});
+  },{busy:()=>busy,onClose:()=>{if(!pronta)desiste?.()}});
 }
 const soFotos=fs=>[...fs].filter(f=>{if(f.type.startsWith("image/"))return true;toast(`“${f.name}” não é foto. A Listinha guarda só fotos.`);return false});
 // Tira da fila o que já subiu: tentar de novo não manda a mesma foto duas vezes.
@@ -168,16 +164,16 @@ function memCard(m){
   const n=relatos(m).length,k=m.comments.length,x=[n>1?pl(n,"relato","relatos"):"",k?pl(k,"comentário","comentários"):""].filter(Boolean).join(" · ");
   return `<button class="card" type="button" data-mem="${esc(m.id)}">${memCover(m)}<span class="ct"><b>${esc(m.title)}</b><small>${esc(fmtShort(m.date))} ${parseD(m.date).getFullYear()}</small>${x?`<small class="ex">${x}</small>`:""}</span></button>`;
 }
-function openMemory(id){
+function openMemory(id,de){
   const acha=()=>S.mems.find(x=>x.id===id);if(!acha())return;
   const grupo=()=>S.membros.length>1;
   const html=()=>{
     const m=acha();if(!m)return null;
     const c=cat(m.category_id),media=m.media,it=m.item_id&&S.items.find(i=>i.id===m.item_id),co=colDe(m.collection_id),g=genteDe(m),ns=relatos(m),ed=!soLeitura();
     const tags=[c?c.emoji+" "+c.name:"",m.again===true?"♥ faria de novo":m.again===false?"uma vez bastou":""].filter(Boolean);
-    return `<button class="back" type="button" id="bk">‹ Voltar</button>
+    return `<button class="back" type="button" id="bk">${ic("Volta",8)}Voltar</button>
     ${co?`<button class="dentro" type="button" id="co"><small>dentro de</small> <b>${esc(co.title)}</b> <span aria-hidden="true">›</span></button>`:""}
-    <div class="mh"><small>${esc(fmtLong(m.date))}</small><h1>${esc(m.title)}</h1>${m.place_name?`<small>📍 <a href="${esc(mapsUrl(m))}" target="_blank" rel="noopener">${esc(m.place_name)}</a></small>`:""}${m.created_by&&grupo()?`<small>${m.copied_at?"Copiada":"Guardada"} por ${esc(nomeDe(m.created_by))}</small>`:""}${m.copied_at?`<small>Cópia de outra listinha, feita em ${esc(fmtDate(m.copied_at.slice(0,10)))}. O que mudar lá não muda aqui.</small>`:""}</div>
+    <div class="mh"><small>${esc(fmtLong(m.date))}</small><h1>${esc(m.title)}</h1>${m.place_name?`<span class="lug">${ic("Mapa",8)}<a href="${esc(mapsUrl(m))}" target="_blank" rel="noopener">${esc(m.place_name)}</a></span>`:""}${m.created_by&&grupo()?`<small>${m.copied_at?"Copiada":"Guardada"} por ${esc(nomeDe(m.created_by))}</small>`:""}${m.copied_at?`<small>Cópia de outra listinha, feita em ${esc(fmtDate(m.copied_at.slice(0,10)))}. O que mudar lá não muda aqui.</small>`:""}</div>
     ${g.length?`<div class="quem">${rostos(g,6)}<span>${esc(junta(g.map(p=>p.name)))}</span></div>`:""}
     ${media.length?`<div class="gal">${media.map((x,i)=>`<button type="button" data-v="${i}" aria-label="Abrir ${x.kind==="video"?"vídeo":"foto"} ${i+1}">${temImg(x)?`<img src="${esc(i===0&&x.kind==="photo"?blob(x.id):mediaThumb(x))}" alt="" loading="lazy">`:""}${x.kind==="video"?`<span class="th"><span class="play">▶</span></span>`:""}</button>`).join("")}</div>`:""}
     ${ed?`<div class="row" style="margin-top:10px"><label class="btn botao">＋ Fotos<input class="sr" type="file" id="mf" accept="image/*" multiple></label>${g.length||!grupo()?"":`<button class="btn" type="button" id="qm">Marcar quem estava</button>`}<span class="hint" id="up" role="status" style="margin:0"></span></div>`:""}
@@ -194,7 +190,7 @@ function openMemory(id){
     const draw=telaViva(ov,html,pg=>{
       const m=acha(),on=(s,f)=>{const b=pg.querySelector(s);if(b)b.onclick=f},it=m.item_id&&S.items.find(i=>i.id===m.item_id),ns=relatos(m);
       on("#bk",close);on("#co",()=>{const c=colDe(m.collection_id);if(document.querySelector(`.full[data-col="${c.id}"]`))close();else{close();openColecao(c.id)}});
-      pg.querySelectorAll(".gal [data-v]").forEach(b=>b.onclick=()=>openViewer(m.media,+b.dataset.v));
+      pg.querySelectorAll(".gal [data-v]").forEach(b=>b.onclick=()=>openViewer(m.media,+b.dataset.v,b));
       const mf=pg.querySelector("#mf");if(mf)mf.onchange=async ev=>{
         const fila=soFotos(ev.target.files),up=pg.querySelector("#up"),novas=[];ev.target.value="";if(!fila.length)return;mf.disabled=true;
         const {fail}=await sobeFotos(fila,t=>up.textContent=t,x=>novas.push(x));
@@ -214,6 +210,12 @@ function openMemory(id){
         confirma(cf,`Apagar esta memória, com as fotos, os relatos e os comentários dela? Não dá pra desfazer.`,"Apagar de vez",async()=>{await del("memories",m.id);try{await removeFiles(m.media.flatMap(x=>[x.id,x.thumb]))}catch(_){}close();toast("Memória apagada.")})});
     });
     ov._onclose=()=>{S.telas.delete(draw);S.telas.delete(fim)};
+    // A foto cresce do cartão até a página e, ao voltar, encolhe para o mesmo lugar.
+    const cobre=b=>b?.querySelector(".cover")||b,um=()=>ov.querySelector('.gal [data-v="0"]'),d=cobre(de);
+    if(naTela(d)&&d.querySelector("img")&&um()&&naTela(um())){voar(d,um(),{r1:6});[...ov.querySelectorAll(".pg>*:not(.gal)")].forEach((e,k)=>A(e,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:380,delay:180+Math.min(k,8)*28}))}
+    else entraPagina(ov);
+    ov._sai=()=>{const h=um(),fora=[...document.querySelectorAll(`.corpo:not([hidden]) [data-mem="${CSS.escape(id)}"],.full [data-mem="${CSS.escape(id)}"]`)].filter(x=>!ov.contains(x)).map(cobre).filter(x=>naTela(x)&&x.querySelector("img")).at(-1);
+      if(de&&fora&&h&&naTela(h)&&!reduced())voar(h,fora,{t:{duration:440}});tiraTela(ov)};
   });
 }
 function openRelato(m,n){
@@ -243,9 +245,9 @@ function openColForm(c){
 }
 function colCard(c){
   const fs=filhas(c),m=comoMem(c),f=m.media.filter(x=>x.kind==="photo").length,tem=temImg(capaMedia(m));
-  return `<button class="gcard" type="button" data-col="${esc(c.id)}"><span class="cover">${tem?`<img src="${esc(mediaThumb(capaMedia(m)))}" alt="" loading="lazy" style="${capaStyle(capaOf(m))}">`:`<span aria-hidden="true">❀</span>`}<span class="etq">memória maior</span></span>
+  return `<button class="gcard" type="button" data-col="${esc(c.id)}"><span class="cover">${tem?`<img src="${esc(mediaThumb(capaMedia(m)))}" alt="" loading="lazy" style="${capaStyle(capaOf(m))}">`:`<span aria-hidden="true">${ic("Memorias",4)}</span>`}<span class="etq">memória maior</span></span>
   <span class="ct"><b>${esc(c.title)}</b><small>${esc([periodo(c),pl(fs.length,"memória dentro","memórias dentro"),f?pl(f,"foto","fotos"):""].filter(Boolean).join(" · "))}</small>
-  ${fs.length?`<span class="minis" aria-hidden="true">${fs.slice(0,5).map(x=>{const k=capaMedia(x);return `<i>${temImg(k)?`<img src="${esc(mediaThumb(k))}" alt="" loading="lazy">`:esc(cat(x.category_id)?.emoji||"❀")}</i>`}).join("")}${fs.length>5?`<i>+${fs.length-5}</i>`:""}</span>`:""}</span></button>`;
+  ${fs.length?`<span class="minis" aria-hidden="true">${fs.slice(0,5).map(x=>{const k=capaMedia(x);return `<i>${temImg(k)?`<img src="${esc(mediaThumb(k))}" alt="" loading="lazy">`:(cat(x.category_id)?esc(cat(x.category_id).emoji):ic("Memorias",5))}</i>`}).join("")}${fs.length>5?`<i>+${fs.length-5}</i>`:""}</span>`:""}</span></button>`;
 }
 function openColecao(id){
   const acha=()=>colDe(id);if(!acha())return;
@@ -253,32 +255,32 @@ function openColecao(id){
     const c=acha();if(!c)return null;const fs=filhas(c),m=comoMem(c),k=capaMedia(m),ed=!soLeitura(),dias=[...new Set(fs.map(x=>x.date))];
     const um=c.starts_on||dias[0],diaN=d=>{const n=Math.round((parseD(d)-parseD(um))/864e5)+1;return n>0&&n<=60&&(dias.length>1||c.starts_on)?`<b>Dia ${n}</b> · `:""};
     const vistos=new Set(),g=fs.flatMap(genteDe).filter(p=>!vistos.has(p.id||p.name)&&vistos.add(p.id||p.name));
-    return `<button class="back" type="button" id="bk">‹ Voltar</button>
+    return `<button class="back" type="button" id="bk">${ic("Volta",8)}Voltar</button>
     ${temImg(k)?`<div class="cover capona"><img src="${esc(blob(k.id)||mediaThumb(k))}" alt="" style="${capaStyle(capaOf(m))}"></div>`:""}
     <div class="mh"><small>${esc(periodo(c)||"memória maior")}</small><h1>${esc(c.title)}</h1></div>
     ${c.description?`<p class="desc">${esc(c.description)}</p>`:""}
     ${g.length?`<div class="quem">${rostos(g,6)}<span>${esc(junta(g.map(p=>p.name)))}</span></div>`:""}
     ${ed?`<div class="actions" style="margin-top:12px"><button class="btn pri" type="button" id="nm">＋ Memória</button><button class="btn" type="button" id="jt">Juntar as que já existem</button></div>`:""}
-    ${fs.length?`<h2 class="sec">${pl(fs.length,"memória dentro","memórias dentro")}</h2>${dias.map(d=>`<h3 class="mon">${diaN(d)}${esc(fmtDate(d))}</h3>${fs.filter(x=>x.date===d).map(x=>`<button class="menor" type="button" data-mem="${esc(x.id)}">${memCover(x)}<span class="ct"><b>${esc(x.title)}</b>${x.place_name?`<small>📍 ${esc(x.place_name)}</small>`:""}${resumo(x)?`<small class="res1">${esc(resumo(x))}</small>`:""}${rostos(genteDe(x))}</span></button>`).join("")}`).join("")}`
+    ${fs.length?`<h2 class="sec">${pl(fs.length,"memória dentro","memórias dentro")}</h2>${dias.map(d=>`<h3 class="mon">${diaN(d)}${esc(fmtDate(d))}</h3>${fs.filter(x=>x.date===d).map(x=>`<button class="menor" type="button" data-mem="${esc(x.id)}">${memCover(x)}<span class="ct"><b>${esc(x.title)}</b>${x.place_name?`<small>${esc(x.place_name)}</small>`:""}${resumo(x)?`<small class="res1">${esc(resumo(x))}</small>`:""}${rostos(genteDe(x))}</span></button>`).join("")}`).join("")}`
       :`<div class="empty"><b>Ainda está vazia</b>Cada passeio, jantar ou perrengue entra como uma memória aqui dentro, com as fotos, os relatos e quem estava.</div>`}
-    <div class="actions">${fs.length?`<button class="btn sun" type="button" id="as">▶ Assistir</button>`:""}${ed?`${m.media.some(temImg)?`<button class="btn" type="button" id="ig">Cartão pro Instagram</button><button class="btn" type="button" id="rq">Mudar capa</button>`:""}<button class="btn" type="button" id="ed">Editar</button>`:""}${possoApagar(c)?`<button class="btn danger" type="button" id="ap">Desfazer memória maior</button>`:""}</div><div id="cf"></div>`;
+    <div class="actions">${fs.length?`<button class="btn sun" type="button" id="as">${ic("Retro")}Assistir</button>`:""}${ed?`${m.media.some(temImg)?`<button class="btn" type="button" id="ig">Cartão pro Instagram</button><button class="btn" type="button" id="rq">Mudar capa</button>`:""}<button class="btn" type="button" id="ed">Editar</button>`:""}${possoApagar(c)?`<button class="btn danger" type="button" id="ap">Desfazer memória maior</button>`:""}</div><div id="cf"></div>`;
   };
   openFull(`<div class="pg"></div>`,(ov,close)=>{
     ov.dataset.col=id;const fim=()=>{if(!acha())close()};S.telas.add(fim);
     const draw=telaViva(ov,html,pg=>{
       const c=acha(),on=(s,f)=>{const b=pg.querySelector(s);if(b)b.onclick=f};
       on("#bk",close);on("#nm",()=>openMemForm(null,null,acha()));on("#jt",()=>openJuntar(acha()));on("#ed",()=>openColForm(acha()));on("#rq",()=>openCrop(comoMem(acha()),"collections"));
-      pg.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>openMemory(b.dataset.mem));
+      pg.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>openMemory(b.dataset.mem,b));
       on("#as",()=>{const fs=filhas(acha());openStories({titulo:c.title,linha:[periodo(c),pl(fs.length,"memória","memórias")].filter(Boolean).join(" · "),ms:fs,fim:c.title,fimLinha:"Foi assim."})});
       on("#ig",()=>{const m=comoMem(acha());openCartao({titulo:c.title,data:periodo(c),lugar:"",media:m.media,capa:capaMedia(m),relato:c.description})});
       on("#ap",()=>confirma(pg.querySelector("#cf"),`Desfazer “${c.title}”? As ${filhas(c).length||""} memórias de dentro continuam guardadas, só ficam avulsas.`.replace("As 1 memórias de dentro continuam guardadas, só ficam avulsas","A memória de dentro continua guardada, só fica avulsa").replace("As  memórias","As memórias"),"Desfazer",async()=>{await del("collections",c.id);await loadAll();close();toast("Pronto. As memórias continuam guardadas.")}));
     });
-    ov._onclose=()=>{S.telas.delete(draw);S.telas.delete(fim)};
+    ov._onclose=()=>{S.telas.delete(draw);S.telas.delete(fim)};entraPagina(ov);
   });
 }
 function openJuntar(c){
   const ms=[...S.mems].sort((a,b)=>b.date.localeCompare(a.date)),esta=new Set(filhas(c).map(m=>m.id)),sel=new Set(esta);
-  openSheet("Juntar em “"+c.title+"”",ms.length?`<p class="hint" style="margin-top:0">Marque as que fazem parte. As fotos e os relatos continuam em cada uma.</p><ul class="pess">${ms.map(m=>{const o=colDe(m.collection_id);return `<li><label class="lin"><input type="checkbox" value="${esc(m.id)}" ${sel.has(m.id)?"checked":""}><span class="mini">${memCover({...m,media:m.media.slice()}).replace(/<span class="cnt">.*?<\/span>/,"")}</span><span class="tx"><b>${esc(m.title)}</b><small>${esc(fmtDate(m.date))}${o&&o.id!==c.id?" · hoje em "+esc(o.title):""}</small></span></label></li>`}).join("")}</ul><p class="erro" id="er" role="alert"></p><div class="actions gruda"><button class="btn pri" type="button" id="sv">Salvar</button></div>`:`<div class="empty"><b>Nenhuma memória ainda</b>Guarde a primeira aqui dentro.</div>`,(r,close)=>{
+  openSheet("Juntar em “"+c.title+"”",ms.length?`<p class="hint" style="margin-top:0">Marque as que fazem parte. As fotos e os relatos continuam em cada uma.</p><ul class="pess">${ms.map(m=>{const o=colDe(m.collection_id);return `<li><label class="lin"><input type="checkbox" value="${esc(m.id)}" ${sel.has(m.id)?"checked":""}><span class="mini">${memCover({...m,media:m.media.slice()}).replace(/<span class="cnt">.*?<\/span>/,"")}</span><span class="tx"><b>${esc(m.title)}</b><small>${esc(fmtDate(m.date))}${o&&o.id!==c.id?" · hoje em "+esc(o.title):""}</small></span></label></li>`}).join("")}</ul><p class="erro" id="er" role="alert"></p><div class="actions pe1"><button class="btn pri" type="button" id="sv">Salvar</button></div>`:`<div class="empty"><b>Nenhuma memória ainda</b>Guarde a primeira aqui dentro.</div>`,(r,close)=>{
     r.querySelectorAll("input").forEach(i=>i.onchange=()=>i.checked?sel.add(i.value):sel.delete(i.value));
     const sv=r.querySelector("#sv");if(sv)sv.onclick=()=>comBotao(sv,"Salvando…",async()=>{
       const entra=[...sel].filter(i=>!esta.has(i)),sai=[...esta].filter(i=>!sel.has(i));
@@ -291,7 +293,7 @@ function openJuntar(c){
 /* ---------- aba de memórias ---------- */
 function renderMem(){
   const el=$("#v-mem"),ed=!soLeitura();
-  if(!S.mems.length&&!S.cols.length){el.innerHTML=`<div class="empty" style="padding-top:40px"><b>Nenhuma memória ainda</b>Quando algo da lista acontecer, toque no quadradinho. A ideia vira memória, com fotos e o que mais quiser contar. Dá pra guardar algo que nem estava na lista no botão +.</div>`;return}
+  if(!S.mems.length&&!S.cols.length){poe(el,`<div class="empty"><b>Nenhuma memória ainda</b>Quando algo da lista acontecer, toque no quadradinho. A ideia vira memória, com fotos e o que mais quiser contar. Dá pra guardar algo que nem estava na lista no botão de mais, ali embaixo.</div>`);return}
   if(!S.cols.length&&S.memMode==="maiores")S.memMode="tudo";
   const modo=S.memMode,convida=!S.cols.length&&ed;
   const coisas=[...(modo!=="uma"?S.cols.map(c=>({c,d:dataCol(c)})):[]),...(modo==="maiores"?[]:S.mems.filter(m=>modo==="uma"||!colDe(m.collection_id)).map(m=>({m,d:m.date})))].sort((a,b)=>b.d.localeCompare(a.d));
@@ -299,10 +301,10 @@ function renderMem(){
   const abre=o=>`<div class="cards">${o.map(x=>x.c?colCard(x.c):memCard(x.m)).join("")}</div>`;
   for(let i=0;i<coisas.length;){const k=coisas[i].d.slice(0,7),grupo=[];while(i<coisas.length&&coisas[i].d.slice(0,7)===k)grupo.push(coisas[i++]);
     if(k.slice(0,4)!==ano){ano=k.slice(0,4);out+=`<h2 class="sec">${ano}</h2>`}mes=MESES[+k.slice(5)-1];out+=`<h3 class="mon">${mes}</h3>${abre(grupo)}`}
-  el.innerHTML=(S.cols.length?`<div class="chips" role="toolbar" aria-label="Como ver">${[["tudo","Tudo"],["maiores",`Memórias maiores (${S.cols.length})`],["uma","Uma a uma"]].map(([v,l],i)=>`<button class="chip c${i}" type="button" data-md="${v}" aria-pressed="${modo===v}">${l}</button>`).join("")}</div>`:"")+
-    (convida?`<div class="notice"><b>Foi uma viagem inteira?</b>Junte os passeios numa memória maior. Cada um continua com as suas fotos e relatos.<div class="row" style="margin-top:10px"><button class="btn" type="button" id="cc">Criar memória maior</button></div></div>`:"")+out;
-  el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{S.memMode=b.dataset.md;renderMem()});
-  el.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>openMemory(b.dataset.mem));
+  poe(el,(S.cols.length?`<div class="chips" role="toolbar" aria-label="Como ver">${[["tudo","Tudo"],["maiores",`Memórias maiores (${S.cols.length})`],["uma","Uma a uma"]].map(([v,l],i)=>`<button class="chip cl" type="button" data-md="${v}" aria-pressed="${modo===v}">${l}</button>`).join("")}</div>`:"")+
+    (convida?`<div class="notice"><b>Foi uma viagem inteira?</b>Junte os passeios numa memória maior. Cada um continua com as suas fotos e relatos.<div class="row" style="margin-top:10px"><button class="btn" type="button" id="cc">Criar memória maior</button></div></div>`:"")+out);
+  el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{S.memMode=b.dataset.md;renderMem();const n=el.querySelector(`[data-md="${S.memMode}"]`);n?.focus({preventScroll:true});marcaTexto(n);desdobra(el.querySelectorAll(".card,.gcard"))});
+  el.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>openMemory(b.dataset.mem,b));
   el.querySelectorAll("[data-col]").forEach(b=>b.onclick=()=>openColecao(b.dataset.col));
   const cc=el.querySelector("#cc");if(cc)cc.onclick=()=>openColForm(null);
 }
@@ -371,7 +373,7 @@ function quebra(g,t,larg,max){
   return out.map(corta);
 }
 function desenhaCartao(cv,o){
-  const W=1080,H=1920,g=cv.getContext("2d"),fonte=(n,b="")=>`${b} ${n}px "Coming Soon","Comic Sans MS","Segoe Print",cursive`;cv.width=W;cv.height=H;
+  const W=1080,H=1920,g=cv.getContext("2d"),fonte=n=>`600 ${n}px "Klee One","Segoe Print",cursive`;cv.width=W;cv.height=H;
   g.fillStyle="#fcfcfa";g.fillRect(0,0,W,H);g.fillStyle="#e9e7e1";for(let y=71;y<H;y+=72)g.fillRect(0,y,W,2);
   ["#f7a6a1","#ffd36b","#9ad6b4","#a9c3f5"].forEach((c,i)=>{g.fillStyle=c;g.beginPath();g.roundRect(W-34,330+i*170,60,146,14);g.fill()});
   const P=[[[540,740,800,900,-2]],[[400,600,600,640,-5],[660,970,620,620,4]],[[540,560,760,560,-2],[320,1010,480,470,-6],[740,1030,480,470,5]]][o.fotos.length-1]||[];
@@ -380,10 +382,10 @@ function desenhaCartao(cv,o){
     const s=Math.max(w/b.width,h/b.height),sw=w/s,sh=h/s,k=i===0&&o.enq||{x:50,y:50};g.drawImage(b,(b.width-sw)*k.x/100,(b.height-sh)*k.y/100,sw,sh,-w/2,-h/2,w,h);
     g.rotate(-a*Math.PI/90);g.globalAlpha=.8;g.fillStyle=["#ffd36b","#9ad6b4","#f7a6a1"][i];g.fillRect(-95,-h/2-e-26,190,52);g.restore()});
   let y=o.fotos.length?(o.fotos.length===3?1440:1400):760;g.textBaseline="alphabetic";g.fillStyle="#2c2f3a";
-  g.font=fonte(82,"bold");for(const l of quebra(g,o.titulo,900,o.relato?1:2)){g.fillText(l,80,y);y+=96}
+  g.font=fonte(82);for(const l of quebra(g,o.titulo,900,o.relato?1:2)){g.fillText(l,80,y);y+=96}
   g.font=fonte(40);g.fillStyle="#6b6e78";const sub=[o.data,o.lugar].filter(Boolean).join(" · ");if(sub)for(const l of quebra(g,sub,900,1)){g.fillText(l,80,y-14);y+=62}
   if(o.relato){g.font=fonte(44);g.fillStyle="#2c2f3a";for(const l of quebra(g,o.relato,900,3)){g.fillText(l,80,y+6);y+=62}}
-  g.font=fonte(38,"bold");g.fillStyle="#e2655d";g.fillText("♥",80,1800);g.fillStyle="#2c2f3a";g.fillText("listinha",122,1800);
+  g.font=fonte(38);g.fillStyle="#e2655d";g.fillText("♥",80,1800);g.fillStyle="#2c2f3a";g.fillText("listinha",122,1800);
 }
 function openCartao({titulo,data,lugar,media,capa,relato}){
   const fotos=media.filter(x=>x.kind==="photo"&&blob(x.id)),sel=fotos.length?[fotos.includes(capa)?capa:fotos[0]]:[],bm=new Map();let vez=0;
@@ -393,11 +395,11 @@ function openCartao({titulo,data,lugar,media,capa,relato}){
   <label class="marca"><input type="checkbox" id="kd" checked><span>Mostrar a data</span></label>${lugar?`<label class="marca" style="margin-top:0"><input type="checkbox" id="kl"><span>Mostrar o lugar</span></label>`:""}
   <label class="f" for="tr">Frase</label><textarea class="t" id="tr" maxlength="200" placeholder="Opcional"></textarea>${relato?`<button class="liga" type="button" id="ur">Usar o texto que já está aqui</button>`:""}
   <p class="hint">A imagem é feita no seu celular e só sai daqui se você mandar. Se aparece mais gente na foto, vale perguntar antes.</p><p class="erro" id="er" role="alert"></p>
-  <div class="actions"><button class="btn pri" type="button" id="go">${navigator.canShare?"Compartilhar":"Baixar imagem"}</button></div>`,(r,close)=>{
+  <div class="actions pe1"><button class="btn pri" type="button" id="go">${navigator.canShare?"Compartilhar":"Baixar imagem"}</button></div>`,(r,close)=>{
     const cv=r.querySelector("#cv"),v=s=>r.querySelector(s),go=v("#go");
     const pega=async f=>{if(!bm.has(f.id))bm.set(f.id,(async()=>{const x=await fetch(blob(f.id));if(!x.ok)throw new Error("foto");return createImageBitmap(await x.blob())})().catch(e=>{bm.delete(f.id);throw e}));return bm.get(f.id)};
     const draw=async()=>{const my=++vez;v("#er").textContent="";
-      try{await Promise.race([Promise.all([document.fonts?.load('40px "Coming Soon"'),document.fonts?.load('bold 40px "Coming Soon"')]),new Promise(k=>setTimeout(k,1500))]).catch(()=>{});
+      try{await Promise.race([Promise.all([document.fonts?.load('600 40px "Klee One"')]),new Promise(k=>setTimeout(k,1500))]).catch(()=>{});
         const fs=await Promise.all(sel.map(pega));if(my!==vez||!r.isConnected)return;
         desenhaCartao(cv,{fotos:fs,titulo:v("#tt").value.trim()||titulo,data:v("#kd").checked?data:"",lugar:v("#kl")?.checked?lugar:"",relato:v("#tr").value.trim()});cv.dataset.pronto=my}
       catch(_){if(my===vez)v("#er").textContent="Não consegui abrir a foto. Confere a internet."}};draw();
