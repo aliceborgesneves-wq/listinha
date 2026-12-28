@@ -106,8 +106,9 @@ function telaPerfilNovo(){
     const salvar=bindPerfil(el,{},true);el.querySelector("#fp").onsubmit=ev=>{ev.preventDefault();comBotao(el.querySelector("#ir"),"Salvando…",async()=>{if(await salvar())await entrou()},el.querySelector("#er"))}});
 }
 function openPerfil(){
-  openSheet("Meu perfil",`${perfilForm(S.perfil)}<div class="actions"><button class="btn pri" type="button" id="sv">Salvar</button><button class="btn" type="button" id="out">Sair deste celular</button></div>`,(r,close)=>{
+  openSheet("Meu perfil",`${perfilForm(S.perfil)}<label class="marca"><input type="checkbox" id="mv" ${reduced()?"":"checked"}><span>Movimento na Listinha. Vale só neste aparelho.</span></label><div class="actions"><button class="btn pri" type="button" id="sv">Salvar</button><button class="btn" type="button" id="out">Sair deste celular</button></div>`,(r,close)=>{
     const salvar=bindPerfil(r,S.perfil,false);
+    r.querySelector("#mv").onchange=ev=>mudaMovimento(ev.target.checked);
     r.querySelector("#sv").onclick=ev=>comBotao(ev.currentTarget,"Salvando…",async()=>{if(await salvar()){close();renderAll();toast("Perfil salvo.")}},r.querySelector("#er"));
     r.querySelector("#out").onclick=logout});
 }
@@ -278,7 +279,7 @@ async function abre(){S.g=null;renderAll();await loadHub();fechaPorta();rota();
   sb.auth.getUser().then(({data})=>{if(!data?.user)return;const o=S.ordem.join();pegaOrdem(data.user);if(o!==S.ordem.join()&&S.lists){S.lists=[...emOrdem(minhas()),...S.lists.filter(l=>l.deleted_at||l.arquivo)];if(!S.g)renderHub()}}).catch(()=>{});
   if(!aoVivo){aoVivo=true;startRealtime()}}
 (async function boot(){
-  $("#faixa").hidden=!CFG.teste;
+  $("#faixa").hidden=!CFG.teste;$("#faixa").textContent=`Teste 2, memórias reais. ${reduced()?"Movimento desligado":pedeMenos()?"Celular pede menos movimento":"Movimento ligado"}`;
   if(!sb){porta(`<h1 class="logo">${LOGO}</h1><div class="notice"><b>Versão em construção</b>Este endereço ainda não está ligado a um banco. A Listinha de sempre continua no endereço de sempre.</div>`);return}
   const h=location.hash,senha=/type=recovery/.test(h),linkRuim=/error_code=/.test(h);
   pegaConvite();renderAll();

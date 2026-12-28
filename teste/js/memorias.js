@@ -213,6 +213,7 @@ function openMemory(id,de){
     // A foto cresce do cartão até a página e, ao voltar, encolhe para o mesmo lugar.
     const cobre=b=>b?.querySelector(".cover")||b,um=()=>ov.querySelector('.gal [data-v="0"]'),d=cobre(de);
     if(naTela(d)&&d.querySelector("img")&&um()&&naTela(um())){voar(d,um(),{r1:6});[...ov.querySelectorAll(".pg>*:not(.gal)")].forEach((e,k)=>A(e,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:380,delay:180+Math.min(k,8)*28}))}
+    else entraPagina(ov);
     ov._sai=()=>{const h=um(),fora=[...document.querySelectorAll(`.corpo:not([hidden]) [data-mem="${CSS.escape(id)}"],.full [data-mem="${CSS.escape(id)}"]`)].filter(x=>!ov.contains(x)).map(cobre).filter(x=>naTela(x)&&x.querySelector("img")).at(-1);
       if(de&&fora&&h&&naTela(h)&&!reduced())voar(h,fora,{t:{duration:440}});tiraTela(ov)};
   });
@@ -274,7 +275,7 @@ function openColecao(id){
       on("#ig",()=>{const m=comoMem(acha());openCartao({titulo:c.title,data:periodo(c),lugar:"",media:m.media,capa:capaMedia(m),relato:c.description})});
       on("#ap",()=>confirma(pg.querySelector("#cf"),`Desfazer “${c.title}”? As ${filhas(c).length||""} memórias de dentro continuam guardadas, só ficam avulsas.`.replace("As 1 memórias de dentro continuam guardadas, só ficam avulsas","A memória de dentro continua guardada, só fica avulsa").replace("As  memórias","As memórias"),"Desfazer",async()=>{await del("collections",c.id);await loadAll();close();toast("Pronto. As memórias continuam guardadas.")}));
     });
-    ov._onclose=()=>{S.telas.delete(draw);S.telas.delete(fim)};
+    ov._onclose=()=>{S.telas.delete(draw);S.telas.delete(fim)};entraPagina(ov);
   });
 }
 function openJuntar(c){

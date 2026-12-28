@@ -113,7 +113,7 @@ function ligaPal(){
   // O caderninho inclina de leve na direção do dedo ou do mouse.
   const incl=e=>{const a=V_.albs[V_.perto];if(reduced()||!a)return;const r=P.getBoundingClientRect(),w=V_.cw,x=(e.clientX-r.left-r.width/2)/w,y=(e.clientY-r.top-r.height/2)/(w*1.42);
     if(Math.abs(x)<.56&&Math.abs(y)<.56){a.style.setProperty("--rx",x*15+"deg");a.style.setProperty("--ry",-y*11+"deg");a.style.setProperty("--lx",(x+.5)*100+"%");a.style.setProperty("--ly",(y+.5)*100+"%")}else solta()};
-  P.addEventListener("pointerdown",e=>{V_.moveu=false;if(e.pointerType==="mouse")incl(e);if(e.pointerType==="mouse"&&e.button===0)V_.arr={x:e.clientX,s:P.scrollLeft,u:e.clientX,v:0}});
+  P.addEventListener("pointerdown",e=>{V_.moveu=false;incl(e);if(e.pointerType==="mouse"&&e.button===0)V_.arr={x:e.clientX,s:P.scrollLeft,u:e.clientX,v:0}});
   P.addEventListener("pointermove",e=>{const a=V_.arr;if(!a){if(e.pointerType==="mouse")incl(e);return}
     const dx=e.clientX-a.x;if(Math.abs(dx)>5&&!V_.moveu){V_.moveu=true;solta();P.classList.add("arrasta");P.setPointerCapture(e.pointerId)}
     if(V_.moveu){a.v=a.v*.6+(e.clientX-a.u)*.4;a.u=e.clientX;P.scrollLeft=a.s-dx}});
