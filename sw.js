@@ -1,4 +1,4 @@
-const V="listinha-v4";
+const V="listinha-v5";
 const SHELL=["./","index.html","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 // Só limpa os próprios caches: a versão em grupos guarda os dela no mesmo endereço.

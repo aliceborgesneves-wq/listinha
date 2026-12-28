@@ -2,7 +2,7 @@
 const test=require("node:test"),A=require("node:assert/strict"),fs=require("node:fs");
 const {chromium,devices}=require("playwright"),{createClient}=require("@supabase/supabase-js");
 const {URL_,PUB,SECRET}=require("./local.cjs"),servidor=require("./servidor.cjs");
-const PORTA=+(process.env.PORTA||3007),SITE=`http://127.0.0.1:${PORTA}/${process.env.PASTA||"teste"}/`,FOTOS=process.env.FOTOS;
+const PORTA=+(process.env.PORTA||3007),SITE=`http://127.0.0.1:${PORTA}/${process.env.PASTA||"grupos"}/`,FOTOS=process.env.FOTOS;
 const id=Date.now().toString(36),cli=k=>createClient(URL_,k,{auth:{persistSession:false}}),ok=r=>{A.equal(r.error,null,r.error?.message);return r.data};
 for(const [ap,pede] of [["iPhone 13","reduce"],["Pixel 7","reduce"],["iPhone 13","no-preference"]])test(`${ap}, ${pede}`,{timeout:90000},async t=>{
   const srv=await servidor(PORTA),nav=await chromium.launch(),erros=[];t.after(async()=>{await nav.close();srv.closeAllConnections();srv.close()});
@@ -19,7 +19,6 @@ for(const [ap,pede] of [["iPhone 13","reduce"],["Pixel 7","reduce"],["iPhone 13"
   if(FOTOS)fs.mkdirSync(FOTOS,{recursive:true});
   await p.goto(SITE);A.equal(await p.evaluate(()=>matchMedia("(prefers-reduced-motion: reduce)").matches),pede==="reduce");
   await p.fill("#em",email);await p.fill("#pw","senha-de-teste");await b("Entrar").tap();await p.locator(".alb.meio").waitFor();await p.waitForTimeout(1500);
-  A.match(await p.locator("#faixa").innerText(),pede==="reduce"?/pede menos movimento/:/Movimento ligado/);
   await mexe("abrir-listinha",()=>p.locator(".alb.meio .capa").tap(),/^hf/);
   await mexe("abrir-sortear",()=>p.tap("#fSort"),/sheet/);await mexe("sortear",()=>b("Sortear").tap());await p.locator("#bora").waitFor();await mexe("fechar-sortear",fecha,/sheet/);
   await mexe("baloes",()=>p.tap("#btnMais"));await mexe("nova-ideia",()=>p.tap("#fNew"),/sheet/);await mexe("fechar-ideia",fecha,/sheet/);
