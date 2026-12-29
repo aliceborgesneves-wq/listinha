@@ -55,7 +55,7 @@ t.test("listinha só minha, várias listinhas e isolamento total entre grupos",a
 }),
 t.test("sem login não lê nada nem executa ações",async()=>{
   const x=anon();
-  for(const tb of ["profiles","listinhas","memberships","items","memories","media","categories","settings","idea_votes","collections","memory_notes","memory_comments","memory_people","archives"])err(await x.from(tb).select("*"),"42501");
+  for(const tb of ["profiles","listinhas","memberships","items","memories","media","categories","settings","idea_votes","collections","memory_notes","memory_comments","memory_people","archives","likes"])err(await x.from(tb).select("*"),"42501");
   err(await x.rpc("create_listinha",{p_name:"x"}),"42501");err(await x.rpc("find_profile",{p_username:"x"}),"42501");
 }),
 t.test("membro comum não administra nem por chamada direta",async()=>{
@@ -190,6 +190,24 @@ t.test("relatos e comentários: cada um cuida do seu, ao mesmo tempo",async()=>{
   A.equal(ok(await b.from("memories").delete().eq("id",m).select()).length,0,"tem relato da Ana dentro");
   ok(await a.from("memory_people").insert([{memory_id:m,user_id:a.uid},{memory_id:m,user_id:b.uid}]));err(await a.from("memory_people").insert({memory_id:m,user_id:x.uid}),"42501");
   A.equal(ok(await x.from("memories").select("*")).length,0);A.equal(ok(await x.from("memory_people").select("*")).length,0);
+}),
+t.test("curtidas: uma por pessoa, só a própria, só no que se vê",async()=>{
+  const [a,b,x]=await Promise.all(["ana","bia","xis"].map(pessoa));const l=await nova(a);
+  const antes=uuid();ok(await a.from("memories").insert({id:antes,listinha_id:l,title:"Antes",text:"t"}));ok(await a.from("likes").insert({memory_id:antes}));
+  ok(await entra(b,(await link(a,l,false)).token));A.equal(ok(await b.from("likes").select("*")).length,0,"curtida em memória escondida vazou");err(await b.from("likes").insert({memory_id:antes}),"42501");
+  const {m}=await memoria(a,l,"Show"),{m:m2}=await memoria(a,l,"Outra");const f=ok(await a.from("media").select("id").eq("memory_id",m))[0].id,c=uuid(),n=uuid();
+  ok(await a.from("memory_comments").insert({id:c,memory_id:m,text:"foi bom"}));ok(await a.from("memory_notes").insert({id:n,memory_id:m,text:"relato"}));
+  for(const alvo of [{media_id:f},{comment_id:c},{note_id:n},{}]){ok(await b.from("likes").insert({memory_id:m,...alvo}));err(await b.from("likes").insert({memory_id:m,...alvo}),"23505")}
+  A.equal(ok(await a.from("likes").select("*").eq("memory_id",m)).length,4);
+  err(await b.from("likes").insert({memory_id:m,media_id:f,comment_id:c}),"23514");
+  err(await b.from("likes").insert({memory_id:m2,media_id:f}),"42501");
+  err(await b.from("likes").insert({memory_id:m2,user_id:a.uid}),"42501");err(await b.from("likes").update({memory_id:m2}).eq("memory_id",m),"42501");
+  A.equal(ok(await a.from("likes").delete().eq("memory_id",m).select()).length,0,"nem administrador tira a curtida do outro");
+  A.equal(ok(await x.from("likes").select("*")).length,0);err(await x.from("likes").insert({memory_id:m,media_id:f}),"42501");
+  ok(await a.from("memory_comments").delete().eq("id",c));A.equal(ok(await b.from("likes").select("*").eq("memory_id",m)).length,3,"some junto com o comentário");
+  A.equal(ok(await b.from("likes").delete().eq("memory_id",m).eq("media_id",f).select()).length,1);
+  A.equal(ok(await b.from("memories").select("*, media(*), memory_notes(*), memory_comments(*), memory_people(user_id)").eq("id",m)).length,1,"a versão do site de antes continua lendo");
+  ok(await a.rpc("remove_member",{p_listinha:l,p_user:b.uid}));A.equal(ok(await b.from("likes").select("*")).length,0);
 }),
 t.test("memória maior: junta, separa e respeita histórico e grupo",async()=>{
   const [a,b,x]=await Promise.all(["ana","bia","xis"].map(pessoa));const l=await nova(a),lx=await nova(x);

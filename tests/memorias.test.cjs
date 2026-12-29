@@ -1,4 +1,4 @@
-// Fases 2 e 3 em telas de celular: três pessoas inventadas, uma viagem, votos, relatos, cópia, busca, cartão e arquivo.
+// Fases 2 e 3 em telas de celular: três pessoas inventadas, uma viagem, votos, comentários, curtidas, cópia, busca, compartilhar e arquivo.
 const test=require("node:test"),A=require("node:assert/strict"),fs=require("node:fs"),os=require("node:os"),path=require("node:path"),{randomUUID:uuid}=require("node:crypto");
 const {chromium,devices}=require("playwright"),{createClient}=require("@supabase/supabase-js");
 const {URL_,PUB,SECRET}=require("./local.cjs"),servidor=require("./servidor.cjs");
@@ -47,29 +47,48 @@ test("fases 2 e 3",{timeout:150000},async t=>{
     await pa.getByText("3 memórias dentro").first().waitFor();await shot(pa,"04-memoria-maior");await shot(pa,"05-memorias-de-dentro",pa.locator(".menor").last());
     A.equal(await pa.locator(".menor").count(),3);
   });
-  await passo("3. Lucas conta o lado dele, Bia comenta, e as duas fotos entram",async()=>{
-    await atualiza(pl);await pl.click('[data-tab="mem"]');await pl.locator(".gcard").click();await pl.locator(".menor",{hasText:"Caminito"}).click();await pl.setInputFiles(".full #mf",fotos[4]);await pl.getByText("Fotos guardadas").waitFor();await pl.locator(".gal button").nth(3).waitFor();A.equal(await pl.locator(".gal button").count(),4);
-    await b(pl,"Contar o meu lado").click();await pl.fill("#rt","Eu só tirei uma. As outras trinta foram ideia da Bia.");await b(pl,"Salvar").click();await pl.getByText("ideia da Bia").waitFor();A.equal(await b(pl,"Contar o meu lado").count(),0);
-    await atualiza(pb);await pb.click('[data-tab="mem"]');await pb.locator(".gcard").click();await pb.locator(".menor",{hasText:"Caminito"}).click();await pb.fill("#cx","Mentira dos dois, tenho provas");await b(pb,"Mandar").click();await pb.locator(".coms li").waitFor();await shot(pb,"06-tela-pequena");
-    await pa.locator(".menor",{hasText:"Caminito"}).click();await pa.locator(".coms li").waitFor();A.equal(await pa.locator(".relato").count(),2);await shot(pa,"07-memoria-com-gente");await shot(pa,"08-relatos",pa.locator("#fc"));
+  await passo("3. só comentários: relato antigo entra na conversa, Lucas edita o dele, Bia comenta",async()=>{
+    await atualiza(pl);await pl.click('[data-tab="mem"]');await pl.locator(".gcard").click();await pl.locator(".menor",{hasText:"Caminito"}).click();await pl.setInputFiles(".full #mf",fotos[4]);await pl.getByText("Fotos guardadas").waitFor();await pl.locator(".gal [data-v]").nth(3).waitFor();A.equal(await pl.locator(".gal [data-v]").count(),4);
+    // Relato de antes desta versão: aparece junto, e quem escreveu ainda edita.
+    ok(await lucas.from("memory_notes").insert({memory_id:ok(await lucas.from("memories").select("id").eq("title","Passeio pelo Caminito"))[0].id,text:"Eu só tirei uma."}));await atualiza(pl);await pl.getByText("Eu só tirei uma.").waitFor();A.equal(await pl.getByText(/Como foi|Contar/).count(),0);
+    A.equal(await pl.locator("[data-en]").count(),1);await pl.locator("[data-en]").click();await pl.fill("#rt","Eu só tirei uma. As outras trinta foram ideia da Bia.");await b(pl,"Salvar").click();await pl.getByText("ideia da Bia").waitFor();
+    await atualiza(pb);await pb.click('[data-tab="mem"]');await pb.locator(".gcard").click();await pb.locator(".menor",{hasText:"Caminito"}).click();await pb.fill("#cx","Mentira dos dois, tenho provas");await b(pb,"Mandar").click();await pb.locator(".coms li").nth(2).waitFor();await shot(pb,"06-tela-pequena");
+    await pa.locator(".menor",{hasText:"Caminito"}).click();await pa.locator(".coms li").nth(2).waitFor();A.equal(await pa.locator(".coms li").count(),3);
     // Quem escreve não perde o texto quando chega novidade
-    await pa.fill("#cx","rascunho");ok(await lucas.from("memory_comments").insert({memory_id:ok(await lucas.from("memories").select("id").eq("title","Passeio pelo Caminito"))[0].id,text:"Provas de quê?"}));await atualiza(pa);A.equal(await pa.inputValue("#cx"),"rascunho");await b(pa,"Mandar").click();await pa.locator(".coms li").nth(2).waitFor();
-    await pl.getByText("Provas de quê?").waitFor();A.equal(await pl.locator("[data-tc]").count(),1,"membro só apaga o próprio");await pl.locator("#ap").count().then(n=>A.equal(n,0));
+    await pa.fill("#cx","rascunho");ok(await lucas.from("memory_comments").insert({memory_id:ok(await lucas.from("memories").select("id").eq("title","Passeio pelo Caminito"))[0].id,text:"Provas de quê?"}));await atualiza(pa);A.equal(await pa.inputValue("#cx"),"rascunho");await b(pa,"Mandar").click();await pa.locator(".coms li").nth(4).waitFor();
+    await pl.getByText("Provas de quê?").waitFor();A.equal(await pl.locator("[data-tc]").count(),2,"membro só apaga o próprio");await pl.locator("#ap").count().then(n=>A.equal(n,0));
+  });
+  await passo("3b. curtir foto e comentário, ver quem curtiu e tirar",async()=>{
+    const mem=ok(await alice.from("memories").select("id").eq("title","Passeio pelo Caminito"))[0].id,curtidas=async()=>ok(await adm.from("likes").select("*").eq("memory_id",mem)).length,ate=async n=>{for(let i=0;i<40&&await curtidas()!==n;i++)await pa.waitForTimeout(100);A.equal(await curtidas(),n)};
+    await pl.locator(".curte.mini button").first().click();await pb.locator(".curte.mini button").first().click();const provas=p=>p.locator(".coms li",{hasText:"tenho provas"}).locator(".curte button");await provas(pl).click();await ate(3);
+    // Chega sozinho para quem está com a memória aberta
+    await pa.locator(".coms li",{hasText:"tenho provas"}).getByText("Lucas").waitFor();await pa.waitForFunction(()=>document.querySelector(".curte.mini b")?.textContent==="2");
+    await provas(pa).click();await pa.getByText("Lucas e você").waitFor();await ate(4);
+    await pa.locator('.gal [data-v="0"]').click();await pa.locator(".vl .curte button").click();await pa.locator(".vl",{hasText:"Lucas, Bia e você"}).waitFor();await ate(5);await shot(pa,"08-foto-aberta");await pa.keyboard.press("Escape");A.equal(await pa.locator(".curte.mini b").first().innerText(),"3");
+    await shot(pa,"07-memoria-com-gente");await shot(pa,"08-comentarios",pa.locator("#fc"));
+    // Tocar várias vezes seguidas termina no último toque; tirar tira só a própria
+    for(let i=0;i<3;i++)await provas(pb).click();await ate(6);await provas(pb).click();await ate(5);
+    // Sem internet, a curtida volta atrás e avisa
+    await pb.route(/rest\/v1\/likes/,r=>r.abort());await provas(pb).click();await pb.getByText("Sua curtida não foi").waitFor();A.equal(await provas(pb).getAttribute("aria-pressed"),"false");await pb.unroute(/rest\/v1\/likes/);
   });
   await passo("4. editar ao mesmo tempo não desfaz o outro",async()=>{
     await pa.locator(".full #ed").last().click();await pl.locator(".full #ed").last().click();await pa.fill("#mt","Caminito, primeiro dia");await pl.locator('[data-seg="ag"] button').first().click();
     await b(pa,"Salvar").click();await pa.getByText("Memória atualizada").waitFor();await b(pl,"Salvar").click();await pl.locator(".mh h1",{hasText:"primeiro dia"}).waitFor();await pl.locator('.tags',{hasText:'faria de novo'}).waitFor();
   });
   await passo("5. copiar para a Família respeita quem liberou",async()=>{
-    await b(pa,"Copiar pra outra listinha").click();await b(pa,/Família/).click();await pa.getByText("Fica de fora").waitFor();A.equal(await pa.locator("#cp button").count(),3);await b(pa,"Fechar").click();
+    await b(pa,"Copiar pra outra listinha").click();await pa.locator(".escolha [data-l]",{hasText:"Família"}).click();await pa.getByText("Fica de fora").waitFor();A.equal(await pa.locator("#cp button").count(),3);await b(pa,"Fechar").click();
     await b(pl,"Voltar").last().click();await b(pl,"Voltar").click();await pl.click("#btnAjustes");await pl.locator("#ac").check();await pl.getByText("Liberado").waitFor();await b(pl,"Fechar").click();
-    await b(pa,"Copiar pra outra listinha").click();await b(pa,/Família/).click();await pa.locator("#cp button").nth(3).waitFor();await shot(pa,"09-copiar");await b(pa,"Copiar").click();await pa.getByText("Copiada para").waitFor();
-    const n=ok(await alice.from("memories").select("*, media(*), memory_notes(*)").eq("listinha_id",fam));A.equal(n.length,1);A.equal(n[0].media.length,4);A.equal(n[0].memory_notes.length,2);
+    await b(pa,"Copiar pra outra listinha").click();await pa.locator(".escolha [data-l]",{hasText:"Família"}).click();await pa.locator("#cp button").nth(3).waitFor();await pa.locator(".marca",{hasText:"ideia da Bia"}).click();await shot(pa,"09-copiar");await b(pa,"Copiar").click();await pa.getByText("Copiada para").waitFor();
+    const n=ok(await alice.from("memories").select("*, media(*), memory_notes(*), memory_comments(*)").eq("listinha_id",fam));A.equal(n.length,1);A.equal(n[0].media.length,4);A.equal(n[0].memory_comments.length,2,"os da Alice vão marcados");A.equal(n[0].memory_notes.length,1,"o do Lucas, marcado por ela");
   });
-  await passo("6. cartão pro Instagram",async()=>{
-    await pa.locator(".full #ct").click();await pa.locator("#cv[data-pronto]").waitFor();await pa.locator("#cp [data-i]").nth(1).click();await pa.locator("#cp [data-i]").nth(2).click();await b(pa,"Usar o texto que já está aqui").click();await pa.waitForTimeout(1800);await shot(pa,"10-cartao",pa.locator("#cv"));
-    A.deepEqual(await pa.evaluate(()=>[cv.width,cv.height,cv.getContext("2d").getImageData(540,700,1,1).data[3]]),[1080,1920,255]);
-    if(FOTOS)fs.writeFileSync(FOTOS+"/11-imagem-do-cartao.png",Buffer.from((await pa.evaluate(()=>cv.toDataURL())).split(",")[1],"base64"));
+  await passo("6. compartilhar: quatro tamanhos, enviar e baixar",async()=>{
+    await pa.evaluate(()=>{navigator.canShare=()=>true;navigator.share=async d=>{window.foi=d.files.map(f=>[f.name,f.type,f.size>20000])}});
+    A.equal(await pa.getByText("Instagram").count(),0);await pa.locator(".full #ct").click();await pa.locator("#cv[data-pronto=stories]").waitFor();await pa.locator("#cp [data-i]").nth(1).click();await pa.locator("#cp [data-i]").nth(2).click();await b(pa,"Usar o texto que já está aqui").click();await pa.waitForTimeout(1800);await shot(pa,"10-compartilhar");
+    for(const [f,n,h] of [["whats","WhatsApp",1080],["post","Post",1350],["tiktok","TikTok",1920],["stories","Stories",1920]]){await b(pa,n).click();await pa.locator(`#cv[data-pronto=${f}]`).waitFor();
+      A.deepEqual(await pa.evaluate(()=>[cv.width,cv.height,cv.getContext("2d").getImageData(540,400,1,1).data[3]]),[1080,h,255]);if(f==="whats")await shot(pa,"10b-compartilhar-whats");
+      if(FOTOS)fs.writeFileSync(`${FOTOS}/11-imagem-${f}.png`,Buffer.from((await pa.evaluate(()=>cv.toDataURL())).split(",")[1],"base64"))}
+    await pa.locator("#go").click();await pa.waitForFunction(()=>window.foi);A.deepEqual(await pa.evaluate(()=>foi),[["listinha-stories.png","image/png",true]]);
+    const [dl]=await Promise.all([pa.waitForEvent("download"),b(pa,"Baixar imagem").click()]);A.equal(dl.suggestedFilename(),"listinha-stories.png");
     await b(pa,"Fechar").click();await pa.locator("#bk").last().click();await pa.locator("#as").click();await pa.locator(".st .big",{hasText:"Buenos Aires"}).waitFor();await pa.keyboard.press("Escape");await pa.locator("#bk").click();
   });
   await passo("7. linha do tempo, uma a uma, juntar e soltar",async()=>{
@@ -78,7 +97,7 @@ test("fases 2 e 3",{timeout:150000},async t=>{
     await pa.locator(".gcard").click();await b(pa,"Juntar as que já existem").click();await pa.locator(".lin",{hasText:"Show no parque"}).click();await b(pa,"Salvar").click();await pa.getByText("4 memórias dentro").first().waitFor();
     await b(pa,"Desfazer memória maior").click();await b(pa,"Desfazer").click();await pa.getByText("Pronto. As memórias").waitFor();A.equal(await pa.locator("#v-mem [data-mem]").count(),5);await pa.getByText("Foi uma viagem inteira?").waitFor();
   });
-  await passo("8. procurar em relato, comentário, pessoa e ano",async()=>{
+  await passo("8. procurar em comentário, pessoa e ano",async()=>{
     const acha=async(t,n)=>{await pa.fill("#q",t);A.equal(await pa.locator("#rs [data-i]").count(),n,t)};
     await pa.focus("#btnBusca");await pa.click("#btnBusca");await acha("DOCE de leite",1);await acha("provas",1);await acha("lucas marco",2);await acha("xyz",0);await acha("",0);await pa.selectOption("#qa","2027");A.equal(await pa.locator("#rs [data-i]").count(),1);await pa.selectOption("#qa","");await acha("caminito",1);await shot(pa,"13-procurar");await pa.locator("#rs [data-i]").click();await pa.locator(".mh h1",{hasText:"Caminito"}).waitFor();await pa.locator("#bk").click();
   });
@@ -90,7 +109,7 @@ test("fases 2 e 3",{timeout:150000},async t=>{
     while(await pb.locator("#bk").count())await pb.locator("#bk").last().click();await pb.focus("#btnAjustes");await pb.click("#btnAjustes");await b(pb,"Sair da listinha").click();await shot(pb,"14-sair",pb.locator(".confirm"));await b(pb,"Guardar uma cópia e sair").click();await pb.click("#btnGuard");await pb.getByText("Cópias que guardei ao sair").waitFor();
     ok(await alice.from("memories").insert({listinha_id:l,title:"Depois da Bia"}));await pb.locator(".arq button").click();await pb.getByText("Ver o pôr do sol na serra").waitFor();A.equal(await pb.locator("#btnMais").isVisible(),false);A.equal(await pb.locator("#fSort").count(),0);
     await pb.locator(".itb").first().click();A.equal(await b(pb,"Editar").count(),0);A.equal(await pb.locator("#mv").count(),0);await b(pb,"Fechar").click();
-    await pb.click('[data-tab="mem"]');A.equal(await pb.getByText("Depois da Bia").count(),0);await pb.locator("[data-mem]",{hasText:"Caminito"}).click();await pb.waitForFunction(()=>document.querySelector(".gal img")?.naturalWidth>0);A.equal(await pb.locator("#fc,#ed,#ap,#mf").count(),0);await shot(pb,"15-copia-so-leitura");await pb.locator("#bk").click();
+    await pb.click('[data-tab="mem"]');A.equal(await pb.getByText("Depois da Bia").count(),0);await pb.locator("[data-mem]",{hasText:"Caminito"}).click();await pb.waitForFunction(()=>document.querySelector(".gal img")?.naturalWidth>0);A.equal(await pb.locator("#fc,#ed,#ap,#mf,.curte").count(),0);await shot(pb,"15-copia-so-leitura");await pb.locator("#bk").click();
     await pb.focus("#btnAjustes");await pb.click("#btnAjustes");await b(pb,"Apagar esta cópia").click();await b(pb,"Apagar").click();await pb.getByText("Crie a primeira.").waitFor();
   });
   A.deepEqual(erros,[]);

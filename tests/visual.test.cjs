@@ -62,7 +62,7 @@ test("visual e movimentos",{timeout:100000},async t=>{
     await p.evaluate(()=>loadAll());A.equal(await p.locator(".lugar").count(),1,"o cartão fica quando os dados chegam de novo");await p.evaluate(()=>fechaLugar(true));await p.waitForFunction(z=>map.getZoom()===z,antes);
   });
   await passo("memória: a foto cresce, amplia e volta",async()=>{
-    await p.click('[data-tab="mem"]');await vazio();await p.locator("#v-mem .card").first().click();await shot("16-foto-crescendo",230);await p.locator(".mh h1").waitFor();await vazio();await shot("17-memoria");await p.locator(".gal button").first().click();await shot("18-foto");
+    await p.click('[data-tab="mem"]');await vazio();await p.locator("#v-mem .card").first().click();await shot("16-foto-crescendo",230);await p.locator(".mh h1").waitFor();await vazio();await shot("17-memoria");await p.locator(".gal [data-v]").first().click();await shot("18-foto");
     await p.keyboard.press("Escape");await vazio();await p.keyboard.press("Escape");await vazio();A.equal(await p.locator(".full,.viewer").count(),0);
     await p.click('[data-tab="retro"]');await vazio();await p.locator("#play").click();await p.waitForTimeout(500);await p.locator(".tapr").click();await shot("19-retrospectiva",700);await p.keyboard.press("Escape");await vazio();
   });
