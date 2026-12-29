@@ -105,7 +105,15 @@ function openMemForm(item,mem,col,desiste){
       th.querySelectorAll("[data-old]").forEach(b=>b.onclick=()=>{const m=e.media[+b.dataset.old];removed.has(m.id)?removed.delete(m.id):removed.add(m.id);draw()});
       th.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>{const f=newFiles.splice(+b.dataset.new,1)[0];URL.revokeObjectURL(f._url);draw()});
     };draw();
-    $r("#mf").onchange=ev=>{for(const f of soFotos(ev.target.files)){f._url=URL.createObjectURL(f);newFiles.push(f)}ev.target.value="";draw()};
+    $r("#mf").onchange=ev=>{const fs=soFotos(ev.target.files);for(const f of fs){f._url=URL.createObjectURL(f);newFiles.push(f)}ev.target.value="";draw();dataDasFotos(fs)};
+    /* Memória nova: enquanto ninguém mexer na data, ela segue a data em que a foto foi tirada. */
+    let dataMexida=!!mem;const md=$r("#md");md.addEventListener("input",()=>{dataMexida=true});md.addEventListener("change",()=>{dataMexida=true});
+    const dataDasFotos=async fs=>{
+      if(dataMexida||!fs.length)return;
+      const ds=(await Promise.all(fs.map(dataDaFoto))).filter(d=>d&&d<=todayStr()).sort();
+      if(!ds.length||dataMexida)return;
+      if(md.value!==ds[0]){md.value=ds[0];toast("Data ajustada pela foto: "+fmtDate(ds[0]))}
+    };
     const marca=(b,on)=>{b.setAttribute("aria-pressed",String(on));on?quem.add(b.dataset.q):quem.delete(b.dataset.q)};
     r.querySelectorAll("#qe [data-q]").forEach(b=>b.onclick=()=>marca(b,!quem.has(b.dataset.q)));
     const qt=$r("#qt");if(qt)qt.onclick=()=>r.querySelectorAll("#qe [data-q]").forEach(b=>membro(b.dataset.q)&&marca(b,true));
@@ -144,6 +152,25 @@ function openMemForm(item,mem,col,desiste){
     };
     const gid=S.g.id;
   },{busy:()=>busy,onClose:()=>{if(!pronta)desiste?.()}});
+}
+/* Data em que a foto foi tirada, lida dos dados EXIF que a câmera grava no arquivo
+   (JPEG ou HEIC). Sem EXIF, devolve null. */
+async function dataDaFoto(f){
+  try{
+    const buf=new Uint8Array(await f.slice(0,512*1024).arrayBuffer());
+    let i=-1;for(let k=0;k<buf.length-10;k++){if(buf[k]===0x45&&buf[k+1]===0x78&&buf[k+2]===0x69&&buf[k+3]===0x66&&buf[k+4]===0&&buf[k+5]===0){i=k+6;break}}
+    if(i<0)return null;
+    const dv=new DataView(buf.buffer,i),le=dv.getUint16(0)===0x4949;
+    const u16=o=>dv.getUint16(o,le),u32=o=>dv.getUint32(o,le);
+    const tag=(ifd,want)=>{const n=u16(ifd);for(let j=0;j<n;j++){const e=ifd+2+j*12;if(u16(e)===want)return e}return -1};
+    const txt=e=>{if(e<0)return null;const len=u32(e+4),off=len>4?u32(e+8):e+8;let t="";for(let j=0;j<Math.min(len,20);j++)t+=String.fromCharCode(dv.getUint8(off+j));return t};
+    const ifd0=u32(4);let t=null;
+    const ex=tag(ifd0,0x8769);if(ex>=0){const sub=u32(ex+8);t=txt(tag(sub,0x9003))||txt(tag(sub,0x9004))}
+    t=t||txt(tag(ifd0,0x0132));
+    const m=t&&t.match(/^(\d{4}):(\d{2}):(\d{2})/);
+    if(!m||m[1]==="0000")return null;
+    return `${m[1]}-${m[2]}-${m[3]}`;
+  }catch(_){return null}
 }
 const soFotos=fs=>[...fs].filter(f=>{if(f.type.startsWith("image/"))return true;toast(`“${f.name}” não é foto. A Listinha guarda só fotos.`);return false});
 // Tira da fila o que já subiu: tentar de novo não manda a mesma foto duas vezes.
