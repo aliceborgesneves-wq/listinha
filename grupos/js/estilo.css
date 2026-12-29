@@ -302,8 +302,8 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 .logo.espera{visibility:hidden}
 /* Escrita da logo mais calma: primeiro a palavra inteira, depois os pingos e o
    corte do t, como quem escreve à mão; o grifo vem logo em seguida, no mesmo ritmo. */
-.desenha .tr[style*="--i:0"]{animation-duration:1.35s;animation-delay:.15s}
-.desenha .tr[style*="--i:1"]{animation-duration:.28s;animation-delay:1.55s}
-.desenha .tr[style*="--i:2"]{animation-duration:.38s;animation-delay:1.85s}
-.desenha .tr[style*="--i:3"]{animation-duration:.28s;animation-delay:2.25s}
-.desenha .gf{animation-delay:calc(var(--i)*.14s + 2.45s)}
+.desenha .tr[style*="--i:0"]{animation-duration:.95s;animation-delay:.15s}
+.desenha .tr[style*="--i:1"]{animation-duration:.24s;animation-delay:1.15s}
+.desenha .tr[style*="--i:2"]{animation-duration:.32s;animation-delay:1.4s}
+.desenha .tr[style*="--i:3"]{animation-duration:.24s;animation-delay:1.74s}
+.desenha .gf{animation-delay:calc(var(--i)*.14s + 1.95s)}
