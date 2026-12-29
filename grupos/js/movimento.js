@@ -150,7 +150,7 @@ async function cresce(abre,c){
   const r=R(c),fo=c.querySelector(".foto"),f=R(fo),H0={x:0,y:0,w:h.offsetWidth,h:h.offsetHeight},P0={x:hp.offsetLeft,y:hp.offsetTop,w:hp.offsetWidth,h:hp.offsetHeight},t=R(c.querySelector(".ct")),t1={x:ht.offsetLeft,y:ht.offsetTop},dy=R(livro).y;
   const ks=parseFloat(getComputedStyle(c.querySelector(".ct b")).fontSize)/parseFloat(getComputedStyle(ht.querySelector("h1")).fontSize);
   r.y-=dy;f.y-=dy;t.y-=dy;h.style.zIndex=8;alb.style.visibility="hidden";
-  await Promise.all([A(hf,[{transform:`translate(${r.x}px,${r.y}px) scale(${r.w/H0.w},${r.h/H0.h})`,borderRadius:"14px"},{transform:"none",borderRadius:"0px"}],o),A(hp,[{transform:`translate(${f.x+f.w/2-P0.x-P0.w/2}px,${f.y+f.h/2-P0.y-P0.h/2}px) scale(${f.w/P0.w},${f.h/P0.h}) rotate(-1.4deg)`},{transform:"rotate(-2deg)"}],o),
+  await Promise.all([A(hf,[{transform:`translate(${r.x}px,${r.y}px) scale(${r.w/H0.w},${r.h/H0.h})`},{transform:"none"}],o),A(hp,[{transform:`translate(${f.x+f.w/2-P0.x-P0.w/2}px,${f.y+f.h/2-P0.y-P0.h/2}px) scale(${f.w/P0.w},${f.h/P0.h}) rotate(-1.4deg)`},{transform:"rotate(-2deg)"}],o),
     A(ht,[{transform:TR(t.x-t1.x,t.y-t1.y,ks)},{transform:"none"}],o),A(livro.querySelector(".fundo"),[{opacity:0},{opacity:1,offset:.5},{opacity:1}],o),
     ...[...h.querySelectorAll(".bt")].map(b=>A(b,[{opacity:0},{opacity:0,offset:.6},{opacity:1}],o)),
     A(corpoDe("lista"),[{opacity:0,transform:"translateY(40px)"},{opacity:0,transform:"translateY(40px)",offset:.34},{opacity:1,transform:"none"}],o),

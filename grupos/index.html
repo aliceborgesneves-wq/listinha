@@ -161,6 +161,9 @@ async function carrega(){
       else{
         S.g={...g.data,role:eu.role};S.membros=membros;S.cats=c;S.items=i;
         S.mems=m.map(mapMem);S.cols=co;S.votos=new Map(vt.map(v=>[v.item_id,v]));S.meus=new Map(mv.map(v=>[v.item_id,v]));
+        /* Os dados chegam no meio da abertura do caderninho: espera a animação acabar
+           para desenhar a lista, senão o iPhone engasga no meio do movimento. */
+        if(fimAbre){const t0=Date.now();while(fimAbre&&Date.now()-t0<1200)await espera(40);if(!meu())return}
         S.ready=true;S.failed=false;renderAll();
         const novas=await signMissing([S.g.cover_path,...S.mems.flatMap(x=>x.media.flatMap(y=>[y.id,y.thumb]))]);if(novas&&meu())renderAll();
         if(meu()&&await encolhe([S.g.cover_path])&&meu())renderAll();
@@ -176,7 +179,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-28-girar";
+const VERSAO="2026-12-28-abrir-livro";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim

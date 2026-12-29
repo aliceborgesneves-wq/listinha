@@ -9,7 +9,7 @@ async function encolhe(ps){
     c.getContext("2d").drawImage(bm,0,0,c.width,c.height);bm.close?.();u=URL.createObjectURL(await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),"image/jpeg",.86)));c.width=c.height=0}catch(_){}mini.set(p,u)}
   return f.length>0;
 }
-const fotoDe=l=>l.cover_path&&capaDe(l.cover_path)?`<img src="${esc(capaDe(l.cover_path))}" alt="" draggable="false" style="${capaStyle(l.cover_crop)}">`:`<span class="semfoto">${ic("Memorias",4)}</span>`;
+const fotoDe=l=>l.cover_path&&capaDe(l.cover_path)?`<img src="${esc(capaDe(l.cover_path))}" alt="" draggable="false" decoding="async" style="${capaStyle(l.cover_crop)}">`:`<span class="semfoto">${ic("Memorias",4)}</span>`;
 const genteN=l=>l.n===1?"só você":pl(l.n,"pessoa","pessoas");
 const miolo=(l,vazia)=>`<span class="foto"><span class="fi">${vazia?"":fotoDe(l)}</span></span><span class="ct"><b>${esc(l.name)}</b><small>${genteN(l)}</small></span><i class="luz"></i>`;
 const minhas=()=>(S.lists||[]).filter(l=>!l.deleted_at&&!l.arquivo);
