@@ -97,7 +97,7 @@ function renderHub(){
 function toca(i,abre){if(V_.moveu)return;if(i!==V_.perto)passa(i);else abre()}
 function medir(){
   const P=V_.pal,W=P?.clientWidth,h=P?.clientHeight;if(!W||!h)return false;
-  const cw=Math.round(Math.max(130,Math.min(W*.7,(h-64)/1.42,330))),el=$("#v-hub");V_.cw=cw;V_.passo=Math.round(cw*.92);
+  const cw=Math.round(Math.max(130,Math.min(W*.7,(h-64)/1.42,W<700?330:460))),el=$("#v-hub");V_.cw=cw;V_.passo=Math.round(cw*.92);
   el.style.setProperty("--cw",cw+"px");el.style.setProperty("--ch",Math.round(cw*1.42)+"px");
   P.querySelector(".palco").style.width=W+"px";P.querySelector(".tri").style.width=W+(N_()-1)*V_.passo+"px";P.querySelectorAll(".tri>i").forEach((s,i)=>s.style.left=i*V_.passo+"px");return true;
 }
@@ -108,9 +108,9 @@ function centra(id){
 }
 const capaNoHub=id=>$("#v-hub").querySelector(`.capa[data-l="${CSS.escape(id)}"]`);
 function pinta(){
-  const P=V_.pal;if(!P)return;const p=P.scrollLeft/V_.passo,w=V_.cw;
+  const P=V_.pal;if(!P)return;const p=P.scrollLeft/V_.passo,w=V_.cw,ate=Math.max(1.75,P.clientWidth/2/(w+22)+.6);
   V_.albs.forEach((e,i)=>{const d=i-p+V_.ent,a=Math.abs(d),m=Math.min(a,1),c=Math.max(-1,Math.min(1,d));
-    e.style.transform=`translateX(${d*(w+22)}px) translateZ(${-m*60}px) rotateY(${-c*16}deg)`;e.style.zIndex=100-Math.round(a*10);if(!fimAbre)e.style.visibility=a>1.75?"hidden":""});
+    e.style.transform=`translateX(${d*(w+22)}px) translateZ(${-m*60}px) rotateY(${-c*16}deg)`;e.style.zIndex=100-Math.round(a*10);if(!fimAbre)e.style.visibility=a>ate?"hidden":""});
   const j=Math.max(0,Math.min(N_()-1,Math.round(p)));if(j===V_.perto)return;
   V_.albs[V_.perto]?.classList.remove("meio");V_.perto=j;V_.albs[j].classList.add("meio");
   const el=$("#v-hub"),l=V_.ls[j];V_.em=l?l.id:"nova";

@@ -205,7 +205,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-28-desdobra-tudo";
+const VERSAO="2026-12-29-ipad";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -237,6 +237,9 @@ function esticaApp(){
   const alto=retrato?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
   const visto=Math.min(innerHeight,window.visualViewport?Math.round(visualViewport.height):innerHeight);
   const falta=Math.round(alto-visto);
+  /* iPad com o app numa janela menor que a tela: a altura da tela não serve, senão o menu de baixo sai da janela. */
+  const largo=retrato?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);
+  if(Math.min(screen.width,screen.height)>=700&&Math.abs(innerWidth-largo)>1){temFalta=false;h.classList.remove("ios-alto");pedeFaixa&&pedeFaixa();return}
   if(falta>0&&falta<120)temFalta=true;
   if(temFalta&&falta>=0&&falta<120){h.style.setProperty("--alto",alto+"px");h.classList.add("ios-alto")}
   else h.classList.remove("ios-alto");
