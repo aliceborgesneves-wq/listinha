@@ -36,7 +36,7 @@ test("visual e movimentos",{timeout:100000},async t=>{
     A.deepEqual(fora,[],"pontos do caderno que não abrem");
   });
   await passo("abrir, rolar e trocar de aba",async()=>{
-    {const q=await p.locator(".alb.meio .capa").boundingBox();await p.mouse.click(q.x+q.width*.5,q.y+q.height*.9)}await shot("02-abrindo",260);await p.locator("#v-lista .it").nth(8).waitFor();await vazio();await shot("03-lista");A.equal(await p.evaluate(()=>getComputedStyle(document.querySelector("#v-hub")).visibility),"hidden");
+    {const q=await p.locator(".alb.meio .capa").boundingBox();await p.mouse.click(q.x+q.width*.5,q.y+q.height*.9)}await shot("02-abrindo",260);await p.locator("#v-lista .it").nth(8).waitFor();await vazio();await shot("03-lista");A.equal(await p.evaluate(()=>getComputedStyle(document.querySelector("#v-hub")).opacity),"0");
     await p.evaluate(()=>document.querySelector("#v-lista").scrollTop=130);await shot("04-lista-rolada");
     // A lista passa por trás dos botões, e a última ideia ainda rola até ficar livre deles.
     await p.evaluate(()=>document.querySelector("#v-lista").scrollTop=1e5);await p.waitForTimeout(500);A.ok(await p.evaluate(()=>[...document.querySelectorAll("#v-lista .it")].pop().getBoundingClientRect().bottom<=document.querySelector("#fabs").getBoundingClientRect().top),"última ideia presa");

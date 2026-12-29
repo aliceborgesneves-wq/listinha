@@ -179,7 +179,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-28-nomes";
+const VERSAO="2026-12-28-fechar-liso";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -250,7 +250,11 @@ function renderAll(){
   $("#btnBusca").hidden=!ready();$("#titulo").textContent=S.g.name;$("#titulo").className=tamNome(S.g.name);
   const foto=S.g.arquivo?`<span class="semfoto">${ic("Memorias",4)}</span>`:fotoDe(S.g);poe($("#hfoto"),foto);
   const ideias=S.items.filter(i=>!isDone(i)).length;
-  $("#resumo").textContent=ready()?`${pl(ideias,"ideia","ideias")}, ${pl(S.mems.length,"memória","memórias")}`:(S.failed?"caderno fechado":"abrindo o caderno…");
+  /* Enquanto os dados chegam, usa as contagens que a tela inicial já tinha: o texto
+     embaixo do título não troca no meio da abertura. Se mudar depois, troca suave. */
+  {const doHub=S.lists?.find(x=>x.id===S.g.id),r=$("#resumo");
+   const txt=ready()?`${pl(ideias,"ideia","ideias")}, ${pl(S.mems.length,"memória","memórias")}`:S.failed?"caderno fechado":doHub&&doHub.ideias!=null?`${pl(doHub.ideias,"ideia","ideias")}, ${pl(doHub.mems||0,"memória","memórias")}`:"abrindo o caderno…";
+   if(r.textContent!==txt){const tinha=r.textContent;r.textContent=txt;if(tinha&&!fimAbre)A(r,[{opacity:0},{opacity:1}],{duration:260})}}
   document.querySelectorAll(".tb").forEach(b=>{if(b.dataset.tab===S.tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});marcaAba();
   for(const t of ORDEM)corpoDe(t).hidden=S.tab!==t;
   const fabs=$("#fabs");
