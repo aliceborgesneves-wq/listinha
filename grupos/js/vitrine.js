@@ -73,7 +73,7 @@ const V_={em:null,pal:null,albs:[],passo:200,cw:240,ent:0,perto:-1,moveu:false,p
 const N_=()=>V_.albs.length;
 function renderHub(){
   const el=$("#v-hub");
-  const topo=`<header class="htop">${minhas().length>1?`<button class="ord" id="btnOrdem" type="button" aria-label="Mudar a ordem das listinhas">${ic("Ordem",8)}Ordem</button>`:""}<div class="logo${V_.estreou||!S.lists?"":" desenha"}">${LOGO}<small class="arroba">${S.perfil?"@"+esc(S.perfil.username):"&nbsp;"}</small></div>${S.perfil?`<button class="eu" id="btnEu" type="button" aria-label="Meu perfil">${av(S.perfil)}</button>`:""}</header>`;
+  const topo=`<header class="htop">${minhas().length>1?`<button class="ord" id="btnOrdem" type="button" aria-label="Mudar a ordem das listinhas">${ic("Ordem",8)}Ordem</button>`:""}<div class="logo${V_.estreou?"":S.lists?" desenha":" espera"}">${LOGO}<small class="arroba">${S.perfil?"@"+esc(S.perfil.username):"&nbsp;"}</small></div>${S.perfil?`<button class="eu" id="btnEu" type="button" aria-label="Meu perfil">${av(S.perfil)}</button>`:""}</header>`;
   const liga=()=>{const e=el.querySelector("#btnEu");if(e)e.onclick=openPerfil;const o=el.querySelector("#btnOrdem");if(o)o.onclick=openOrdem};
   if(!S.lists){V_.pal=null;if(poe(el,topo+(S.failed?`<div class="notice"><b>Não consegui abrir suas listinhas</b>Confere a internet e recarrega a página.</div>`:`<div class="loading">Abrindo suas listinhas…</div>`)))liga();return}
   const ls=minhas(),arqs=S.lists.filter(l=>l.arquivo).length,fora=S.lists.filter(l=>l.deleted_at&&restam(l)>0).length;

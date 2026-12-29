@@ -185,7 +185,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-28-foto-voa";
+const VERSAO="2026-12-28-logo-barra";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -304,7 +304,8 @@ function renderLista(){
   else body=`<ul class="items">${list.map(it=>{const d=isDone(it);return `<li class="it cl${d?" done":""}"><button class="ck" type="button" data-ck="${esc(it.id)}" aria-label="${d?"Feita":"Marcar como feita"}: ${esc(it.title)}"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="${ICONES.Visto}"/></svg></button><button class="itb" type="button" data-open="${esc(it.id)}"><span class="tx"><b><span class="gr">${esc(it.title)}</span></b><small>${esc(itemMeta(it))||"&nbsp;"}</small></span>${d?"":coraLinha(it)}</button></li>`}).join("")}</ul>`;
   const primeira=el.querySelector(".loading");
   if(!poe(el,chips+`<div class="lst">${body}</div>`)){brilha(el);return}
-  if(primeira&&!fimAba)desdobra(el.querySelectorAll(".it"),fimAbre?230:0);
+  /* As ideias entram uma depois da outra, com calma. */
+  if(primeira&&!fimAba)desdobra(el.querySelectorAll(".it"),fimAbre?260:0,95,720);
   const filtra=f=>{f();renderLista();el.querySelectorAll(".it").forEach((e,i)=>{if(i<12)A(e,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:380,delay:i*28})})};
   el.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{const v=b.dataset.f;if(v===S.filter)return;filtra(()=>S.filter=v);
     const n=el.querySelector(`[data-f="${CSS.escape(S.filter)}"]`),p=n?.parentNode;if(n){n.focus({preventScroll:true});marcaTexto(n);p.scrollTo({left:n.offsetLeft-p.clientWidth/2+n.offsetWidth/2,behavior:reduced()?"auto":"smooth"})}});

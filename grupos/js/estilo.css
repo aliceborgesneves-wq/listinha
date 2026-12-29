@@ -296,3 +296,7 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 [data-tab=lista] .topo:not(.enrolado) .tt h1{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
 [data-tab=lista] .topo:not(.enrolado) .tt h1.nl1{font-size:22px;-webkit-line-clamp:3}
 [data-tab=lista] .topo:not(.enrolado) .tt h1.nl2{font-size:18.5px;-webkit-line-clamp:3}
+
+/* Enquanto as listinhas carregam, a logo espera escondida: ela só aparece já se
+   escrevendo, sem surgir pronta antes. */
+.logo.espera{visibility:hidden}

@@ -30,7 +30,7 @@ function nib(g){
 }
 const marcaTexto=b=>A(b,[{backgroundSize:"0% 100%"},{backgroundSize:"100% 100%"}],{duration:420,easing:"cubic-bezier(.5,.1,.3,1)"});
 const treme=e=>A(e,[0,-7,6,-4,0].map(a=>({transform:`translateX(${a}px)`})),{duration:340});
-const desdobra=(es,ini=0)=>[...es].slice(0,9).forEach((e,i)=>A(e,[{opacity:0,transform:"translateY(26px)"},{opacity:1,offset:.5},{opacity:1,transform:"none"}],{duration:560,delay:ini+i*42}));
+const desdobra=(es,ini=0,passo=42,dur=560)=>[...es].slice(0,9).forEach((e,i)=>A(e,[{opacity:0,transform:"translateY(26px)"},{opacity:1,offset:.5},{opacity:1,transform:"none"}],{duration:dur,delay:ini+i*passo}));
 
 /* Escreve numa tela só quando mudou, sem perder a rolagem nem repetir animação. */
 function poe(el,html){
@@ -164,6 +164,9 @@ async function cresce(abre,c){
   const r=R(c),H0={x:0,y:0,w:h.offsetWidth,h:h.offsetHeight},t=R(c.querySelector(".ct")),t1={x:ht.offsetLeft,y:ht.offsetTop},dy=R(livro).y;
   const ks=parseFloat(getComputedStyle(c.querySelector(".ct b")).fontSize)/parseFloat(getComputedStyle(ht.querySelector("h1")).fontSize);
   const A0=caixaFoto(fo),B0=caixaFoto(hp),qf=q=>({left:q.cx-q.w/2+"px",top:q.cy-q.h/2+"px",width:q.w+"px",height:q.h+"px",borderWidth:q.bd+"px",borderRadius:q.rd+"px",transform:`rotate(${q.ang}deg)`});
+  /* A barra de baixo começa (ou termina) inteira fora da tela: antes descia só 130% da
+     própria altura e ficava um pedaço aparecendo embaixo da tela inicial. */
+  const ab=$("#abas"),desce=Math.ceil($("#app").getBoundingClientRect().bottom-ab.getBoundingClientRect().top+16);
   r.y-=dy;t.y-=dy;h.style.zIndex=8;
   /* O fundo do caderno aberto é da mesma cor da tela inicial; enquanto anima, fica
      transparente para a tela inicial sumir (ou voltar) aos poucos. O caderno de
@@ -175,7 +178,7 @@ async function cresce(abre,c){
     A(ht,[{transform:TR(t.x-t1.x,t.y-t1.y,ks),opacity:0},{opacity:0,offset:.8},{transform:"none",opacity:1}],o),A(livro.querySelector(".fundo"),[{opacity:0},{opacity:1,offset:.5},{opacity:1}],o),
     ...[...h.querySelectorAll(".bt")].map(b=>A(b,[{opacity:0},{opacity:0,offset:.6},{opacity:1}],o)),
     A(corpoDe("lista"),[{opacity:0,transform:"translateY(40px)"},{opacity:0,transform:"translateY(40px)",offset:.34},{opacity:1,transform:"none"}],o),
-    A($("#abas"),[{transform:"translateY(130%)"},{transform:"translateY(130%)",offset:.3},{transform:"none"}],o),A($("#fabs"),[{opacity:0},{opacity:0,offset:.6},{opacity:1}],o),
+    A(ab,[{transform:`translateY(${desce}px)`},{transform:`translateY(${desce}px)`,offset:.3,easing:"cubic-bezier(.2,.7,.25,1)"},{transform:"none"}],o),A($("#fabs"),[{opacity:0},{opacity:0,offset:.6},{opacity:1}],o),
     A(hub,[{opacity:1},{opacity:0,offset:.6},{opacity:0}],o)]);
   fim();
 }
