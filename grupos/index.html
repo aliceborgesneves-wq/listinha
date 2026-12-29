@@ -176,7 +176,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-28-ipad";
+const VERSAO="2026-12-28-ipad2";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -201,19 +201,21 @@ let altoFixo=0;
 function esticaApp(){
   const h=document.documentElement;
   if(navigator.standalone!==true)return;
+  /* Vale em pé e deitado (o iPad deitado também tinha a faixa). A altura da tela é o
+     lado maior em pé e o menor deitado, seja qual for o jeito que o iOS informa. */
   const retrato=matchMedia("(orientation: portrait)").matches;
-  const alto=retrato?screen.height:screen.width;
+  const alto=retrato?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
   const visto=Math.min(innerHeight,window.visualViewport?Math.round(visualViewport.height):innerHeight);
   const falta=Math.round(alto-visto);
-  if(retrato&&falta>0&&falta<120)altoFixo=alto;
-  if(retrato&&altoFixo){h.style.setProperty("--alto",altoFixo+"px");h.classList.add("ios-alto")}
+  if(falta>0&&falta<120)altoFixo=alto;
+  if(altoFixo){h.style.setProperty("--alto",altoFixo+"px");h.classList.add("ios-alto")}
   else h.classList.remove("ios-alto");
   pedeFaixa&&pedeFaixa();
 }
 var pedeFaixa;
 esticaApp();[50,200,500,1000,2000,4000].forEach(t=>setTimeout(esticaApp,t));
 addEventListener("resize",()=>setTimeout(esticaApp,50));
-addEventListener("orientationchange",()=>{altoFixo=0;setTimeout(esticaApp,300)});
+addEventListener("orientationchange",()=>{altoFixo=0;[300,800].forEach(t=>setTimeout(esticaApp,t))});
 addEventListener("pageshow",()=>setTimeout(esticaApp,50));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")[50,500].forEach(t=>setTimeout(esticaApp,t))});
 window.visualViewport&&visualViewport.addEventListener("resize",()=>setTimeout(esticaApp,50));
