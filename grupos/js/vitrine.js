@@ -3,11 +3,23 @@
    Usa as utilidades de index.html, movimento.js e grupos.js. */
 // A capa guardada tem até 2048 pontos e ocupa uns 12 MB aberta. Na tela vai uma cópia de 640, feita aqui.
 const mini=new Map(),capaDe=p=>mini.has(p)?mini.get(p)||blob(p):"";
+/* As capas já reduzidas ficam guardadas no aparelho: ao abrir o app elas aparecem na
+   hora, sem esperar o banco, o link assinado e o download da foto inteira. */
+const CAPAS="listinha-capas",chaveCapa=p=>"/capa/"+encodeURIComponent(p);
+async function capaGuardada(p){
+  if(!p||mini.get(p))return !!p;
+  try{const r=await (await caches.open(CAPAS)).match(chaveCapa(p));if(!r)return false;mini.set(p,URL.createObjectURL(await r.blob()));return true}catch(_){return false}
+}
 async function encolhe(ps){
-  const f=[...new Set(ps)].filter(p=>p&&blob(p)&&!mini.has(p));
-  for(const p of f){let u="";try{const r=await fetch(blob(p));if(!r.ok)throw 0;const bm=await createImageBitmap(await r.blob()),k=Math.min(1,640/Math.min(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
-    c.getContext("2d").drawImage(bm,0,0,c.width,c.height);bm.close?.();u=URL.createObjectURL(await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),"image/jpeg",.86)));c.width=c.height=0}catch(_){}mini.set(p,u)}
-  return f.length>0;
+  let mudou=false;
+  for(const p of [...new Set(ps)].filter(p=>p&&!mini.has(p))){
+    if(await capaGuardada(p)){mudou=true;continue}
+    if(!blob(p))continue;
+    let u="";try{const r=await fetch(blob(p));if(!r.ok)throw 0;const bm=await createImageBitmap(await r.blob()),k=Math.min(1,640/Math.min(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+      c.getContext("2d").drawImage(bm,0,0,c.width,c.height);bm.close?.();const b=await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),"image/jpeg",.86));u=URL.createObjectURL(b);c.width=c.height=0;
+      caches.open(CAPAS).then(cc=>cc.put(chaveCapa(p),new Response(b,{headers:{"content-type":"image/jpeg"}}))).catch(()=>{})}catch(_){}
+    mini.set(p,u);mudou=true}
+  return mudou;
 }
 const fotoDe=l=>l.cover_path&&capaDe(l.cover_path)?`<img src="${esc(capaDe(l.cover_path))}" alt="" draggable="false" decoding="async" style="${capaStyle(l.cover_crop)}">`:`<span class="semfoto">${ic("Memorias",4)}</span>`;
 const genteN=l=>l.n===1?"só você":pl(l.n,"pessoa","pessoas");

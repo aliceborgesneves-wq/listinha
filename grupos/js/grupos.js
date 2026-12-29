@@ -71,7 +71,7 @@ function telaNovaSenha(){
     el.querySelector("#fs").onsubmit=ev=>{ev.preventDefault();const v=el.querySelector("#pw").value,er=el.querySelector("#er");if(v.length<8){er.textContent=ERROS["Password should"];return}
       comBotao(el.querySelector("#ir"),"Salvando…",async()=>{const {error}=await sb.auth.updateUser({password:v});if(error)throw error;toast("Senha trocada.");await entrou()},er)}});
 }
-async function logout(){await sb.auth.signOut({scope:"local"});location.hash="";location.reload()}
+async function logout(){try{localStorage.removeItem(HUBG+S.me);await caches.delete(CAPAS)}catch(_){}await sb.auth.signOut({scope:"local"});location.hash="";location.reload()}
 
 /* ---------- perfil ---------- */
 async function fotoPequena(src,w,h,k){
@@ -122,6 +122,7 @@ async function loadHub(){
     const feitas=new Set(me.map(m=>m.item_id)),conta=(a,f)=>{const r=new Map();for(const x of a)if(f(x))r.set(x.listinha_id,(r.get(x.listinha_id)||0)+1);return r},ni=conta(it,x=>!feitas.has(x.id)),nm=conta(me,()=>true);
     const papel=new Map(ms.map(m=>[m.listinha_id,m.role]));
     S.lists=emOrdem(ls.map(({memberships:c,...l})=>({...l,n:c[0]?.count||1,ideias:ni.get(l.id)||0,mems:nm.get(l.id)||0,role:papel.get(l.id)})).filter(l=>l.role)).concat(ar.map(a=>({...a,arquivo:true})));S.convites=cv;S.failed=false;
+    try{localStorage.setItem(HUBG+S.me,JSON.stringify(S.lists))}catch(_){}
     if(!S.g){renderAll();const cs=S.lists.filter(l=>!l.deleted_at).map(l=>l.cover_path),a=await signMissing(cs),b=await encolhe(cs);if((a||b)&&!S.g)renderAll()}
   }catch(e){if(S.lists)toast("Sem internet agora. Mostrando o que já tinha carregado.");else{S.failed=true;if(!S.g)renderAll()}}
 }
@@ -274,7 +275,17 @@ async function entrou(){
   await abre();
 }
 let aoVivo=false;
-async function abre(){S.g=null;renderAll();await loadHub();fechaPorta();rota();
+/* Mostra na hora os caderninhos da última vez (com as capas guardadas no aparelho) e
+   atualiza quando o banco responder. */
+const HUBG="listinha-hub:";
+async function hubGuardado(){
+  if(S.lists||/^#\/l\//.test(location.hash))return;
+  let ls=null;try{ls=JSON.parse(localStorage.getItem(HUBG+S.me)||"null")}catch(_){}
+  if(!Array.isArray(ls)||!ls.length)return;
+  await Promise.all(ls.filter(l=>!l.deleted_at).map(l=>capaGuardada(l.cover_path)));
+  if(S.lists||S.g)return;S.lists=ls;S.convites=S.convites||[];renderAll();fechaPorta();
+}
+async function abre(){S.g=null;renderAll();await hubGuardado();await loadHub();fechaPorta();rota();
   // A ordem pode ter mudado em outro aparelho.
   sb.auth.getUser().then(({data})=>{if(!data?.user)return;const o=S.ordem.join();pegaOrdem(data.user);if(o!==S.ordem.join()&&S.lists){S.lists=[...emOrdem(minhas()),...S.lists.filter(l=>l.deleted_at||l.arquivo)];if(!S.g)renderHub()}}).catch(()=>{});
   if(!aoVivo){aoVivo=true;startRealtime()}}

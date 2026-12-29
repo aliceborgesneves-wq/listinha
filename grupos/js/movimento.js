@@ -144,17 +144,23 @@ function baloes(v,foco){
 let fimAbre=null;
 async function cresce(abre,c){
   fimAbre?.();const livro=$("#livro"),hub=$("#v-hub"),h=$("#topo"),alb=c.closest(".alb"),g=[],D=abre?620:480,o={duration:D,direction:abre?"normal":"reverse",easing:PASSO,guarda:g,fica:1};
-  const fim=fimAbre=()=>{if(fimAbre!==fim)return;fimAbre=null;g.forEach(a=>a.cancel());alb.style.visibility="";h.style.zIndex="";
+  const fim=fimAbre=()=>{if(fimAbre!==fim)return;fimAbre=null;g.forEach(a=>a.cancel());alb.style.visibility="";h.style.zIndex="";livro.style.backgroundColor="";
     livro.inert=false;if(!abre){livro.classList.remove("fechando");livro.hidden=true}hub.classList.toggle("fora",!!S.g)};
   const hf=$(".hf"),hp=$("#hfoto"),ht=h.querySelector(".tt");
   const r=R(c),fo=c.querySelector(".foto"),f=R(fo),H0={x:0,y:0,w:h.offsetWidth,h:h.offsetHeight},P0={x:hp.offsetLeft,y:hp.offsetTop,w:hp.offsetWidth,h:hp.offsetHeight},t=R(c.querySelector(".ct")),t1={x:ht.offsetLeft,y:ht.offsetTop},dy=R(livro).y;
   const ks=parseFloat(getComputedStyle(c.querySelector(".ct b")).fontSize)/parseFloat(getComputedStyle(ht.querySelector("h1")).fontSize);
-  r.y-=dy;f.y-=dy;t.y-=dy;h.style.zIndex=8;alb.style.visibility="hidden";
-  await Promise.all([A(hf,[{transform:`translate(${r.x}px,${r.y}px) scale(${r.w/H0.w},${r.h/H0.h})`},{transform:"none"}],o),A(hp,[{transform:`translate(${f.x+f.w/2-P0.x-P0.w/2}px,${f.y+f.h/2-P0.y-P0.h/2}px) scale(${f.w/P0.w},${f.h/P0.h}) rotate(-1.4deg)`},{transform:"rotate(-2deg)"}],o),
+  r.y-=dy;f.y-=dy;t.y-=dy;h.style.zIndex=8;
+  /* O fundo do caderno aberto é da mesma cor da tela inicial; enquanto anima, fica
+     transparente para a tela inicial sumir (ou voltar) aos poucos, sem aparecer de
+     uma vez no fim. O caderno de verdade e o que cresce trocam de lugar se
+     misturando, em vez de um sumir num quadro e o outro aparecer no seguinte. */
+  livro.style.backgroundColor="transparent";
+  await Promise.all([A(hf,[{transform:`translate(${r.x}px,${r.y}px) scale(${r.w/H0.w},${r.h/H0.h})`,opacity:0},{opacity:1,offset:.22},{transform:"none",opacity:1}],o),
+    A(alb,[{opacity:1},{opacity:0,offset:.22},{opacity:0}],o),A(hp,[{transform:`translate(${f.x+f.w/2-P0.x-P0.w/2}px,${f.y+f.h/2-P0.y-P0.h/2}px) scale(${f.w/P0.w},${f.h/P0.h}) rotate(-1.4deg)`},{transform:"rotate(-2deg)"}],o),
     A(ht,[{transform:TR(t.x-t1.x,t.y-t1.y,ks)},{transform:"none"}],o),A(livro.querySelector(".fundo"),[{opacity:0},{opacity:1,offset:.5},{opacity:1}],o),
     ...[...h.querySelectorAll(".bt")].map(b=>A(b,[{opacity:0},{opacity:0,offset:.6},{opacity:1}],o)),
     A(corpoDe("lista"),[{opacity:0,transform:"translateY(40px)"},{opacity:0,transform:"translateY(40px)",offset:.34},{opacity:1,transform:"none"}],o),
     A($("#abas"),[{transform:"translateY(130%)"},{transform:"translateY(130%)",offset:.3},{transform:"none"}],o),A($("#fabs"),[{opacity:0},{opacity:0,offset:.6},{opacity:1}],o),
-    A(hub,[{opacity:1},{opacity:0,offset:.6},{opacity:0}],o)]);
+    A(hub,[{opacity:1},{opacity:0,offset:.45},{opacity:0}],o)]);
   fim();
 }
