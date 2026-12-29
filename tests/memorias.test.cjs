@@ -85,7 +85,7 @@ test("fases 2 e 3",{timeout:150000},async t=>{
     await pa.evaluate(()=>{navigator.canShare=()=>true;navigator.share=async d=>{window.foi=d.files.map(f=>[f.name,f.type,f.size>20000])}});
     A.equal(await pa.getByText("Instagram").count(),0);await pa.locator(".full #ct").click();await pa.locator("#cv[data-pronto=stories]").waitFor();await pa.locator("#cp [data-i]").nth(1).click();await pa.locator("#cp [data-i]").nth(2).click();await b(pa,"Usar o texto que já está aqui").click();await pa.waitForTimeout(1800);await shot(pa,"10-compartilhar");
     for(const [f,n,h] of [["whats","WhatsApp",1080],["post","Post",1350],["tiktok","TikTok",1920],["stories","Stories",1920]]){await b(pa,n).click();await pa.locator(`#cv[data-pronto=${f}]`).waitFor();
-      A.deepEqual(await pa.evaluate(()=>[cv.width,cv.height,cv.getContext("2d").getImageData(540,400,1,1).data[3]]),[1080,h,255]);if(f==="whats")await shot(pa,"10b-compartilhar-whats");
+      A.deepEqual(await pa.evaluate(()=>[cv.width,cv.height,cv.getContext("2d").getImageData(540,400,1,1).data[3]]),[1080,h,255]);A.ok(await pa.evaluate(()=>{const r=cv.getBoundingClientRect();return Math.abs(r.width/r.height-cv.width/cv.height)<.02}),"prévia esticada");if(f==="whats")await shot(pa,"10b-compartilhar-whats");
       if(FOTOS)fs.writeFileSync(`${FOTOS}/11-imagem-${f}.png`,Buffer.from((await pa.evaluate(()=>cv.toDataURL())).split(",")[1],"base64"))}
     await pa.locator("#go").click();await pa.waitForFunction(()=>window.foi);A.deepEqual(await pa.evaluate(()=>foi),[["listinha-stories.png","image/png",true]]);
     const [dl]=await Promise.all([pa.waitForEvent("download"),b(pa,"Baixar imagem").click()]);A.equal(dl.suggestedFilename(),"listinha-stories.png");

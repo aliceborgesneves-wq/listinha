@@ -476,7 +476,7 @@ function openCompartilhar({titulo,data,lugar,media,capa,frase}){
     const draw=async()=>{const my=++vez;v("#er").textContent="";
       try{await Promise.race([Promise.all([document.fonts?.load('600 40px "Klee One"')]),new Promise(k=>setTimeout(k,1500))]).catch(()=>{});
         const fs=await Promise.all(sel.map(pega));if(my!==vez||!r.isConnected)return;
-        desenhaCartao(cv,{formato,fotos:fs,titulo:v("#tt").value.trim()||titulo,data:v("#kd").checked?data:"",lugar:v("#kl")?.checked?lugar:"",frase:v("#tr").value.trim()});cv.style.aspectRatio=`1080/${FORMATOS[formato].H}`;cv.dataset.pronto=formato}
+        desenhaCartao(cv,{formato,fotos:fs,titulo:v("#tt").value.trim()||titulo,data:v("#kd").checked?data:"",lugar:v("#kl")?.checked?lugar:"",frase:v("#tr").value.trim()});cv.style.setProperty("--r",1080/FORMATOS[formato].H);cv.dataset.pronto=formato}
       catch(_){if(my===vez)v("#er").textContent="Não consegui abrir a foto. Confere a internet."}};draw();
     bindSeg(r,"fo",x=>{formato=x;v("#fd").textContent=FORMATOS[x].dica;draw()},false);
     r.querySelectorAll("#cp [data-i]").forEach(b=>b.onclick=()=>{const f=fotos[+b.dataset.i],k=sel.indexOf(f);
