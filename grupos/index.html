@@ -151,7 +151,7 @@ function loadAll(){
 /* Tudo de uma listinha, do jeito que fica guardado no aparelho. null quando a pessoa
    não participa mais dela. */
 async function buscaDados(gid){
-  const de=t=>sb.from(t).select(t==="memories"?"*, media(*), memory_notes(*), memory_comments(*), memory_people(user_id)":"*").eq("listinha_id",gid);
+  const de=t=>sb.from(t).select(t==="memories"?"*, media(*), memory_notes(*), memory_comments(*), memory_people(user_id), likes(id,memory_id,media_id,comment_id,note_id,user_id,created_at)":"*").eq("listinha_id",gid);
   const [g,mb,c,i,m,co,vt,mv]=await Promise.all([sb.from("listinhas").select("*").eq("id",gid).is("deleted_at",null).maybeSingle(),
     todas(()=>sb.from("memberships").select("role,joined_at,history_from,allow_copy,profiles(id,name,username,avatar)").eq("listinha_id",gid).order("joined_at").order("user_id")),
     todas(()=>de("categories").order("sort").order("id")),todas(()=>de("items").order("id")),
@@ -205,7 +205,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-29-ipad";
+const VERSAO="2026-12-29-curtidas-2";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -607,15 +607,18 @@ function openCrop(m,tabela="memories"){
 }
 function openViewer(media,start,de){
   let i=start;
-  openFull(`<div class="vb" id="vb"></div><div class="vc" id="vc"></div><button class="vx" type="button" aria-label="Fechar">${ic("Fecha",8)}</button>${media.length>1?`<button class="ed l" type="button" aria-label="Anterior">${ic("Volta",8)}</button><button class="ed r" type="button" aria-label="Próxima">${ic("Volta",8)}</button>`:""}<p class="dica">Dois toques para dar zoom</p>`,(ov,close)=>{
+  openFull(`<div class="vb" id="vb"></div><div class="vc" id="vc"></div><button class="vx" type="button" aria-label="Fechar">${ic("Fecha",8)}</button>${media.length>1?`<button class="ed l" type="button" aria-label="Anterior">${ic("Volta",8)}</button><button class="ed r" type="button" aria-label="Próxima">${ic("Volta",8)}</button>`:""}<div class="vl" id="vl"></div><p class="dica">Dois toques para dar zoom</p>`,(ov,close)=>{
+    // As curtidas chegam ao vivo com a foto aberta.
+    const vl=ov.querySelector("#vl");let vlHtml=null;const curt=()=>{const x=media[i],m=x.row&&S.mems.find(k=>k.media.some(y=>y.row===x.row)),h=m?curteHtml(m,"media_id:"+x.row,"linha",x.kind==="video"?"vídeo":"foto"):"";if(h!==vlHtml)vl.innerHTML=vlHtml=h};
+    curt.troca=()=>()=>{vlHtml=null};S.telas.add(curt);
     const vb=ov.querySelector("#vb"),dica=ov.querySelector(".dica");let z=1,x=0,y=0;const video=()=>media[i].kind==="video";
     const p=t=>{vb.style.transition=t&&!reduced()?"transform .35s "+MACIO:"none";vb.style.transform=z===1&&!x&&!y?"":TR(x,y,z);ov.style.backgroundColor=z===1&&y?`rgba(20,18,22,${Math.max(.35,1-Math.abs(y)/420)})`:""};
-    const draw=()=>{const m=media[i];z=1;x=y=0;p();dica.hidden=video();ov.querySelector("#vc").textContent=`${i+1} de ${media.length}`+(S.membros.length>1&&(m.autor||m.by)?", foto de "+(m.autor||nomeDe(m.by)):"");
+    const draw=()=>{const m=media[i];z=1;x=y=0;p();dica.hidden=video();vl.classList.toggle("alto",video());curt();ov.querySelector("#vc").textContent=`${i+1} de ${media.length}`+(S.membros.length>1&&(m.autor||m.by)?", foto de "+(m.autor||nomeDe(m.by)):"");
       vb.innerHTML=m.kind==="video"?`<video src="${esc(blob(m.id))}" controls playsinline autoplay ${m.thumb?`poster="${esc(blob(m.thumb))}"`:""}></video>`:`<img src="${esc(blob(m.id))}" alt="" draggable="false" style="background:center/contain no-repeat url('${esc(mediaThumb(m))}')">`};
     const go=d=>{if(media.length<2){x=y=0;p(1);return}i=(i+d+media.length)%media.length;draw();A(vb,[{opacity:.2,transform:`translateX(${d*70}px)`},{opacity:1,transform:"none"}],{duration:320})};draw();
     if(naTela(de)){const r=de.getBoundingClientRect();A(vb,[{transform:TR(r.left+r.width/2-innerWidth/2,r.top+r.height/2-innerHeight/2,Math.max(.12,r.width/innerWidth))},{transform:"none"}],{duration:480,easing:PASSO})}
     ov.querySelector(".vx").onclick=close;const l=ov.querySelector(".ed.l");if(l){l.onclick=()=>go(-1);ov.querySelector(".ed.r").onclick=()=>go(1)}
-    const key=e=>{if(e.key==="ArrowLeft")go(-1);if(e.key==="ArrowRight")go(1)};document.addEventListener("keydown",key);ov._onclose=()=>document.removeEventListener("keydown",key);
+    const key=e=>{if(e.key==="ArrowLeft")go(-1);if(e.key==="ArrowRight")go(1)};document.addEventListener("keydown",key);ov._onclose=()=>{document.removeEventListener("keydown",key);S.telas.delete(curt)};
     // Um dedo passa ou fecha, dois aproximam, dois toques dão zoom.
     const ps=new Map();let d0=1,z0=1,ult=0,andou=0,quantos=0;const ds=()=>{const [a,b]=[...ps.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
     vb.addEventListener("pointerdown",e=>{if(video())return;vb.setPointerCapture(e.pointerId);if(!ps.size){andou=0;quantos=0}ps.set(e.pointerId,{x:e.clientX,y:e.clientY});quantos=Math.max(quantos,ps.size);if(ps.size===2){d0=ds();z0=z}});

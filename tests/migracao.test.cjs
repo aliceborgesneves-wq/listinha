@@ -2,8 +2,8 @@
 const test=require("node:test"),A=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const {execFileSync}=require("node:child_process");const {DB}=require("./local.cjs");
 const ler=(...p)=>fs.readFileSync(path.join(__dirname,"..","supabase",...p),"utf8");
-const ida1=ler("migrations","20261227000000_grupos.sql"),volta1=ler("voltar","20261227000000_grupos.sql"),ida2=ler("migrations","20261228000000_memorias.sql"),volta2=ler("voltar","20261228000000_memorias.sql");
-const ida=ida1+ida2,volta=volta2+volta1;
+const ida1=ler("migrations","20261227000000_grupos.sql"),volta1=ler("voltar","20261227000000_grupos.sql"),ida2=ler("migrations","20261228000000_memorias.sql"),volta2=ler("voltar","20261228000000_memorias.sql"),ida3=ler("migrations","20261229000000_curtidas.sql"),volta3=ler("voltar","20261229000000_curtidas.sql");
+const ida=ida1+ida2+ida3,volta=volta3+volta2+volta1;
 const cols={categories:"id,name,emoji,sort,created_at",items:"id,title,category_id,suggested_by,desire,notes,created_at",memories:"id,item_id,category_id,title,date,text,again,created_at",media:"id,memory_id,kind,path,thumb_path,sort,created_at",settings:"id,value"};
 const digital=n=>Object.entries(cols).map(([t,c])=>`select '${n}|${t}|'||count(*)||'|'||md5(string_agg(r::text,'' order by r::text)) from (select ${c} from public.${t}) r;`).join("\n");
 const esquema=n=>`select '${n}|esquema|'||md5(string_agg(x,',' order by x)) from (select table_name||'.'||column_name||data_type x from information_schema.columns where table_schema='public' union all select conrelid::regclass||conname||pg_get_constraintdef(oid) from pg_constraint where connamespace='public'::regnamespace) q;`;
@@ -61,9 +61,9 @@ insert into auth.users(id,email) values('00000000-0000-4000-8000-0000000000c1','
 insert into listinhas(id,name) values('00000000-0000-4000-8000-0000000000c2','T');insert into collections(id,listinha_id,title) values('00000000-0000-4000-8000-0000000000c3','00000000-0000-4000-8000-0000000000c2','Maior');
 insert into memories(id,listinha_id,title,text,collection_id) values('00000000-0000-4000-8000-0000000000c4','00000000-0000-4000-8000-0000000000c2','Menor','antes','00000000-0000-4000-8000-0000000000c3');
 insert into memory_notes(memory_id,text,created_by) values('00000000-0000-4000-8000-0000000000c4','meu lado','00000000-0000-4000-8000-0000000000c1');
-${volta2}
+${volta3}${volta2}
 select 'fim|'||replace(text,E'\\n','/') from memories where id='00000000-0000-4000-8000-0000000000c4';
-${ida2}
+${ida2}${ida3}
 rollback;`});
   A.ok(out.includes("fim|antes//Rel: meu lado"),out);
 });

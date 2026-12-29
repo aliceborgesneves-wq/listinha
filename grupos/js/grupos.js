@@ -172,7 +172,7 @@ function openGrupo(){
     return `<li>${adm&&!so?`<button class="itb" type="button" data-p="${esc(m.id)}">${dentro}<span aria-hidden="true">›</span></button>`:dentro}</li>`}).join("")}</ul>
   ${adm?`<div class="actions"><button class="btn pri" type="button" id="cv">${so?"Só você por aqui. Convidar alguém":"Convidar"}</button></div>`:`<p class="hint">Só administradores convidam pessoas.</p>`}
   <div class="actions">${adm?`<button class="btn" type="button" id="ed">Editar nome, cor e capa</button>`:""}<button class="btn" type="button" id="ct">Categorias</button></div>
-  ${so?"":`<label class="marca"><input type="checkbox" id="ac" ${membro(S.me)?.allow_copy?"checked":""}><span>Deixar que copiem para outras listinhas as fotos, os relatos e os comentários que eu guardei aqui.</span></label>`}
+  ${so?"":`<label class="marca"><input type="checkbox" id="ac" ${membro(S.me)?.allow_copy?"checked":""}><span>Deixar que copiem para outras listinhas as fotos e os comentários que eu guardei aqui.</span></label>`}
   <div class="actions">${so?"":`<button class="btn danger" type="button" id="sa">Sair da listinha</button>`}${adm?`<button class="btn danger" type="button" id="ex">Excluir listinha</button>`:""}</div><div id="cf"></div>`,(r,close)=>{
     const on=(id,fn)=>{const b=r.querySelector(id);if(b)b.onclick=fn},cf=r.querySelector("#cf");
     on("#cv",()=>{close();openConvidar()});on("#ed",()=>{close();openListaForm(S.g)});on("#ct",()=>{close();openCategorias()});
