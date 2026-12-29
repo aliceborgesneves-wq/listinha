@@ -71,7 +71,7 @@ function telaNovaSenha(){
     el.querySelector("#fs").onsubmit=ev=>{ev.preventDefault();const v=el.querySelector("#pw").value,er=el.querySelector("#er");if(v.length<8){er.textContent=ERROS["Password should"];return}
       comBotao(el.querySelector("#ir"),"Salvando…",async()=>{const {error}=await sb.auth.updateUser({password:v});if(error)throw error;toast("Senha trocada.");await entrou()},er)}});
 }
-async function logout(){try{localStorage.removeItem(HUBG+S.me);await caches.delete(CAPAS)}catch(_){}await sb.auth.signOut({scope:"local"});location.hash="";location.reload()}
+async function logout(){try{localStorage.removeItem(HUBG+S.me);apagaDados();await caches.delete(CAPAS)}catch(_){}await sb.auth.signOut({scope:"local"});location.hash="";location.reload()}
 
 /* ---------- perfil ---------- */
 async function fotoPequena(src,w,h,k){
@@ -148,6 +148,7 @@ function rota(){
   if(!l&&era&&!era.arquivo)V_.em=era.id;
   S.g=l||null;
   Object.assign(S,{cats:[],items:[],mems:[],cols:[],votos:new Map(),meus:new Map(),memMode:"tudo",membros:[],ready:false,failed:false,tab:"lista",filter:"all",showDone:false,retroYear:null});
+  if(l&&!l.arquivo)dadosGuardados(l.id);
   if(l)for(const t of ORDEM)corpoDe(t).scrollTop=0;
   mapaSig="";renderAll();if(l)rolou();$("#abas").classList.remove("curta");
   if(!l&&era){centra(V_.em);c=capaNoHub(V_.em||"");if(livro.classList.contains("fechando")){if(naTela(c))cresce(false,c);else{livro.classList.remove("fechando");livro.inert=false;livro.hidden=true}}c?.focus({preventScroll:true})}

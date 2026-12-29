@@ -132,6 +132,13 @@ async function removeFiles(paths){paths=paths.filter(Boolean);if(paths.length)aw
 
 /* ---------- carregar ---------- */
 let loadTimer=null,andando=null,depois=null;
+/* O que a listinha tinha da última vez fica guardado no aparelho: ao abrir, a lista,
+   a lupa e o resto aparecem já na animação, e o banco atualiza logo depois. */
+const DADOS="listinha-dados:";
+function poeDados(d){S.g={...S.g,...d.g};S.membros=d.membros;S.cats=d.cats;S.items=d.items;S.mems=d.mems.map(mapMem);S.cols=d.cols;S.votos=new Map(d.vt.map(v=>[v.item_id,v]));S.meus=new Map(d.mv.map(v=>[v.item_id,v]))}
+function guardaDados(gid,d){try{localStorage.setItem(DADOS+gid,JSON.stringify(d))}catch(_){}}
+function dadosGuardados(gid){try{const d=JSON.parse(localStorage.getItem(DADOS+gid)||"null");if(!d?.g||d.g.id!==gid)return false;poeDados(d);S.ready=true;S.failed=false;return true}catch(_){return false}}
+function apagaDados(){try{Object.keys(localStorage).filter(k=>k.startsWith(DADOS)).forEach(k=>localStorage.removeItem(k))}catch(_){}}
 function scheduleLoad(ms=400){clearTimeout(loadTimer);loadTimer=setTimeout(loadAll,ms)}
 async function todas(q){
   const out=[];for(let i=0;;i+=1000){const {data,error}=await q().range(i,i+999);if(error)throw error;out.push(...data);if(data.length<1000)return out}
@@ -159,8 +166,7 @@ async function carrega(){
       const membros=mb.map(({profiles:p,...r})=>({...r,...p})),eu=membros.find(x=>x.id===S.me);
       if(!g.data||!eu){sairDaTela("Você não participa mais dessa listinha.")}
       else{
-        S.g={...g.data,role:eu.role};S.membros=membros;S.cats=c;S.items=i;
-        S.mems=m.map(mapMem);S.cols=co;S.votos=new Map(vt.map(v=>[v.item_id,v]));S.meus=new Map(mv.map(v=>[v.item_id,v]));
+        const d={g:{...g.data,role:eu.role},membros,cats:c,items:i,mems:m,cols:co,vt,mv};poeDados(d);guardaDados(gid,d);
         /* Os dados chegam no meio da abertura do caderninho: espera a animação acabar
            para desenhar a lista, senão o iPhone engasga no meio do movimento. */
         if(fimAbre){const t0=Date.now();while(fimAbre&&Date.now()-t0<1200)await espera(40);if(!meu())return}
@@ -179,7 +185,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-28-fechar-liso";
+const VERSAO="2026-12-28-lista-na-hora";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim

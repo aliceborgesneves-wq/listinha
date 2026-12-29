@@ -143,7 +143,7 @@ function baloes(v,foco){
 /* ---------- a capa cresce e vira o cabeçalho; ao fechar, volta para o lugar ---------- */
 let fimAbre=null;
 async function cresce(abre,c){
-  fimAbre?.();const livro=$("#livro"),hub=$("#v-hub"),h=$("#topo"),alb=c.closest(".alb"),g=[],D=abre?620:480,o={duration:D,direction:abre?"normal":"reverse",easing:PASSO,guarda:g,fica:1};
+  fimAbre?.();const livro=$("#livro"),hub=$("#v-hub"),h=$("#topo"),alb=c.closest(".alb"),g=[],D=abre?620:520,o={duration:D,direction:abre?"normal":"reverse",easing:abre?PASSO:"cubic-bezier(.76,0,.78,.1)",guarda:g,fica:1};
   const fim=fimAbre=()=>{if(fimAbre!==fim)return;fimAbre=null;g.forEach(a=>a.cancel());alb.style.visibility="";h.style.zIndex="";livro.style.backgroundColor="";hp.style.zIndex="";
     livro.inert=false;if(!abre){livro.classList.remove("fechando");livro.hidden=true}hub.classList.toggle("fora",!!S.g)};
   const hf=$(".hf"),hp=$("#hfoto"),ht=h.querySelector(".tt");
