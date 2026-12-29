@@ -179,7 +179,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-28-capas-rapidas";
+const VERSAO="2026-12-28-nomes";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -247,7 +247,7 @@ function renderAll(){
   vh.inert=!hub;if(!fimAbre)vh.classList.toggle("fora",!hub);
   if(hub){document.body.className="";if(!livro.classList.contains("fechando"))livro.hidden=true;renderHub();return}
   document.body.className=cor(S.g.color);livro.hidden=false;livro.dataset.tab=S.tab;livro.className="tela livro "+cor(S.g.color)+(livro.classList.contains("aberto")?" aberto":"")+(soLeitura()?" leitura":"");
-  $("#btnBusca").hidden=!ready();$("#titulo").textContent=S.g.name;
+  $("#btnBusca").hidden=!ready();$("#titulo").textContent=S.g.name;$("#titulo").className=tamNome(S.g.name);
   const foto=S.g.arquivo?`<span class="semfoto">${ic("Memorias",4)}</span>`:fotoDe(S.g);poe($("#hfoto"),foto);
   const ideias=S.items.filter(i=>!isDone(i)).length;
   $("#resumo").textContent=ready()?`${pl(ideias,"ideia","ideias")}, ${pl(S.mems.length,"memória","memórias")}`:(S.failed?"caderno fechado":"abrindo o caderno…");

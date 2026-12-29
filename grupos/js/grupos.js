@@ -116,7 +116,11 @@ function openPerfil(){
 /* ---------- hub ---------- */
 async function loadHub(){
   try{
-    const [ls,ms,cv,ar,it,me]=await Promise.all([todas(()=>sb.from("listinhas").select("*, memberships(count)").order("created_at").order("id")),
+    /* As capas começam a ser buscadas assim que chega a lista de listinhas, sem esperar
+       as contagens de ideias e memórias: na primeira abertura do app a foto aparece antes. */
+    const lsP=todas(()=>sb.from("listinhas").select("*, memberships(count)").order("created_at").order("id"));
+    lsP.then(async ls=>{const cs=ls.filter(l=>!l.deleted_at).map(l=>l.cover_path);if(await signMissing(cs)&&S.lists&&!S.g)renderAll();if(await encolhe(cs)&&S.lists&&!S.g)renderAll()}).catch(()=>{});
+    const [ls,ms,cv,ar,it,me]=await Promise.all([lsP,
       todas(()=>sb.from("memberships").select("listinha_id,role").eq("user_id",S.me).order("listinha_id")),rpc("my_invites"),todas(()=>sb.from("archives").select("id,name,color,created_at").order("created_at",{ascending:false}).order("id")),
       todas(()=>sb.from("items").select("id,listinha_id").order("id")),todas(()=>sb.from("memories").select("id,listinha_id,item_id").order("id"))]);
     const feitas=new Set(me.map(m=>m.item_id)),conta=(a,f)=>{const r=new Map();for(const x of a)if(f(x))r.set(x.listinha_id,(r.get(x.listinha_id)||0)+1);return r},ni=conta(it,x=>!feitas.has(x.id)),nm=conta(me,()=>true);

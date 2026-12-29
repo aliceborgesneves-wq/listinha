@@ -2,7 +2,11 @@
 /* Início: as listinhas como caderninhos que passam para o lado, a ordem de cada pessoa e a capa.
    Usa as utilidades de index.html, movimento.js e grupos.js. */
 // A capa guardada tem até 2048 pontos e ocupa uns 12 MB aberta. Na tela vai uma cópia de 640, feita aqui.
-const mini=new Map(),capaDe=p=>mini.has(p)?mini.get(p)||blob(p):"";
+/* Enquanto a versão reduzida não fica pronta, mostra a foto inteira (o navegador já
+   está baixando ela para reduzir, então não baixa duas vezes). */
+const mini=new Map(),capaDe=p=>p?(mini.get(p)||blob(p)):"";
+/* Nomes compridos ficam com letra menor e mais linhas, para caber inteiros. */
+const tamNome=n=>(n||"").length>34?"nl2":(n||"").length>18?"nl1":"";
 /* As capas já reduzidas ficam guardadas no aparelho: ao abrir o app elas aparecem na
    hora, sem esperar o banco, o link assinado e o download da foto inteira. */
 const CAPAS="listinha-capas",chaveCapa=p=>"/capa/"+encodeURIComponent(p);
@@ -23,7 +27,7 @@ async function encolhe(ps){
 }
 const fotoDe=l=>l.cover_path&&capaDe(l.cover_path)?`<img src="${esc(capaDe(l.cover_path))}" alt="" draggable="false" decoding="async" style="${capaStyle(l.cover_crop)}">`:`<span class="semfoto">${ic("Memorias",4)}</span>`;
 const genteN=l=>l.n===1?"só você":pl(l.n,"pessoa","pessoas");
-const miolo=(l,vazia)=>`<span class="foto"><span class="fi">${vazia?"":fotoDe(l)}</span></span><span class="ct"><b>${esc(l.name)}</b><small>${genteN(l)}</small></span><i class="luz"></i>`;
+const miolo=(l,vazia)=>`<span class="foto"><span class="fi">${vazia?"":fotoDe(l)}</span></span><span class="ct"><b class="${tamNome(l.name)}">${esc(l.name)}</b><small>${genteN(l)}</small></span><i class="luz"></i>`;
 const minhas=()=>(S.lists||[]).filter(l=>!l.deleted_at&&!l.arquivo);
 const DIA=864e5,restam=l=>Math.ceil(30-(Date.now()-new Date(l.deleted_at))/DIA);
 

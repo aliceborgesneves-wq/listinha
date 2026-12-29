@@ -287,3 +287,10 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 }
 /* iPad com sistema antigo, sem aspect-ratio: a capa do cartão ganha altura pelo jeito clássico */
 @supports not (aspect-ratio:1/1){.card .cover{height:0;padding-top:75%}.card .cover>span:not(.cnt){position:absolute;inset:0;display:grid;place-items:center}}
+/* Nomes compridos inteiros: na capa do caderno e no cabeçalho aberto (quando o
+   cabeçalho encolhe ao rolar, volta a ser uma linha só). */
+.capa .ct b.nl1{font-size:calc(var(--cw)*.068);-webkit-line-clamp:3}
+.capa .ct b.nl2{font-size:calc(var(--cw)*.056);-webkit-line-clamp:4}
+[data-tab=lista] .topo:not(.enrolado) .tt h1{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+[data-tab=lista] .topo:not(.enrolado) .tt h1.nl1{font-size:22px;-webkit-line-clamp:3}
+[data-tab=lista] .topo:not(.enrolado) .tt h1.nl2{font-size:18.5px;-webkit-line-clamp:3}
