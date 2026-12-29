@@ -25,6 +25,7 @@ img{max-width:100%;-webkit-user-drag:none}i{font-style:normal}a{color:var(--ink)
 .ic{width:21px;height:21px;display:block;flex:none}
 .app{position:fixed;inset:0;max-width:560px;margin:0 auto;overflow:hidden;background:var(--desk);isolation:isolate}
 @media(min-width:561px){.app{box-shadow:0 0 0 1px #d3c9b7,0 20px 50px -30px #5b4a2c80}}
+
 .tela{position:absolute;inset:0;overflow:hidden}
 .faixa{position:absolute;z-index:40;inset:0 0 auto;background:var(--sun);text-align:center;font-size:12.5px;padding:3px 10px;height:25px;white-space:nowrap;overflow:hidden}
 .app:has(.faixa:not([hidden])) .tela{top:25px}
@@ -269,3 +270,18 @@ body[class*=cor-] .btn.pri,.bola{background:var(--k);color:var(--ink)}
 /* iPhone: app com a altura real da tela, cobrindo a faixa que o iOS deixa embaixo */
 html.ios-alto,html.ios-alto body{height:var(--alto);overflow:hidden}
 html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
+/* iPad e telas largas: o app ocupa a tela inteira. O fundo vai de ponta a ponta e o
+   conteúdo de leitura fica numa coluna central, para as linhas não ficarem compridas
+   demais. O mapa usa a largura toda. */
+@media(min-width:700px){
+  .app{max-width:none;box-shadow:none}
+  .tabs{left:max(16px,calc(50% - 290px));right:max(16px,calc(50% - 290px))}
+  #v-lista,#v-mem,#v-retro{padding-left:max(16px,calc(50% - 430px));padding-right:max(26px,calc(50% - 420px))}
+  [data-tab=lista] .topo,[data-tab=mem] .topo,[data-tab=retro] .topo{padding-left:max(16px,calc(50% - 430px));padding-right:max(16px,calc(50% - 430px))}
+  [data-tab=mapa] .topo{left:max(12px,calc(50% - 430px));right:max(12px,calc(50% - 430px))}
+  .cards{grid-template-columns:repeat(3,1fr)}
+  .pg{max-width:none;padding-left:max(18px,calc(50% - 380px));padding-right:max(18px,calc(50% - 380px))}
+  .st{max-width:none}
+  .sheet{max-width:640px}
+  .pg.porta{padding-left:max(18px,calc(50% - 230px));padding-right:max(18px,calc(50% - 230px))}
+}
