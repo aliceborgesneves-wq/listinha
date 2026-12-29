@@ -149,6 +149,8 @@ function rota(){
   S.g=l||null;
   Object.assign(S,{cats:[],items:[],mems:[],cols:[],votos:new Map(),meus:new Map(),memMode:"tudo",membros:[],ready:false,failed:false,tab:"lista",filter:"all",showDone:false,retroYear:null});
   if(l&&!l.arquivo)dadosGuardados(l.id);
+  /* A lista sempre entra com as ideias se desdobrando, mesmo quando já vem do aparelho. */
+  if(l){const cl=corpoDe("lista");cl._h=null;cl.innerHTML='<div class="loading"></div>'}
   if(l)for(const t of ORDEM)corpoDe(t).scrollTop=0;
   mapaSig="";renderAll();if(l)rolou();$("#abas").classList.remove("curta");
   if(!l&&era){centra(V_.em);c=capaNoHub(V_.em||"");if(livro.classList.contains("fechando")){if(naTela(c))cresce(false,c);else{livro.classList.remove("fechando");livro.inert=false;livro.hidden=true}}c?.focus({preventScroll:true})}
