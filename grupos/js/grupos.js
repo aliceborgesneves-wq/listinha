@@ -127,6 +127,7 @@ async function loadHub(){
     const papel=new Map(ms.map(m=>[m.listinha_id,m.role]));
     S.lists=emOrdem(ls.map(({memberships:c,...l})=>({...l,n:c[0]?.count||1,ideias:ni.get(l.id)||0,mems:nm.get(l.id)||0,role:papel.get(l.id)})).filter(l=>l.role)).concat(ar.map(a=>({...a,arquivo:true})));S.convites=cv;S.failed=false;
     try{localStorage.setItem(HUBG+S.me,JSON.stringify(S.lists))}catch(_){}
+    preCarrega();
     if(!S.g){renderAll();const cs=S.lists.filter(l=>!l.deleted_at).map(l=>l.cover_path),a=await signMissing(cs),b=await encolhe(cs);if((a||b)&&!S.g)renderAll()}
   }catch(e){if(S.lists)toast("Sem internet agora. Mostrando o que já tinha carregado.");else{S.failed=true;if(!S.g)renderAll()}}
 }

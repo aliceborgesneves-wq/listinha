@@ -30,7 +30,9 @@ function nib(g){
 }
 const marcaTexto=b=>A(b,[{backgroundSize:"0% 100%"},{backgroundSize:"100% 100%"}],{duration:420,easing:"cubic-bezier(.5,.1,.3,1)"});
 const treme=e=>A(e,[0,-7,6,-4,0].map(a=>({transform:`translateX(${a}px)`})),{duration:340});
-const desdobra=(es,ini=0,passo=42,dur=560)=>[...es].slice(0,9).forEach((e,i)=>A(e,[{opacity:0,transform:"translateY(26px)"},{opacity:1,offset:.5},{opacity:1,transform:"none"}],{duration:dur,delay:ini+i*passo}));
+/* Anima todos os que aparecem na tela (no iPad em pé cabem muitos), até 24; os de
+   baixo, fora da tela, já ficam no lugar. */
+const desdobra=(es,ini=0,passo=42,dur=560)=>[...es].filter((e,i)=>i<24&&e.getBoundingClientRect().top<innerHeight+20).forEach((e,i)=>A(e,[{opacity:0,transform:"translateY(26px)"},{opacity:1,offset:.5},{opacity:1,transform:"none"}],{duration:dur,delay:ini+i*passo}));
 
 /* Escreve numa tela só quando mudou, sem perder a rolagem nem repetir animação. */
 function poe(el,html){

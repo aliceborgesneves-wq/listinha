@@ -148,25 +148,45 @@ function loadAll(){
   if(andando)return depois??=andando.then(()=>{depois=null;return loadAll()});
   return andando=carrega().finally(()=>{andando=null});
 }
+/* Tudo de uma listinha, do jeito que fica guardado no aparelho. null quando a pessoa
+   não participa mais dela. */
+async function buscaDados(gid){
+  const de=t=>sb.from(t).select(t==="memories"?"*, media(*), memory_notes(*), memory_comments(*), memory_people(user_id)":"*").eq("listinha_id",gid);
+  const [g,mb,c,i,m,co,vt,mv]=await Promise.all([sb.from("listinhas").select("*").eq("id",gid).is("deleted_at",null).maybeSingle(),
+    todas(()=>sb.from("memberships").select("role,joined_at,history_from,allow_copy,profiles(id,name,username,avatar)").eq("listinha_id",gid).order("joined_at").order("user_id")),
+    todas(()=>de("categories").order("sort").order("id")),todas(()=>de("items").order("id")),
+    todas(()=>de("memories").order("date",{ascending:false}).order("id")),
+    todas(()=>de("collections").order("created_at").order("id")),todas(()=>sb.rpc("idea_hearts",{p_listinha:gid}).order("item_id")),
+    todas(()=>sb.from("idea_votes").select("item_id,hearts,secret,items!inner(listinha_id)").eq("items.listinha_id",gid).order("item_id"))]);
+  if(g.error)throw g.error;
+  const membros=mb.map(({profiles:p,...r})=>({...r,...p})),eu=membros.find(x=>x.id===S.me);
+  if(!g.data||!eu)return null;
+  return {g:{...g.data,role:eu.role},membros,cats:c,items:i,mems:m,cols:co,vt,mv};
+}
+/* Depois que a tela inicial abre, com calma, já traz e guarda as listinhas que
+   ainda não estão no aparelho: até a primeira vez que se abre uma delas é fluida. */
+let preCarregou=false;
+async function preCarrega(){
+  if(preCarregou||!S.lists)return;preCarregou=true;
+  await espera(1500);
+  for(const l of S.lists.filter(x=>!x.arquivo&&!x.deleted_at)){
+    let tem=false;try{tem=!!localStorage.getItem(DADOS+l.id)}catch(_){}
+    if(tem||S.g)continue;
+    try{const d=await buscaDados(l.id);if(d)guardaDados(l.id,d)}catch(_){}
+    await espera(300);
+  }
+}
 async function carrega(){
   if(!S.me)return;
   if(!S.g)return loadHub();
   const gid=S.g.id,meu=()=>S.g?.id===gid;
   try{
     if(soLeitura()){await abreArquivo(gid,meu);return}
-    const de=t=>sb.from(t).select(t==="memories"?"*, media(*), memory_notes(*), memory_comments(*), memory_people(user_id)":"*").eq("listinha_id",gid);
-    const [g,mb,c,i,m,co,vt,mv]=await Promise.all([sb.from("listinhas").select("*").eq("id",gid).is("deleted_at",null).maybeSingle(),
-      todas(()=>sb.from("memberships").select("role,joined_at,history_from,allow_copy,profiles(id,name,username,avatar)").eq("listinha_id",gid).order("joined_at").order("user_id")),
-      todas(()=>de("categories").order("sort").order("id")),todas(()=>de("items").order("id")),
-      todas(()=>de("memories").order("date",{ascending:false}).order("id")),
-      todas(()=>de("collections").order("created_at").order("id")),todas(()=>sb.rpc("idea_hearts",{p_listinha:gid}).order("item_id")),
-      todas(()=>sb.from("idea_votes").select("item_id,hearts,secret,items!inner(listinha_id)").eq("items.listinha_id",gid).order("item_id"))]);
-    if(g.error)throw g.error;
+    const d=await buscaDados(gid);
     if(meu()){
-      const membros=mb.map(({profiles:p,...r})=>({...r,...p})),eu=membros.find(x=>x.id===S.me);
-      if(!g.data||!eu){sairDaTela("Você não participa mais dessa listinha.")}
+      if(!d){sairDaTela("Você não participa mais dessa listinha.")}
       else{
-        const d={g:{...g.data,role:eu.role},membros,cats:c,items:i,mems:m,cols:co,vt,mv};poeDados(d);guardaDados(gid,d);
+        poeDados(d);guardaDados(gid,d);
         /* Os dados chegam no meio da abertura do caderninho: espera a animação acabar
            para desenhar a lista, senão o iPhone engasga no meio do movimento. */
         if(fimAbre){const t0=Date.now();while(fimAbre&&Date.now()-t0<1200)await espera(40);if(!meu())return}
@@ -185,7 +205,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-28-logo-limpa";
+const VERSAO="2026-12-28-desdobra-tudo";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
