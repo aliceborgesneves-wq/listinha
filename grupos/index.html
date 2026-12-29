@@ -176,7 +176,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-28-data-foto";
+const VERSAO="2026-12-28-dois-toques";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -613,7 +613,20 @@ function renderMapa(){
   $("#mapChips").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m===S.mapMode)return;S.mapMode=m;renderMapa();const n=$(`#mapChips [data-m="${m}"]`);n.focus({preventScroll:true});marcaTexto(n)});
   if(!window.L){$("#mapMsg").innerHTML=`<div class="mapmsg">O mapa não carregou. Recarrega a página.</div>`;return}
   if(!map){
-    map=L.map("map",{zoomControl:false,attributionControl:true,worldCopyJump:true}).setView([-14.5,-52],4);map.attributionControl.setPosition("bottomleft");
+    map=L.map("map",{zoomControl:false,attributionControl:true,worldCopyJump:true,doubleClickZoom:false}).setView([-14.5,-52],4);map.attributionControl.setPosition("bottomleft");
+    /* Dois toques rápidos numa região aproximam o mapa ali. O iPhone nem sempre avisa o
+       duplo toque ao Leaflet, então a contagem dos toques é feita aqui. */
+    {const el=map.getContainer();let ult=null,porToque=0;
+     const fora=t=>t.closest(".leaflet-marker-icon,.leaflet-popup,.leaflet-control,.lf,button,a");
+     const aproxima=(x,y)=>{const r=el.getBoundingClientRect(),p=L.point(x-r.left,y-r.top);map.setZoomAround(p,Math.min(map.getMaxZoom(),map.getZoom()+2))};
+     el.addEventListener("touchstart",ev=>{if(ev.touches.length>1)ult=null},{passive:true});
+     el.addEventListener("touchend",ev=>{
+       if(ev.touches.length||ev.changedTouches.length!==1||fora(ev.target)){ult=null;return}
+       const t=ev.changedTouches[0],ag=Date.now();
+       if(ult&&ag-ult.t<320&&Math.hypot(t.clientX-ult.x,t.clientY-ult.y)<40){ult=null;porToque=ag;ev.preventDefault();aproxima(t.clientX,t.clientY)}
+       else ult={t:ag,x:t.clientX,y:t.clientY};
+     });
+     el.addEventListener("dblclick",ev=>{if(Date.now()-porToque<700||fora(ev.target))return;aproxima(ev.clientX,ev.clientY)});}
     L.control.zoom({position:"bottomright",zoomInTitle:"Aproximar",zoomOutTitle:"Afastar"}).addTo(map);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
     layer=L.layerGroup().addTo(map);map.on("click",()=>fechaLugar(true));
