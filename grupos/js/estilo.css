@@ -36,7 +36,7 @@ img{max-width:100%;-webkit-user-drag:none}i{font-style:normal}a{color:var(--ink)
 .hub{display:flex;flex-direction:column;background:var(--desk);overflow-y:auto;scrollbar-width:none;padding-top:var(--sat)}.hub::-webkit-scrollbar{display:none}
 .htop{position:relative;flex:none;display:flex;justify-content:center;text-align:center;padding:18px 20px 0;min-height:64px}
 .logo svg{width:84px;display:block;margin:0 auto}.arroba{display:block;margin-top:3px;color:var(--muted);font-size:14px;line-height:1.3}
-.tr{stroke-dasharray:1;stroke-dashoffset:0}.gf{stroke-dasharray:1.02;stroke-dashoffset:0}
+.tr{stroke-dasharray:1 3;stroke-dashoffset:0}.gf{stroke-dasharray:1.02 3;stroke-dashoffset:0}
 .desenha .tr{animation:traca .5s calc(var(--i)*.24s + .15s) both cubic-bezier(.5,.1,.4,1)}.desenha .gf{animation:traca .45s calc(var(--i)*.14s + 1.3s) both ease-out}@keyframes traca{from{stroke-dashoffset:1.03;opacity:0}8%{opacity:1}}
 .ord{position:absolute;left:12px;top:16px;min-height:44px;padding:0 8px;border:0;background:none;display:inline-flex;align-items:center;gap:6px;font-size:14px;color:#4c4f59;border-radius:10px;white-space:nowrap}.ord .ic{width:16px;height:16px}
 .eu{position:absolute;right:18px;top:16px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none}.eu .av{width:100%;height:100%}
@@ -300,6 +300,9 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 /* Enquanto as listinhas carregam, a logo espera escondida: ela só aparece já se
    escrevendo, sem surgir pronta antes. */
 .logo.espera{visibility:hidden}
+/* Traço da logo: o intervalo entre traços (3) é maior que o caminho, senão o começo
+   do traço seguinte aparecia como um risquinho no fim da palavra antes de ela ser
+   escrita. */
 /* Escrita da logo mais calma: primeiro a palavra inteira, depois os pingos e o
    corte do t, como quem escreve à mão; o grifo vem logo em seguida, no mesmo ritmo. */
 .desenha .tr[style*="--i:0"]{animation-duration:.95s;animation-delay:.15s}
