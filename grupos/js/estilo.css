@@ -50,7 +50,7 @@ img{max-width:100%;-webkit-user-drag:none}i{font-style:normal}a{color:var(--ink)
 .desenha .tr{animation:traca .5s calc(var(--i)*.24s + .15s) both cubic-bezier(.5,.1,.4,1)}.desenha .gf{animation:traca .45s calc(var(--i)*.14s + 1.3s) both ease-out}@keyframes traca{from{stroke-dashoffset:1.03;opacity:0}8%{opacity:1}}
 .ord{position:absolute;left:12px;top:16px;min-height:44px;padding:0 8px;border:0;background:none;display:inline-flex;align-items:center;gap:6px;font-size:14px;color:#4c4f59;border-radius:10px;white-space:nowrap}.ord .ic{width:16px;height:16px}
 .eu{position:absolute;right:18px;top:16px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none}.eu .av{width:100%;height:100%}
-.tit{flex:none;display:flex;justify-content:center;margin:12px 20px 0;min-height:44px;align-items:center;pointer-events:none}
+.tit{flex:none;display:flex;justify-content:center;margin:12px 20px 0;min-height:44px;align-items:center}
 .tit h1{margin:0;font-family:"Letra da Listinha",var(--tit);font-weight:400;font-size:29.5px;line-height:1.2}
 .pal{flex:1 0 270px;min-height:0;margin-top:6px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;cursor:grab;-webkit-user-select:none;user-select:none;overscroll-behavior-x:contain}.pal::-webkit-scrollbar{display:none}.pal.arrasta{cursor:grabbing;scroll-snap-type:none}.pal:focus-visible{outline-offset:-4px}
 .tri{position:relative;height:100%}.tri>i{position:absolute;top:0;width:1px;height:1px;scroll-snap-align:start}.palco{position:sticky;left:0;height:100%;overflow:hidden;perspective:1100px}
@@ -99,7 +99,9 @@ img{max-width:100%;-webkit-user-drag:none}i{font-style:normal}a{color:var(--ink)
 .chip[aria-pressed=true]{background-size:100% 100%;font-weight:600;box-shadow:0 0 0 1.5px var(--ink)}.chip:active{transform:scale(.95)}
 /* cada ideia escrita na pauta: as linhas rolam junto e não cortam o texto */
 .lst{flex:1 0 auto!important;margin:0 -26px 0 -16px;padding:0 26px 0 16px;background:repeating-linear-gradient(180deg,transparent 0 29px,var(--regra) 29px 30px)}
-.items{list-style:none;margin:0;padding:0}
+.items{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);position:relative}
+/* Segurar e arrastar muda a ordem */
+.it{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.it.solta{z-index:3;background:var(--liso);box-shadow:0 0 0 8px var(--liso),0 0 0 9px #2c2f3a1f,0 18px 26px -4px #32313b80;border-radius:4px}.items.mexendo{cursor:grabbing}.livro:has(.items.mexendo) .fabs{opacity:0;pointer-events:none}
 .it{display:flex;align-items:flex-start;gap:8px;height:60px;position:relative;isolation:isolate;border-radius:10px}
 .it:before{content:"";position:absolute;z-index:-1;inset:0 -8px 1px;border-radius:12px;background:var(--cl);opacity:0;transform:scaleX(.94);transition:.28s var(--solta)}.it:has(.itb:active):before{opacity:1;transform:none}
 .ck{width:44px;height:60px;margin-left:-10px;flex:none;display:grid;place-items:center;border:0;background:none;padding:0}.ck svg{width:24px;height:24px;border:1.6px solid var(--ink);border-radius:6px;background:var(--liso);transition:background .3s,transform .3s var(--solta);padding:1px}.ck:active svg{transform:scale(.85)}.ck path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .35s .08s;opacity:0}.done .ck path{stroke-dashoffset:0;opacity:1}.done .ck svg{background:var(--c)}
@@ -357,7 +359,7 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 }
 /* iPad deitado: as ideias em duas colunas e mais memórias por linha */
 @media(min-width:1000px){
-  .items{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:44px}
+  .items{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:44px}
   #v-mem .cards{grid-template-columns:repeat(4,1fr)}
   .dcard img{height:190px}
   .mosaic{grid-template-columns:repeat(6,1fr)}
@@ -391,3 +393,13 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 
 /* Mudar a ordem das fotos */
 .card>*{flex:none}
+
+/* ---- ideia maior: as duas folhinhas no lugar do quadradinho, e a página de dentro sem a capa ---- */
+.pilha{width:28px;height:28px;flex:none}.maior .itb{gap:17px;margin-left:-3px}.maior .pilha{margin:15px 0 0}.maior .seta{flex:none;align-self:center;margin:0 4px 0 0}.maior .seta .ic{display:block;width:18px;height:18px;transform:scaleX(-1);color:var(--muted)}
+.livro[data-tab=dentro]>.fundo{background:none}
+[data-tab=dentro] .topo{background:var(--desk);pointer-events:auto;min-height:calc(72px + var(--sat));padding-right:16px;transition:box-shadow .25s}[data-tab=dentro] .topo.enrolado{box-shadow:0 10px 14px -14px #32313b80}
+[data-tab=dentro] .tt h1{font-size:20.5px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+[data-tab=dentro] #v-lista{--fim:calc(92px + var(--sab));padding-top:var(--alto,calc(72px + var(--sat)));padding-bottom:calc(116px + var(--sab))}
+.abrindo{position:absolute;inset:0;z-index:6;background:var(--desk);pointer-events:none}
+.tipos{display:grid;grid-template-columns:1fr 1fr;gap:9px}.btn.tipo{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:58px;padding:8px 14px;text-align:left}.tipo .ic{flex:none;width:23px;height:23px}.tipo b{font-size:16px;font-weight:600}.tipo small{font-weight:400}.tipos .tipo{background:var(--kl)}
+@media(min-width:700px){[data-tab=dentro] .topo{padding-left:var(--lado);padding-right:var(--lado)}}

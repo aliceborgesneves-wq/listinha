@@ -23,7 +23,7 @@ test("roteiro completo",{timeout:100000},async t=>{
     if(url===SITE)await b(p,"Criar uma conta").click();else await shot(p,"01-convite-antes-da-conta");
     await p.fill("#em",email);await p.fill("#pw",SENHA);await b(p,"Criar minha conta").click();if(CONFIRMA){await p.getByText("Falta confirmar o e-mail").waitFor();await p.goto(await linkDoEmail(email))}await p.fill("#no",nome);await p.fill("#ar",nome+id);if(nome==="Alice")await shot(p,"02-perfil");await b(p,"Continuar").click();return email};
   const nova=async(p,n)=>{await p.waitForFunction(()=>livro.hidden&&!fimAbre);await p.locator(".hub:not(.fora) .pal").press("End");await p.waitForTimeout(700);await p.locator(".alb.novo.meio").waitFor();await p.click("#nova");await p.fill("#ln",n)};
-  const hub=p=>p.click("#btnVolta");const maisIdeia=async p=>{await p.click("#btnMais");await p.click("#fNew")};const ajustes=p=>p.click("#btnAjustes");const titulo=(p,n)=>p.locator("#titulo",{hasText:n}).waitFor();
+  const hub=p=>p.click("#btnVolta");const maisIdeia=async p=>{await p.click("#btnMais");await p.click("#fNew");await p.click("#uma")};const ajustes=p=>p.click("#btnAjustes");const titulo=(p,n)=>p.locator("#titulo",{hasText:n}).waitFor();
   const alice=await abrir(),lucas=await abrir("Pixel 7"),caio=await abrir("iPhone 13",320);
   let link,parou=false;
   // Cada passo depende do anterior: na primeira falha, os seguintes são pulados.
