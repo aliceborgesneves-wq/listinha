@@ -11,7 +11,8 @@
     "test:migracao": "node --test tests/migracao.test.cjs",
     "test:telas": "node --test tests/telas.test.cjs",
     "test:memorias": "node --test tests/memorias.test.cjs",
-    "test:ordem": "node --test tests/ordem.test.cjs"
+    "test:ordem": "node --test tests/ordem.test.cjs",
+    "test:abrir": "node --test tests/abrir.test.cjs"
   },
   "devDependencies": { "supabase": "3.8.0", "playwright": "1.63.0", "@supabase/supabase-js": "2.45.4" }
 }

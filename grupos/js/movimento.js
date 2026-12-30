@@ -15,14 +15,43 @@ function A(e,kf,o={}){
 const TR=(x,y,s=1)=>`translate(${x}px,${y}px) scale(${s})`;
 const R=e=>{const a=e.getBoundingClientRect(),b=$("#app").getBoundingClientRect();return {x:a.left-b.left,y:a.top-b.top,w:a.width,h:a.height}};
 const naTela=e=>{if(!e?.isConnected||e.closest("[hidden]"))return false;const r=e.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth};
-// Uma foto que viaja de um lugar para outro, com o enquadramento de cada um.
-function voar(de,para,o={}){
-  const i=de.matches("img")?de:de.querySelector("img"),j=para.matches("img")?para:para.querySelector("img");if(!i||reduced())return Promise.resolve();
-  const v=document.createElement("div"),g=document.createElement("img");v.className="vfoto";v.setAttribute("aria-hidden","true");g.alt="";g.src=i.currentSrc||i.src;v.append(g);document.body.append(v);
-  const q=(e,b,l)=>{const r=e.getBoundingClientRect();return {left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",borderRadius:b+"px",border:`${l||0}px solid #fffefb`}};
-  const f=e=>{const c=e&&getComputedStyle(e);return {objectPosition:c?.objectPosition||"50% 50%",transform:e?.style.transform||"none",transformOrigin:e?.style.transformOrigin||"50% 50%"}};
-  const t={duration:520,easing:PASSO,...o.t};de.style.visibility=para.style.visibility="hidden";
-  return Promise.all([A(v,[q(de,o.r0??6,o.b0),q(para,o.r1??6,o.b1)],{...t,fica:1}),A(g,[f(i),f(j)],{...t,fica:1})]).then(()=>{v.remove();de.style.visibility=para.style.visibility=""});
+const curva=(x1,y1,x2,y2)=>{const f=(a,b,t)=>3*a*t*(1-t)**2+3*b*t*t*(1-t)+t**3;return x=>{let a=0,b=1;for(let i=0;i<20;i++){const t=(a+b)/2;if(f(x1,x2,t)<x)a=t;else b=t}return f(y1,y2,(a+b)/2)}};
+const SUAVE=curva(.4,0,.2,1);
+// A melhor versão já carregada da foto que está dentro de um lugar.
+const fotoEm=e=>{const l=e.matches("img")?[e]:[...e.querySelectorAll("img")];return l.filter(i=>i.complete&&i.naturalWidth&&i.style.display!=="none").at(-1)||l[0]};
+/* Uma foto que viaja de um lugar para outro, com o enquadramento de cada um.
+   Só anda por transform, que o celular move sem refazer a página a cada quadro. A caixa
+   estica e a foto dentro dela desfaz o esticado, então nada aparece deformado.
+   A foto que viaja só some depois que a de chegada está pronta para aparecer.
+   Devolve null quando não dá para viajar. */
+let voo=null;
+function voar(de,para,dur){
+  const i=fotoEm(de),j=fotoEm(para);if(reduced()||!i?.naturalWidth)return null;
+  const cx=e=>{const r=e.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}};
+  const cantos=e=>e.closest(".card,.gcard")?[6.5,6.5,0,0]:e.closest(".menor")?[6.5,0,0,6.5]:Array(4).fill(parseFloat(getComputedStyle(e).borderTopLeftRadius)||0);
+  const corte=e=>{const p=(e?getComputedStyle(e).objectPosition:"50% 50%").split(" ").map(v=>parseFloat(v)/100);return [p[0],p[1]??.5,+(e?.style.transform.match(/scale\(([\d.]+)\)/)?.[1]||1)]};
+  // Fechar no meio da abertura continua de onde a foto está.
+  const r0=voo?.caixa()||cx(de),r1=cx(para);voo?.fim();
+  const c0=corte(i),c1=corte(j),b0=cantos(de),b1=cantos(para),a=i.naturalWidth/i.naturalHeight,b=r0.w>r1.w?r0:r1,mix=(p,q,k)=>p+(q-p)*k;
+  const gw=Math.max(b.w,b.h*a),gh=gw/a,v=document.createElement("div"),g=document.createElement("img");
+  v.className="vfoto viaja";v.setAttribute("aria-hidden","true");v.style.cssText=`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;visibility:hidden`;
+  g.alt="";g.decoding="sync";g.src=i.currentSrc||i.src;g.style.cssText=`width:${gw}px;height:${gh}px`;v.append(g);document.body.append(v);
+  const caixa=[],foto=[],canto=[],N=36;
+  for(let n=0;n<=N;n++){
+    const k=n===N?1:SUAVE(n/N),x=mix(r0.x,r1.x,k),y=mix(r0.y,r1.y,k),w=mix(r0.w,r1.w,k),h=mix(r0.h,r1.h,k),sx=w/b.w,sy=h/b.h,[px,py,z]=c0.map((q,m)=>mix(q,c1[m],k)),fw=Math.max(w,h*a),fh=fw/a;
+    caixa.push({transform:`translate(${x-b.x}px,${y-b.y}px) scale(${sx},${sy})`});
+    foto.push({transform:`translate(${(px*w+((w-fw)*px-px*w)*z)/sx}px,${(py*h+((h-fh)*py-py*h)*z)/sy}px) scale(${fw*z/gw/sx},${fh*z/gh/sy})`});
+    const q=b0.map((r,m)=>mix(r,b1[m],k));canto.push({borderRadius:q.map(r=>r/sx+"px").join(" ")+" / "+q.map(r=>r/sy+"px").join(" ")});
+  }
+  const eu=voo={caixa:()=>cx(v),fim(){if(voo===eu)voo=null;v.remove();de.style.visibility=para.style.visibility=""}};
+  para.style.visibility="hidden";const t={duration:dur,easing:"linear",fica:1},pronta=(f,ms)=>Promise.race([f?.decode?.().catch(()=>{}),espera(ms)]);
+  return eu.chegou=(async()=>{
+    await pronta(g,80);if(voo!==eu)return;
+    const anda=[A(v,caixa,t),A(g,foto,t),A(v,canto,t)];v.style.visibility="";de.style.visibility="hidden";
+    await Promise.all(anda);if(voo!==eu)return;
+    para.style.visibility="";await pronta(j,300);if(voo!==eu)return;
+    await A(v,[{opacity:1},{opacity:0}],{duration:140,easing:"linear",fica:1});if(voo===eu)eu.fim();
+  })();
 }
 function nib(g){
   if(!g||reduced())return;const n=document.createElement("i");n.className="nib";g.append(n);
@@ -69,6 +98,14 @@ function tiraFolha(ov,volta){
 function tiraTela(ov){
   if(reduced()){ov.remove();return}
   const c=retrato(ov);ov.remove();A(c,[{opacity:1},{opacity:0}],{duration:260,fica:1}).then(()=>c.remove());
+}
+/* A memória some ela mesma, sem retrato: copiar a tela fazia as fotos serem montadas de
+   novo, e elas piscavam. Perde só o que outra tela poderia encontrar por engano. */
+function saiSuave(ov){
+  if(reduced()){ov.remove();return}
+  ov.inert=true;ov.setAttribute("aria-hidden","true");ov.classList.add("indo");delete ov.dataset.col;
+  for(const e of [ov,...ov.querySelectorAll("*")]){for(const n of ["id","role","for","data-mem"])e.removeAttribute(n)}
+  const o=getComputedStyle(ov).opacity;ov.style.animation="none";A(ov,[{opacity:o},{opacity:0}],{duration:300,easing:"cubic-bezier(.4,0,.2,1)",fica:1}).then(()=>ov.remove());
 }
 // A página sobe de leve e as partes chegam em ordem.
 const entraPagina=ov=>{A(ov.querySelector(".pg"),[{transform:"translateY(46px) scale(.97)"},{transform:"none"}],{duration:460});desdobra(ov.querySelectorAll(".pg>*"),60)};

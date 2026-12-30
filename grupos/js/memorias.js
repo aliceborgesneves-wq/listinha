@@ -272,6 +272,18 @@ function memCard(m){
   const n=conversa(m).length,x=n?pl(n,"comentário","comentários"):"";
   return `<button class="card" type="button" data-mem="${esc(m.id)}">${memCover(m)}<span class="ct"><b>${esc(m.title)}</b><small>${esc(fmtShort(m.date))} ${parseD(m.date).getFullYear()}</small>${x?`<small class="ex">${x}</small>`:""}</span></button>`;
 }
+/* As miniaturas das memórias que estão na tela chegam antes do toque, poucas por vez. */
+const quente=new Set(),fila=[];let baixando=0;
+function puxaFila(){
+  while(baixando<3&&fila.length){const i=new Image(),fim=()=>{baixando--;puxaFila()};baixando++;i.onload=i.onerror=fim;i.src=fila.shift()}
+}
+function aquece(id,ja){
+  const m=S.mems.find(x=>x.id===id);if(!m)return;
+  const us=m.media.slice(0,12).filter(temImg).map(mediaThumb).filter(u=>u&&!quente.has(u));us.forEach(u=>quente.add(u));
+  if(ja)us.forEach(u=>{new Image().src=u});else{fila.push(...us);puxaFila()}
+}
+const olho=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){olho.unobserve(e.target);if(!navigator.connection?.saveData)aquece(e.target.dataset.mem)}}));
+document.addEventListener("pointerdown",e=>{const b=e.target.closest?.("[data-mem]");if(b)aquece(b.dataset.mem,true)},{passive:true});
 function openMemory(id,de){
   const acha=()=>S.mems.find(x=>x.id===id);if(!acha())return;
   const grupo=()=>S.membros.length>1;
@@ -283,7 +295,7 @@ function openMemory(id,de){
     ${co?`<button class="dentro" type="button" id="co"><small>dentro de</small> <b>${esc(co.title)}</b> <span aria-hidden="true">›</span></button>`:""}
     <div class="mh"><small>${esc(fmtLong(m.date))}</small><h1>${esc(m.title)}</h1>${m.place_name?`<span class="lug">${ic("Mapa",8)}<a href="${esc(mapsUrl(m))}" target="_blank" rel="noopener">${esc(m.place_name)}</a></span>`:""}${m.created_by&&grupo()?`<small>${m.copied_at?"Copiada":"Guardada"} por ${esc(nomeDe(m.created_by))}</small>`:""}${m.copied_at?`<small>Cópia de outra listinha, feita em ${esc(fmtDate(m.copied_at.slice(0,10)))}. O que mudar lá não muda aqui.</small>`:""}</div>
     ${g.length?`<div class="quem">${rostos(g,6)}<span>${esc(junta(g.map(p=>p.name)))}</span></div>`:""}
-    ${media.length?`<div class="gal">${media.map((x,i)=>`<div class="ft${i?"":" um"}"${x.row?toqueCurte(m,"media_id:"+x.row,(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}><button type="button" data-v="${i}" aria-label="Abrir ${x.kind==="video"?"vídeo":"foto"} ${i+1}">${temImg(x)?`<img src="${esc(i===0&&x.kind==="photo"?blob(x.id):mediaThumb(x))}" alt="" draggable="false" loading="lazy"${i===0?` style="${capaStyle(capaOf(m))}"`:""}>`:""}${x.kind==="video"?`<span class="th"><span class="play">▶</span></span>`:""}</button>${x.row?curteHtml(m,"media_id:"+x.row,"mini",(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}</div>`).join("")}</div>`:""}
+    ${media.length?`<div class="gal">${media.map((x,i)=>`<div class="ft${i?"":" um"}"${x.row?toqueCurte(m,"media_id:"+x.row,(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}><button type="button" data-v="${i}" aria-label="Abrir ${x.kind==="video"?"vídeo":"foto"} ${i+1}">${temImg(x)?`<img src="${esc(mediaThumb(x))}" alt="" draggable="false"${i>14?' loading="lazy"':""}${i===0?` style="${capaStyle(capaOf(m))}"`:""}>`:""}${x.kind==="video"?`<span class="th"><span class="play">▶</span></span>`:""}</button>${x.row?curteHtml(m,"media_id:"+x.row,"mini",(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}</div>`).join("")}</div>`:""}
     ${ed?`<div class="row" style="margin-top:10px"><label class="btn botao">＋ Fotos<input class="sr" type="file" id="mf" accept="image/*" multiple></label>${media.length>1?`<button class="btn" type="button" id="or">Mudar ordem</button>`:""}${g.length||!grupo()?"":`<button class="btn" type="button" id="qm">Marcar quem estava</button>`}<span class="hint" id="up" role="status" style="margin:0"></span></div>`:""}
     <h2 class="sec">Comentários</h2>${ns.length?`<ul class="coms">${ns.map((n,i)=>{const meu=ed&&!n.author_name&&(n.created_by===S.me||n.velho&&!n.created_by&&souAdmin()),tira=ed&&(meu||!n.velho&&(souAdmin()||n.created_by===S.me)),de=esc(autorDe(n));
       return `<li${toqueCurte(m,n.k,"comentário de "+autorDe(n))}>${av(n.author_name?{name:n.author_name}:membro(n.created_by)||{name:n.created_by?"?":"♥"})}<div><b>${de}</b> <small>${esc(new Date(quando(n)).toLocaleDateString("pt-BR",{day:"numeric",month:"short"}))}${n.updated_at?" · editado":""}</small><p>${esc(n.text)}</p><div class="pec">${curteHtml(m,n.k,"linha","comentário de "+autorDe(n))}${meu?`<button class="liga" type="button" data-en="${i}">Editar</button>`:""}</div><div class="cfi"></div></div>${tira?`<button class="xis" type="button" data-tc="${i}" aria-label="Apagar comentário de ${de}">✕</button>`:""}</li>`}).join("")}</ul>${ed&&!S.mems.some(q=>q.likes.some(l=>l.user_id===S.me))?`<p class="hint">Dois toques num comentário ou numa foto para curtir.${media.length>1?" Segure uma foto para arrastar.":""}</p>`:""}`:ed?"":`<p class="hint">Nenhum comentário.</p>`}
@@ -292,11 +304,21 @@ function openMemory(id,de){
     <div class="actions">${ed?`<button class="btn sun" type="button" id="ct">Compartilhar</button><button class="btn" type="button" id="cl">Copiar pra outra listinha</button>${media.some(temImg)?`<button class="btn" type="button" id="rq">Mudar capa</button>`:""}<button class="btn" type="button" id="ed">Editar</button>`:""}${it?`<button class="btn" type="button" id="vi">Ver a ideia</button>`:""}${possoApagar(m)?`<button class="btn danger" type="button" id="ap">Apagar</button>`:""}</div><div id="cf"></div>`;
   };
   openFull(`<div class="pg"></div>`,(ov,close)=>{
-    const fim=()=>{if(!acha())close()};S.telas.add(fim);let fotos=null;
+    const fim=()=>{if(!acha())close()};S.telas.add(fim);let fotos=null,alta=null;
+    /* A foto grande abre com a miniatura, que já está no aparelho, e a versão nítida entra
+       por cima quando termina de chegar. Assim o lugar dela nunca fica vazio. */
+    const nitida=(b,x)=>{
+      if(!b||x.kind!=="photo"||!x.thumb||!blob(x.id))return;
+      if(alta?.id!==x.id){const i=new Image();i.className="alta";i.alt="";i.draggable=false;i.src=blob(x.id);alta={id:x.id,i,ok:false}}
+      const a=alta,poe=()=>{a.i.style.cssText=b.querySelector("img").style.cssText;b.append(a.i)};
+      if(a.ok){poe();return}
+      // Espera a foto terminar de crescer: abrir uma imagem grande no meio do movimento trava o quadro.
+      (async()=>{await espera(0);await voo?.chegou;try{await a.i.decode()}catch(_){return}a.ok=true;if(alta===a&&b.isConnected&&!ov.inert&&!b.closest(".mexendo")){poe();A(a.i,[{opacity:0},{opacity:1}],{duration:260,easing:"linear"})}})();
+    };
     const draw=telaViva(ov,html,pg=>{
       const m=acha(),on=(s,f)=>{const b=pg.querySelector(s);if(b)b.onclick=f},it=m.item_id&&S.items.find(i=>i.id===m.item_id),ns=conversa(m);
       on("#bk",close);on("#co",()=>{const c=colDe(m.collection_id);if(document.querySelector(`.full[data-col="${c.id}"]`))close();else{close();openColecao(c.id)}});
-      fotos?.fecha();const gal=pg.querySelector(".gal");
+      fotos?.fecha();const gal=pg.querySelector(".gal");if(gal)nitida(gal.querySelector(".um [data-v]"),m.media[0]);
       fotos=gal&&ligaGaleria(gal,pg,m,(x,b)=>{const l=(acha()||m).media;openViewer(l,Math.max(0,l.findIndex(y=>y.id===x.id)),b)});
       const mf=pg.querySelector("#mf");if(mf)mf.onchange=async ev=>{
         const fila=soFotos(ev.target.files),up=pg.querySelector("#up"),novas=[];ev.target.value="";if(!fila.length)return;mf.disabled=true;
@@ -319,10 +341,10 @@ function openMemory(id,de){
     ov._onclose=()=>{fotos?.fecha();S.telas.delete(draw);S.telas.delete(fim)};
     // A foto cresce do cartão até a página e, ao voltar, encolhe para o mesmo lugar.
     const cobre=b=>b?.querySelector(".cover")||b,um=()=>ov.querySelector('.gal .um [data-v]'),d=cobre(de);
-    if(naTela(d)&&d.querySelector("img")&&um()&&naTela(um())){voar(d,um(),{r1:6});[...ov.querySelectorAll(".pg>*:not(.gal)")].forEach((e,k)=>A(e,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:380,delay:180+Math.min(k,8)*28}))}
+    if(naTela(d)&&d.querySelector("img")&&um()&&naTela(um())&&voar(d,um(),500))[...ov.querySelectorAll(".pg>*:not(.gal)")].forEach((e,k)=>A(e,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:380,delay:160+Math.min(k,8)*28}));
     else entraPagina(ov);
-    ov._sai=()=>{const h=um(),fora=[...document.querySelectorAll(`.corpo:not([hidden]) [data-mem="${CSS.escape(id)}"],.full [data-mem="${CSS.escape(id)}"]`)].filter(x=>!ov.contains(x)).map(cobre).filter(x=>naTela(x)&&x.querySelector("img")).at(-1);
-      if(de&&fora&&h&&naTela(h)&&!reduced())voar(h,fora,{t:{duration:440}});tiraTela(ov)};
+    ov._sai=()=>{const h=um(),serve=x=>naTela(x)&&x.querySelector("img"),fora=serve(d)?d:[...document.querySelectorAll(`.corpo:not([hidden]) [data-mem="${CSS.escape(id)}"],.full [data-mem="${CSS.escape(id)}"]`)].filter(x=>!ov.contains(x)).map(cobre).filter(serve).at(-1);
+      if(!(de&&fora&&h&&naTela(h)&&voar(h,fora,440)))voo?.fim();saiSuave(ov)};
   });
 }
 /* Mudar a ordem das fotos, na própria memória ou na página "Mudar ordem". Cada foto solta já fica
@@ -387,7 +409,7 @@ function ligaGaleria(gal,pg,m,abre){
   gal.addEventListener("pointercancel",larga);
   if(bs.length<2)return {fecha:larga};
   const estilo=bs[0].querySelector("img")?.getAttribute("style")||"",ordem=[...bs];
-  const poeOrdem=()=>ordem.forEach((b,i)=>{b.style.order=i;b.classList.toggle("um",!i);b.querySelector("img")?.setAttribute("style",!i&&b===bs[0]?estilo:"")});
+  const poeOrdem=()=>ordem.forEach((b,i)=>{b.style.order=i;b.classList.toggle("um",!i);b.querySelector("img")?.setAttribute("style",!i&&b===bs[0]?estilo:"");const a=b.querySelector(".alta");if(a)a.style.display=i?"none":""});
   // Enquanto arrasta ou guarda, a página não se redesenha por baixo do dedo.
   const livre=()=>{if(!guardando&&!arr.vai)gal.classList.remove("mexendo")};
   const guarda=guardaOrdem(m.id,fotos,deu=>{guardando=false;
@@ -466,12 +488,12 @@ function openColecao(id){
     const draw=telaViva(ov,html,pg=>{
       const c=acha(),on=(s,f)=>{const b=pg.querySelector(s);if(b)b.onclick=f};
       on("#bk",close);on("#nm",()=>openMemForm(null,null,acha()));on("#jt",()=>openJuntar(acha()));on("#ed",()=>openColForm(acha()));on("#rq",()=>openCrop(comoMem(acha()),"collections"));
-      pg.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>openMemory(b.dataset.mem,b));
+      pg.querySelectorAll("[data-mem]").forEach(b=>{b.onclick=()=>openMemory(b.dataset.mem,b);olho.observe(b)});
       on("#as",()=>{const fs=filhas(acha());openStories({titulo:c.title,linha:[periodo(c),pl(fs.length,"memória","memórias")].filter(Boolean).join(" · "),ms:fs,fim:c.title,fimLinha:"Foi assim."})});
       on("#ig",()=>{const m=comoMem(acha());openCompartilhar({titulo:c.title,data:periodo(c),lugar:"",media:m.media,capa:capaMedia(m),frase:c.description})});
       on("#ap",()=>confirma(pg.querySelector("#cf"),`Desfazer “${c.title}”? As ${filhas(c).length||""} memórias de dentro continuam guardadas, só ficam avulsas.`.replace("As 1 memórias de dentro continuam guardadas, só ficam avulsas","A memória de dentro continua guardada, só fica avulsa").replace("As  memórias","As memórias"),"Desfazer",async()=>{await del("collections",c.id);await loadAll();close();toast("Pronto. As memórias continuam guardadas.")}));
     });
-    ov._onclose=()=>{S.telas.delete(draw);S.telas.delete(fim)};entraPagina(ov);
+    ov._sai=()=>saiSuave(ov);ov._onclose=()=>{S.telas.delete(draw);S.telas.delete(fim)};entraPagina(ov);
   });
 }
 function openJuntar(c){
@@ -500,7 +522,7 @@ function renderMem(){
   poe(el,(S.cols.length?`<div class="chips" role="toolbar" aria-label="Como ver">${[["tudo","Tudo"],["maiores",`Memórias maiores (${S.cols.length})`],["uma","Uma a uma"]].map(([v,l],i)=>`<button class="chip cl" type="button" data-md="${v}" aria-pressed="${modo===v}">${l}</button>`).join("")}</div>`:"")+
     (convida?`<div class="notice"><b>Foi uma viagem inteira?</b>Junte os passeios numa memória maior. Cada um continua com as suas fotos e comentários.<div class="row" style="margin-top:10px"><button class="btn" type="button" id="cc">Criar memória maior</button></div></div>`:"")+out);
   el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{S.memMode=b.dataset.md;renderMem();const n=el.querySelector(`[data-md="${S.memMode}"]`);n?.focus({preventScroll:true});marcaTexto(n);desdobra(el.querySelectorAll(".card,.gcard"))});
-  el.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>openMemory(b.dataset.mem,b));
+  el.querySelectorAll("[data-mem]").forEach(b=>{b.onclick=()=>openMemory(b.dataset.mem,b);olho.observe(b)});
   el.querySelectorAll("[data-col]").forEach(b=>b.onclick=()=>openColecao(b.dataset.col));
   const cc=el.querySelector("#cc");if(cc)cc.onclick=()=>openColForm(null);
 }
