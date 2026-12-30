@@ -14,6 +14,7 @@
     "test:ordem": "node --test tests/ordem.test.cjs",
     "test:abrir": "node --test tests/abrir.test.cjs",
     "test:rapidez": "node --test tests/rapidez.test.cjs",
+    "test:mosaico": "node --test tests/mosaico.test.cjs",
     "test:link": "node --test tests/link.test.cjs",
     "test:capa": "node --test tests/capa.test.cjs"
   },

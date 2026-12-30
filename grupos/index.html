@@ -724,7 +724,7 @@ function renderRetro(){
   <div class="bars" role="img" aria-label="Memórias por mês em ${y}">${R.months.map((n,i)=>`<div class="bar${n===mx&&n>0?" top":""}"><span>${n||""}</span><i style="height:${Math.round(n/mx*100)}%"></i></div>`).join("")}</div>
   <div class="bl" aria-hidden="true">${MES3.map(m=>`<span>${m[0].toUpperCase()}</span>`).join("")}</div>
   <h2 class="sec">Destaques</h2><ul class="hl">${hl.map(([a,b])=>`<li><small>${esc(a)}</small>${esc(b)}</li>`).join("")}</ul>
-  ${mos.length?`<h2 class="sec">Mosaico</h2><div class="mosaic">${mos.map(({x,m})=>`<button type="button" data-mem="${esc(m.id)}" aria-label="${esc(m.title)}">${imgF("m:"+chaveThumb(x))}</button>`).join("")}</div>`:""}`);
+  ${mos.length?`<h2 class="sec">Mosaico</h2><div class="mosaic">${mos.map(({x,m},i)=>`<button type="button" data-mem="${esc(m.id)}" aria-label="${esc(m.title)}">${imgF("m:"+chaveThumb(x),"",i<LOGO_NO_MOSAICO?"":" data-longe")}</button>`).join("")}</div>`:""}`);
   if(mudou&&!reduced()){el.querySelectorAll(".bar i").forEach((b,i)=>A(b,[{transform:"scaleY(0)"},{transform:"none"}],{duration:750,delay:260+i*45,easing:mola}));
     el.querySelectorAll("[data-n]").forEach(b=>{const v=+b.dataset.n,t0=performance.now()+150,f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/800));b.textContent=Math.round(v*(1-Math.pow(1-k,3)));if(k<1&&b.isConnected)requestAnimationFrame(f)};b.textContent=0;requestAnimationFrame(f)})}
   el.querySelectorAll("[data-y]").forEach(b=>b.onclick=()=>{S.retroYear=+b.dataset.y;renderRetro();const n=el.querySelector(`[data-y="${S.retroYear}"]`);n?.focus({preventScroll:true});marcaTexto(n)});

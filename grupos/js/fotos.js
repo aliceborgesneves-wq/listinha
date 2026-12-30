@@ -12,9 +12,14 @@ function mostraImg(i,u){
   const k=i.dataset.f;i.src=u;if(vistas.has(k)){i.decoding="sync";return}
   i.classList.add("vem");Promise.race([i.decode().catch(()=>{}),espera(4000)]).then(()=>{if(i.naturalWidth)vistas.add(k);i.classList.remove("vem")});
 }
+/* O mosaico tem todas as fotos do ano. As primeiras entram logo; as de baixo (data-longe) só são
+   pedidas e abertas quando a pessoa chega perto, para um ano cheio não pesar. */
+const LOGO_NO_MOSAICO=36;let olhoMos=null;
+const espiaMos=i=>{olhoMos||=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const i=e.target;olhoMos.unobserve(i);i.removeAttribute("data-longe");hidrata(i.parentElement)}),{root:$("#v-retro"),rootMargin:"900px 0px"});olhoMos.observe(i)};
 // Põe a foto em cada lugar que espera por uma. O que ainda não está no aparelho entra quando chega.
 function hidrata(r){
   for(const i of r?.querySelectorAll("img[data-f]:not([src])")||[]){
+    if(i.hasAttribute("data-longe")){espiaMos(i);continue}
     const k=i.dataset.f,u=locais.get(k);if(u){mostraImg(i,u);continue}
     if(!foto(k))continue;if(poupa()){i.loading="lazy";i.src=foto(k);continue}
     if(!i._pede){i._pede=true;traz(k).then(()=>{i._pede=false;const v=foto(k);if(v&&!i.hasAttribute("src"))mostraImg(i,v)})}
@@ -38,7 +43,7 @@ function andaFila(){
   while(naRede<6&&filaF.length){const p=filaF.shift();naRede++;
     (async()=>{const u=blob(p.k);if(!u)return false;const r=await fetch(u);if(!r.ok)return false;guardaFoto(p.gid,p.k,await r.blob());return true})().catch(()=>false).then(v=>{naRede--;p.ok(v);andaFila()})}
 }
-// O mosaico mostra 36 fotos de uma vez: com uma cópia de 320 pontos elas abrem num instante e pesam um quarto.
+// O mosaico mostra muitas fotos de uma vez: com uma cópia de 320 pontos elas abrem num instante e pesam um quarto.
 async function pequena(p,frente){
   const o=p.k.slice(2);if(!await traz(o,{gid:p.gid,frente})){p.ok(false);return}
   pequenas=pequenas.then(async()=>{
@@ -63,7 +68,7 @@ async function apagaFotos(fica=[]){try{for(const n of await caches.keys())if(n.s
 
 /* ---------- adiantar ---------- */
 const chaveThumb=x=>x?.thumb||x?.id,capasDe=mems=>mems.map(m=>{const c=capaMedia(m);return temImg(c)?chaveThumb(c):null}).filter(Boolean);
-const mosaicoDe=ms=>ms.flatMap(m=>m.media.filter(x=>x.kind==="photo").map(x=>({x,m}))).slice(0,36);
+const mosaicoDe=ms=>ms.flatMap(m=>m.media.filter(x=>x.kind==="photo").map(x=>({x,m})));
 const fotoStory=m=>{const c=capaMedia(m);return temImg(c)?c:m.media.find(temImg)};
 // Da tela inicial: as capas das memórias ficam prontas antes de a listinha ser aberta.
 async function aqueceListinha(gid,mems){
@@ -77,7 +82,7 @@ async function adianta(){
   if(S.tab!=="mem"&&!fimAba&&!fimAbre)renderMem();if(poupa())return;
   await Promise.all(capasDe(S.mems).map(k=>traz(k)));if(!aqui()||!S.mems.length)return;
   const ano=S.retroYear||Math.max(...S.mems.map(m=>parseD(m.date).getFullYear())),ms=retroData(ano).ms;
-  mosaicoDe(ms).forEach(({x})=>traz("m:"+chaveThumb(x)));
+  mosaicoDe(ms).slice(0,LOGO_NO_MOSAICO).forEach(({x})=>traz("m:"+chaveThumb(x)));
 }
 // As fotos grandes só vêm quando a pessoa abre a aba Retrô: são as primeiras da retrospectiva.
 function aqueceStories(ms){
