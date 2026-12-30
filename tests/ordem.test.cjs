@@ -33,10 +33,6 @@ test("ordem das fotos e capa",{timeout:150000},async t=>{
     if(process.env.DIAG)console.log(JSON.stringify(await pa.locator(".card").evaluateAll(cs=>cs.map(c=>[c.innerText.slice(0,12),c.getBoundingClientRect().height,c.querySelector(".cover").getBoundingClientRect().top-c.getBoundingClientRect().top,getComputedStyle(c).display]))));await shot(pa,"01-memorias");A.ok(vao.every(x=>Math.abs(x)<1),"faixa acima da capa (px): "+vao.map(x=>x.toFixed(1)).join(", "));
   });
   const srcs=(p,q)=>p.locator(q).evaluateAll(is=>is.map(i=>i.src)),banco=async()=>{const m=ok(await ana.from("memories").select("cover,media(path,sort)").eq("id",v.m).single());return {cover:m.cover,ps:m.media.sort((a,b)=>a.sort-b.sort).map(x=>v.ps.indexOf(x.path)+1)}};
-  const telaOrdem=p=>p.locator("#od>button").evaluateAll(bs=>bs.sort((a,b)=>a.style.order-b.style.order).map(b=>+b.dataset.o));
-  // Dedo de verdade, pelo protocolo do navegador. segura = ms parado antes de mover.
-  const arrasta=async(p,de,para,segura=260)=>{const s=await p.context().newCDPSession(p),c=async i=>{const b=await p.locator(`#od [data-o="${i}"]`).boundingBox();return [b.x+b.width/2,b.y+b.height/2]},[x0,y0]=await c(de),[x1,y1]=await c(para),t=(type,x,y)=>s.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y}]});
-    await t("touchStart",x0,y0);await p.waitForTimeout(segura);for(let i=1;i<=10;i++){await t("touchMove",x0+(x1-x0)*i/10,y0+(y1-y0)*i/10);await p.waitForTimeout(16)}if(p.durante){await p.waitForTimeout(300);await p.durante();p.durante=null}await t("touchEnd");await p.waitForTimeout(350)};
   await passo("a foto da capa é a que aparece em destaque, com o mesmo enquadramento",async()=>{
     const cart=pa.locator(".card",{hasText:"Viagem"}).locator(".cover img"),st=await cart.getAttribute("style");
     await cart.click();await pa.locator(".gal").waitFor();await pa.waitForTimeout(800);const um=pa.locator(".gal img").first();
@@ -62,29 +58,22 @@ test("ordem das fotos e capa",{timeout:150000},async t=>{
     A.deepEqual(await pa.locator(".gal .ft").evaluateAll(f=>f.map(x=>+x.style.order||0).every((o,i)=>!o||o===i)),true);await pa.unroute(/rest\/v1\/(media|memories)/);await quieto();
     // Mouse: clicar abre, arrastar muda
     await pa.waitForFunction(()=>!document.querySelector(".toast"));await topo();let a=await meio(2),b=await meio(1);await pa.mouse.move(...a);await pa.mouse.down();await pa.mouse.move(...b,{steps:8});await pa.mouse.up();await quieto();await ate("1,2,4,5,6,3,7,8");
+    A.equal(await pa.getByText("Mudar ordem").count(),0);
     // Volta ao começo para os próximos passos
     ok(await ana.from("memories").update({cover:{p:v.ps[3],x:30,y:20,z:1.5}}).eq("id",v.m));for(let i=0;i<8;i++)ok(await ana.from("media").update({sort:i}).eq("path",v.ps[i]));await pa.evaluate(()=>loadAll());await pa.waitForTimeout(700);await topo();
   });
-  await passo("arrastar com o dedo muda a ordem, guarda e não mexe na capa",async()=>{
-    await pa.click("#or");await pa.locator("#od").waitFor();await pa.waitForTimeout(500);A.deepEqual(await telaOrdem(pa),[0,1,2,3,4,5,6,7]);
-    pa.durante=()=>shot(pa,"03-arrastando");await arrasta(pa,6,1);A.deepEqual(await telaOrdem(pa),[0,6,1,2,3,4,5,7]);
-    await A.doesNotReject(async()=>{for(let i=0;i<30;i++){if((await banco()).ps.join()==="4,7,1,2,3,5,6,8")return;await pa.waitForTimeout(100)}throw Error(JSON.stringify(await banco()))});
-    A.equal((await banco()).cover.z,1.5,"enquadramento mantido");
+  const espera=async q=>{for(let i=0;i<40&&(await banco()).ps.join()!==q;i++)await pa.waitForTimeout(100);A.equal((await banco()).ps.join(),q)};
+  await passo("a outra pessoa também muda, mesmo com fotos que não são dela",async()=>{
+    const pr=await abrir(rui,"Pixel 7");await pr.locator(".card",{hasText:"Viagem"}).click();await pr.locator(".gal").waitFor();await pr.waitForTimeout(900);A.equal((await banco()).cover.p,v.ps[3]);
+    const s=await pr.context().newCDPSession(pr),c=async i=>{const b=await pr.locator(".gal .ft").nth(i).boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2}},d=await c(2),a=await c(1);
+    await s.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[d]});await pr.waitForTimeout(420);for(let i=1;i<=10;i++){await s.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:d.x+(a.x-d.x)*i/10,y:d.y}]});await pr.waitForTimeout(16)}await s.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await espera("4,2,1,3,5,6,7,8");await pa.evaluate(()=>loadAll());await pa.waitForTimeout(600);
   });
-  await passo("soltar em primeiro lugar troca a capa, e a outra pessoa vê igual",async()=>{
-    await arrasta(pa,5,0,0);// de lado e na hora não vale na vertical: sem segurar, a página é que rola
-    A.deepEqual(await telaOrdem(pa),[0,6,1,2,3,4,5,7]);
-    await arrasta(pa,1,0);A.deepEqual(await telaOrdem(pa),[1,0,6,2,3,4,5,7]);await shot(pa,"04-ordem-nova");
-    for(let i=0;i<30&&(await banco()).ps[0]!==1;i++)await pa.waitForTimeout(100);const d=await banco();A.equal(d.ps[0],1);A.equal(d.cover.p,v.ps[0]);
-    await pa.click("#ok");await pa.waitForTimeout(700);await shot(pa,"05-memoria-depois");const minha=await srcs(pa,".gal img");A.equal(minha.length,8);
-    const pr=await abrir(rui,"Pixel 7");await pr.locator(".card",{hasText:"Viagem"}).click();await pr.locator(".gal").waitFor();await pr.click("#or");await pr.locator("#od").waitFor();
-    // Lucas também pode mudar, mesmo com fotos de outra pessoa.
-    await pr.waitForTimeout(500);await arrasta(pr,2,1);for(let i=0;i<30&&(await banco()).ps[1]!==7;i++)await pr.waitForTimeout(100);A.equal((await banco()).ps[1],7);
-  });
-  await passo("teclado muda, e sem internet avisa sem perder nada",async()=>{
-    await pa.evaluate(()=>loadAll());await pa.waitForTimeout(500);await pa.click("#or");await pa.locator("#od").waitFor();await pa.locator('#od [data-o="0"]').press("ArrowRight");A.match(await pa.locator("#ds").innerText(),/2 de 8/);
-    for(let i=0;i<30&&(await banco()).ps[0]!==7;i++)await pa.waitForTimeout(100);const antes=await banco();A.equal(antes.ps[0],7);
-    await pa.route(/rest\/v1\/(media|memories)/,r=>r.request().method()==="PATCH"?r.abort():r.continue());await pa.locator('#od [data-o="7"]').press("ArrowLeft");await pa.getByText("A ordem não foi guardada").waitFor();A.deepEqual((await banco()).ps,antes.ps);
+  await passo("teclado muda, a foto continua escolhida, e sem internet avisa sem perder nada",async()=>{
+    const f=i=>pa.locator(`.gal [data-v="${i}"]`),onde=()=>pa.evaluate(()=>document.activeElement.dataset.v);
+    await f(1).press("ArrowRight");await espera("4,1,2,3,5,6,7,8");await pa.waitForFunction(()=>!document.querySelector(".gal.mexendo"));A.equal(await onde(),"2");
+    await pa.keyboard.press("ArrowLeft");await espera("4,2,1,3,5,6,7,8");await pa.waitForFunction(()=>!document.querySelector(".gal.mexendo"));A.equal(await onde(),"1");await shot(pa,"03-memoria-sem-botao");
+    await pa.route(/rest\/v1\/(media|memories)/,r=>r.request().method()==="PATCH"?r.abort():r.continue());await pa.keyboard.press("ArrowLeft");await pa.getByText("A ordem não foi guardada").waitFor();A.equal((await banco()).ps.join(),"4,2,1,3,5,6,7,8");
     A.deepEqual(erros,[]);
   });
 });
