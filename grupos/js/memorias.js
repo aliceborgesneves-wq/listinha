@@ -328,10 +328,10 @@ function openMemory(id,de){
         fc.onsubmit=ev=>{ev.preventDefault();const t=cx.value.trim();if(!t)return;
         comBotao(fc.querySelector("button"),"…",async()=>{falhou((await sb.from("memory_comments").insert({id:uid(),memory_id:m.id,text:t})).error);cx.value="";cresce();setTimeout(loadAll,0)})}}
       on("#or",()=>openOrdemFotos(acha()));on("#rq",()=>openCrop(acha()));on("#ed",()=>openMemForm(it||null,acha()));on("#vi",()=>{fechaTudo();openItem(it.id)});on("#cl",()=>openCopiar(acha()));
-      on("#ct",()=>{const x=acha();openCompartilhar({titulo:x.title,data:fmtDate(x.date),lugar:x.place_name,media:x.media,capa:capaMedia(x),frase:meuTexto(x)})});
+      on("#ct",()=>{const x=acha();openCompartilhar({id:x.id,titulo:x.title,data:fmtDate(x.date),iso:x.date,lugar:x.place_name,media:x.media,capa:capaMedia(x),frase:meuTexto(x)})});
       on("#ap",()=>{const cf=pg.querySelector("#cf");
         if(!souAdmin()&&[...m.media.map(x=>x.by),...m.notes.map(x=>x.created_by),...m.comments.map(x=>x.created_by)].some(x=>x!==S.me)){cf.innerHTML=`<div class="confirm"><p>Tem foto ou comentário de outra pessoa aqui dentro. Só um administrador pode apagar a memória inteira.</p></div>`;cf.scrollIntoView({block:"nearest"});return}
-        confirma(cf,`Apagar esta memória, com as fotos e os comentários dela? Não dá pra desfazer.`,"Apagar de vez",async()=>{await del("memories",m.id);try{await removeFiles(m.media.flatMap(x=>[x.id,x.thumb]))}catch(_){}close();toast("Memória apagada.")})});
+        confirma(cf,`Apagar esta memória, com as fotos e os comentários dela? Não dá pra desfazer.`,"Apagar de vez",async()=>{await apagaCapas(m.id);await del("memories",m.id);try{await removeFiles(m.media.flatMap(x=>[x.id,x.thumb]))}catch(_){}close();toast("Memória apagada.")})});
     });
     ov._onclose=()=>{fotos?.fecha();S.telas.delete(draw);S.telas.delete(fim)};
     // A foto cresce do cartão até a página e, ao voltar, encolhe para o mesmo lugar.
@@ -577,67 +577,86 @@ function openCopiar(m){
 }
 
 /* ---------- compartilhar ---------- */
-// Cada lugar tem o seu tamanho. fim: onde o texto acaba; dir: espaço que os botões do TikTok cobrem na direita.
-const FORMATOS={stories:{n:"Stories",dica:"Em pé, para Stories do Instagram e Status do WhatsApp.",H:1920,fim:1800,dir:0},tiktok:{n:"TikTok",dica:"Em pé, com o texto mais para cima, longe dos botões do TikTok.",H:1920,fim:1500,dir:110},
-  post:{n:"Post",dica:"Para o feed do Instagram.",H:1350,fim:1280,dir:0},whats:{n:"WhatsApp",dica:"Quadrado, bom para mandar numa conversa.",H:1080,fim:1020,dir:0}};
-function quebra(g,t,larg,max){
-  const out=[];let l="";
-  for(const w of t.replace(/\s+/g," ").trim().split(" ")){
-    const n=l?l+" "+w:w;if(g.measureText(n).width<=larg||!l){l=n}else{out.push(l);l=w}}
-  if(l)out.push(l);
-  const corta=x=>{while(x&&g.measureText(x).width>larg)x=x.slice(0,-1);return x};
-  if(out.length>max){out.length=max;let x=out[max-1];while(x&&g.measureText(x+"…").width>larg)x=x.slice(0,-1);out[max-1]=x.trim()+"…"}
-  return out.map(corta);
-}
-function desenhaCartao(cv,o){
-  const F=FORMATOS[o.formato],W=1080,H=F.H,L=900-F.dir,t=H<1300?.82:1,g=cv.getContext("2d"),fonte=n=>`600 ${Math.round(n*t)}px "Klee One","Segoe Print",cursive`;cv.width=W;cv.height=H;
-  g.fillStyle="#fcfcfa";g.fillRect(0,0,W,H);g.fillStyle="#e9e7e1";for(let y=71;y<H;y+=72)g.fillRect(0,y,W,2);
-  ["#f7a6a1","#ffd36b","#9ad6b4","#a9c3f5"].forEach((c,i)=>{const p=H/1920;g.fillStyle=c;g.beginPath();g.roundRect(W-34,(330+i*170)*p,60,146*p,14);g.fill()});
-  // Primeiro o texto, para saber quanto sobra para as fotos.
-  const linhas=[],poe=(n,cor,salto,ts)=>ts.forEach(x=>linhas.push({n,cor,salto:salto*t,x}));
-  g.font=fonte(82);poe(82,"#2c2f3a",96,quebra(g,o.titulo,L,o.frase&&!F.dir?1:2));
-  const sub=[o.data,o.lugar].filter(Boolean).join(" · ");g.font=fonte(40);if(sub)poe(40,"#6b6e78",62,quebra(g,sub,L,1));
-  g.font=fonte(44);if(o.frase)poe(44,"#2c2f3a",62,quebra(g,o.frase,L,3));
-  const alto=linhas.reduce((s,l)=>s+l.salto,0),n=o.fotos.length;
-  let y=n?Math.min(n===3?1440:1400,F.fim-20*t-alto):Math.min(760,(F.fim-alto)/2+60);
-  // As fotos foram pensadas para caber entre 230 e 1310; aqui encolhem para o espaço que sobrou.
-  const topo=H<1920?70:o.formato==="tiktok"?200:230,k0=Math.min(1,(y-90*t-topo)/(n===3?1110:1080)),X=x=>540-F.dir/2*(n?1:0)+(x-540)*k0,Y=v=>topo+(v-230)*k0;
-  const P=[[[540,740,800,900,-2]],[[400,600,600,640,-5],[660,970,620,620,4]],[[540,560,760,560,-2],[320,1010,480,470,-6],[740,1030,480,470,5]]][n-1]||[];
-  P.forEach(([cx,cy,w0,h0,a],i)=>{const b=o.fotos[i],w=w0*k0,h=h0*k0,e=26*k0;g.save();g.translate(X(cx),Y(cy));g.rotate(a*Math.PI/180);
-    g.shadowColor="rgba(44,47,58,.28)";g.shadowBlur=34;g.shadowOffsetY=14;g.fillStyle="#fff";g.fillRect(-w/2-e,-h/2-e,w+2*e,h+e*3.4);g.shadowColor="transparent";
-    const s=Math.max(w/b.width,h/b.height),sw=w/s,sh=h/s,k=i===0&&o.enq||{x:50,y:50};g.drawImage(b,(b.width-sw)*k.x/100,(b.height-sh)*k.y/100,sw,sh,-w/2,-h/2,w,h);
-    g.rotate(-a*Math.PI/90);g.globalAlpha=.8;g.fillStyle=["#ffd36b","#9ad6b4","#f7a6a1"][i];g.fillRect(-95*k0,-h/2-e-26*k0,190*k0,52*k0);g.restore()});
-  g.textBaseline="alphabetic";for(const l of linhas){g.font=fonte(l.n);g.fillStyle=l.cor;g.fillText(l.x,80,y);y+=l.salto}
-  g.font=fonte(38);g.fillStyle="#e2655d";g.fillText("♥",80,F.fim);g.fillStyle="#2c2f3a";g.fillText("listinha",80+42*t,F.fim);
-}
-function openCompartilhar({titulo,data,lugar,media,capa,frase}){
-  const fotos=media.filter(x=>x.kind==="photo"&&blob(x.id)),sel=fotos.length?[fotos.includes(capa)?capa:fotos[0]]:[],bm=new Map();let vez=0,formato="stories";
+// Cada lugar tem o seu tamanho e as suas cinco capas, desenhadas em capas.js.
+const FORMATOS={stories:{n:"Stories",dica:"Em pé. Serve também para o Status do WhatsApp.",H:1920},post:{n:"Post do Instagram",dica:"Para o feed, sozinho ou abrindo um carrossel.",H:1350},
+  whats:{n:"WhatsApp",dica:"Quadrado, para mandar numa conversa.",H:1080},tiktok:{n:"TikTok",dica:"Em pé, com o texto longe dos botões do TikTok.",H:1920}};
+function openCompartilhar({id,titulo,data,iso,lugar,media,capa,frase}){
+  const fotos=media.filter(x=>x.kind==="photo"&&blob(x.id)),sel=fotos.length?[fotos.includes(capa)?capa:fotos[0]]:[],bm=new Map(),capaDe={};let vez=0,formato="stories";
   const manda=(()=>{try{return !!navigator.canShare?.({files:[new File([""],"a.png",{type:"image/png"})]})}catch(_){return false}})();
-  openSheet("Compartilhar",`<label class="f">Onde vai aparecer?</label>${seg("fo",Object.entries(FORMATOS).map(([v,f])=>[v,f.n]),formato)}<p class="hint" id="fd">${FORMATOS[formato].dica}</p>
-  <canvas class="cartao" id="cv" role="img" aria-label="Prévia da imagem"></canvas>
-  ${fotos.length>1?`<label class="f">Até 3 fotos</label><div class="pick" id="cp">${fotos.map((f,i)=>`<button type="button" data-i="${i}" aria-label="Foto ${i+1}" aria-pressed="${sel.includes(f)}"><img src="${esc(mediaThumb(f))}" alt="" loading="lazy"></button>`).join("")}</div>`:""}
+  openSheet("Compartilhar",`<label class="f">Onde vai aparecer?</label>${seg("fo",Object.entries(FORMATOS).map(([v,f])=>[v,f.n]),formato)}
+  <label class="f" id="qc">Escolha a capa</label><div class="capas5" id="cs" role="group" aria-labelledby="qc"></div>
+  <canvas class="cartao" id="cv" role="img" aria-label="Prévia da imagem"></canvas><p class="hint" id="fd" style="text-align:center">${FORMATOS[formato].dica}</p>
+  ${fotos.length>1?`<label class="f">Fotos da capa, até 4</label><div class="pick" id="cp">${fotos.map((f,i)=>`<button type="button" data-i="${i}" aria-label="Foto ${i+1}" aria-pressed="${sel.includes(f)}"><img src="${esc(mediaThumb(f))}" alt="" loading="lazy"></button>`).join("")}</div>`:""}
   <label class="f" for="tt">Título</label><input class="t" id="tt" maxlength="80" value="${esc(titulo.slice(0,80))}">
   <label class="marca"><input type="checkbox" id="kd" checked><span>Mostrar a data</span></label>${lugar?`<label class="marca" style="margin-top:0"><input type="checkbox" id="kl"><span>Mostrar o lugar</span></label>`:""}
-  <label class="f" for="tr">Frase</label><textarea class="t" id="tr" maxlength="200" placeholder="Opcional"></textarea>${frase?`<button class="liga" type="button" id="ur">Usar o texto que já está aqui</button>`:""}
-  <p class="hint">${manda?"Em Compartilhar, você escolhe o aplicativo ou a pessoa. ":""}A imagem é feita no seu celular e só sai daqui se você mandar. Se aparece mais gente na foto, vale perguntar antes.</p><p class="erro" id="er" role="alert"></p>
-  <div class="actions pe1">${manda?`<button class="btn pri" type="button" id="go">Compartilhar</button><button class="btn" type="button" id="bx">Baixar imagem</button>`:`<button class="btn pri" type="button" id="bx">Baixar imagem</button>`}</div>`,(r,close)=>{
+  <label class="f" for="tr">Frase</label><textarea class="t" id="tr" maxlength="120" placeholder="Opcional"></textarea>${frase?`<button class="liga" type="button" id="ur">Usar o texto que já está aqui</button>`:""}
+  ${id&&fotos.some(f=>f.row)?`<div id="lk" hidden><label class="f" for="mz">Mensagem</label><textarea class="t" id="mz" maxlength="300" rows="3"></textarea><p class="hint">O link entra sozinho no fim.</p>
+    <label class="f" id="ql">Fotos que aparecem no link</label><div class="pick" id="fl" role="group" aria-labelledby="ql">${fotos.map((f,i)=>`<button type="button" data-l="${i}" aria-label="Foto ${i+1}" aria-pressed="true"><img src="${esc(mediaThumb(f))}" alt="" loading="lazy"></button>`).join("")}</div>
+    <p class="hint">Quem tiver o link vê o título, estas fotos e o seu nome, sem precisar de conta. A data e o lugar só aparecem se estiverem marcados acima. Não vê comentários nem o resto da listinha. Dá para desligar o link depois, aqui mesmo.</p><div id="la"></div></div>`:""}
+  <p class="hint" id="hi">${manda?"Em Compartilhar, você escolhe o aplicativo ou a pessoa. ":""}A imagem é feita no seu celular e só sai daqui se você mandar. Se aparece mais gente na foto, vale perguntar antes.</p><p class="erro" id="er" role="alert"></p>
+  <div class="actions pe1"><button class="btn pri" type="button" id="gl" hidden>Mandar com link</button>${manda?`<button class="btn pri" type="button" id="go">Compartilhar</button><button class="btn" type="button" id="bx">Baixar imagem</button>`:`<button class="btn pri" type="button" id="bx">Baixar imagem</button>`}</div>`,(r,close)=>{
     const cv=r.querySelector("#cv"),v=s=>r.querySelector(s);
     const pega=async f=>{if(!bm.has(f.id))bm.set(f.id,(async()=>{const x=await fetch(blob(f.id));if(!x.ok)throw new Error("foto");return createImageBitmap(await x.blob())})().catch(e=>{bm.delete(f.id);throw e}));return bm.get(f.id)};
     const draw=async()=>{const my=++vez;v("#er").textContent="";
-      try{await Promise.race([Promise.all([document.fonts?.load('600 40px "Klee One"')]),new Promise(k=>setTimeout(k,1500))]).catch(()=>{});
-        const fs=await Promise.all(sel.map(pega));if(my!==vez||!r.isConnected)return;
-        desenhaCartao(cv,{formato,fotos:fs,titulo:v("#tt").value.trim()||titulo,data:v("#kd").checked?data:"",lugar:v("#kl")?.checked?lugar:"",frase:v("#tr").value.trim()});cv.style.setProperty("--r",1080/FORMATOS[formato].H);cv.dataset.pronto=formato}
-      catch(_){if(my===vez)v("#er").textContent="Não consegui abrir a foto. Confere a internet."}};draw();
-    bindSeg(r,"fo",x=>{formato=x;v("#fd").textContent=FORMATOS[x].dica;draw()},false);
+      try{const [fs]=await Promise.all([Promise.all(sel.map(pega)),CAPAS_.letras()]);if(my!==vez||!r.isConnected)return;
+        const o={fotos:fs,titulo:v("#tt").value.trim()||titulo,data:v("#kd").checked?data:"",iso,lugar:v("#kl")?.checked?lugar:"",frase:v("#tr").value.trim(),nome:S.g?.name},{H}=FORMATOS[formato],i=capaDe[formato]||0;
+        cv.style.setProperty("--r",1080/H);CAPAS_.desenha(cv,formato,i,o,H);cv.dataset.pronto=formato;cv.dataset.capa=i;
+        // As miniaturas usam a foto e o texto da pessoa, uma por quadro para não prender a tela.
+        for(const b of v("#cs").children){await new Promise(k=>setTimeout(k));if(my!==vez||!r.isConnected)return;CAPAS_.desenha(b.querySelector("canvas"),formato,+b.dataset.k,o,H,216)}}
+      catch(_){if(my===vez)v("#er").textContent="Não consegui abrir a foto. Confere a internet."}};
+    const capas=()=>{const cs=v("#cs"),{H}=FORMATOS[formato];cs.scrollLeft=0;cs.style.setProperty("--r",1080/H);cs.innerHTML=CAPAS_.nomes(formato).map((n,i)=>`<button type="button" data-k="${i}" aria-pressed="${i===(capaDe[formato]||0)}"><canvas width="216" height="${Math.round(H/5)}" aria-hidden="true"></canvas><span>${n}</span></button>`).join("");
+      cs.querySelectorAll("button").forEach(b=>b.onclick=()=>{capaDe[formato]=+b.dataset.k;cs.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));draw()})};capas();draw();
+    bindSeg(r,"fo",x=>{formato=x;v("#fd").textContent=FORMATOS[x].dica;capas();draw();modo()},false);
     r.querySelectorAll("#cp [data-i]").forEach(b=>b.onclick=()=>{const f=fotos[+b.dataset.i],k=sel.indexOf(f);
-      if(k>=0){if(sel.length===1)return;sel.splice(k,1)}else{if(sel.length===3){toast("Cabem 3 fotos. Tira uma antes.");return}sel.push(f)}b.setAttribute("aria-pressed",String(k<0));draw()});
+      if(k>=0){if(sel.length===1)return;sel.splice(k,1)}else{if(sel.length===4){toast("Cabem 4 fotos. Tira uma antes.");return}sel.push(f)}b.setAttribute("aria-pressed",String(k<0));draw()});
     let tm;for(const s of ["#tt","#tr"])v(s).oninput=()=>{clearTimeout(tm);tm=setTimeout(draw,200)};for(const s of ["#kd","#kl"])if(v(s))v(s).onchange=draw;
-    if(v("#ur"))v("#ur").onclick=()=>{v("#tr").value=frase.slice(0,200);draw()};
+    if(v("#ur"))v("#ur").onclick=()=>{const t=frase.replace(/\s+/g," ").trim();v("#tr").value=t.length>120?t.slice(0,119).replace(/\s+\S*$/,"")+"…":t;draw()};
     const imagem=async()=>{clearTimeout(tm);await draw();const b=await new Promise(k=>cv.toBlob(k,"image/png"));return new File([b],`listinha-${formato}.png`,{type:"image/png"})};
     const baixa=f=>{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast("Imagem baixada.")};
+    // No WhatsApp, a capa vai com uma mensagem e um link que abre a memória só para ver.
+    const vaoL=new Set(fotos.map((_,i)=>i)),pronta=()=>mensagemLink(v("#tt").value.trim()||titulo);let mexeu=false;
+    const modo=()=>{const lk=v("#lk");if(!lk)return;const w=formato==="whats";lk.hidden=v("#gl").hidden=!w;for(const [s,a,b] of [["#go","Compartilhar","Só a imagem"],["#bx","Baixar imagem","Baixar imagem"]]){const e=v(s);if(!e)continue;e.textContent=w?b:a;e.classList.toggle("pri",!w&&(s==="#go"||!manda))}
+      v("#hi").hidden=w;if(w){if(!mexeu)v("#mz").value=pronta();listaLinks(v("#la"),id)}};
+    if(v("#lk")){
+      v("#mz").oninput=()=>{mexeu=true};v("#tt").addEventListener("input",()=>{if(!mexeu)v("#mz").value=pronta()});
+      r.querySelectorAll("#fl [data-l]").forEach(b=>b.onclick=()=>{const i=+b.dataset.l;if(vaoL.has(i)){if(vaoL.size===1){toast("Deixa pelo menos uma foto.");return}vaoL.delete(i)}else vaoL.add(i);b.setAttribute("aria-pressed",String(vaoL.has(i)))});
+      const gl=v("#gl");gl.onclick=()=>comBotao(gl,"Criando o link…",async()=>{
+        clearTimeout(tm);await draw();const texto=v("#mz").value.trim(),capaJpg=await jpegAte(cv,580000);
+        const k=await criaLink({id,titulo:v("#tt").value.trim()||titulo,data:v("#kd").checked?iso:null,lugar:v("#kl")?.checked?lugar:null,fotos:[...vaoL].sort((a,b)=>a-b).map(i=>fotos[i].row).filter(Boolean),capa:capaJpg});
+        close();openLinkPronto(k,texto,capaJpg)},v("#er"));
+    }
     const go=v("#go"),bx=v("#bx");bx.onclick=()=>comBotao(bx,"Preparando…",async()=>baixa(await imagem()),v("#er"));
     if(go)go.onclick=()=>comBotao(go,"Preparando…",async()=>{const f=await imagem();try{await navigator.share({files:[f]})}catch(e){if(e.name!=="AbortError")baixa(f)}},v("#er"));
   });
+}
+
+/* ---------- link para ver uma memória sem conta ---------- */
+const mensagemLink=t=>`Olha que legal essa memória que a gente guardou: “${t}”. Confere aqui:`;
+const enderecoLink=code=>CFG.link?`${CFG.link}/m/${code}`:new URL("../m/?c="+code,location.href).href;
+// O WhatsApp só mostra a capa com menos de 600 KB.
+async function jpegAte(cv,max){let b;for(const q of [.88,.78,.66,.5]){b=await new Promise(k=>cv.toBlob(k,"image/jpeg",q));if(b.size<=max)break}return b}
+async function criaLink({id,titulo,data,lugar,fotos,capa}){
+  const {data:k,error}=await sb.from("memory_links").insert({id:uid(),memory_id:id,title:titulo,happened_on:data,place:lugar||null,photos:fotos}).select("id,code").single();falhou(error);
+  const e=(await sb.storage.from("links").upload(k.id+".jpg",capa,{contentType:"image/jpeg"})).error;if(e){await sb.from("memory_links").delete().eq("id",k.id);throw e}
+  return k;
+}
+// A capa sai antes da linha: sem a linha, o banco não deixa mais mexer no arquivo.
+async function desligaLink(k){await sb.storage.from("links").remove([k+".jpg"]);falhou((await sb.from("memory_links").delete().eq("id",k)).error)}
+async function apagaCapas(mem){try{const ks=(await sb.from("memory_links").select("id").eq("memory_id",mem)).data||[];if(ks.length)await sb.storage.from("links").remove(ks.map(k=>k.id+".jpg"))}catch(_){}}
+async function listaLinks(el,mem){
+  const {data:todos}=await sb.from("memory_links").select("id,created_by,created_at,photos").eq("memory_id",mem).order("created_at",{ascending:false});if(!el.isConnected)return;
+  // Link de quem saiu da listinha já não abre.
+  const ks=(todos||[]).filter(k=>membro(k.created_by));
+  el.innerHTML=ks.length?`<label class="f">Links abertos desta memória</label><ul class="coms">${ks.map((k,i)=>`<li><div><b>${esc(k.created_by===S.me?"Você":nomeDe(k.created_by))}</b> <small>${esc(new Date(k.created_at).toLocaleDateString("pt-BR",{day:"numeric",month:"short"}))}, ${pl(k.photos.length,"foto","fotos")}</small><div class="cfi"></div></div>${k.created_by===S.me||souAdmin()?`<button class="liga" type="button" data-dl="${i}">Desligar</button>`:""}</li>`).join("")}</ul>`:"";
+  el.querySelectorAll("[data-dl]").forEach(b=>b.onclick=()=>confirma(b.closest("li").querySelector(".cfi"),"Desligar este link? Quem recebeu não consegue mais abrir a memória. A capa que já está na conversa continua lá.","Desligar",async()=>{await desligaLink(ks[+b.dataset.dl].id);toast("Link desligado.");await listaLinks(el,mem)}));
+}
+function openLinkPronto(k,texto,capa){
+  const u=enderecoLink(k.code),img=URL.createObjectURL(capa),t=(texto?texto+" ":"")+u;
+  // O botão é um link de verdade: o celular abre o WhatsApp direto, na escolha da pessoa ou do grupo.
+  openSheet("Pronto para mandar",`<img class="cartao" style="--r:1" src="${img}" alt="Capa escolhida"><p style="overflow-wrap:anywhere">${esc(texto)} <a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//,""))}</a></p><p class="hint">No WhatsApp você escolhe a pessoa ou o grupo e ainda pode mudar o texto.</p><p class="erro" id="er" role="alert"></p>
+    <div class="actions pe1"><a class="btn pri" id="az" style="text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">Abrir o WhatsApp</a><button class="btn" type="button" id="cc">Copiar mensagem</button></div>`,r=>{
+    r.querySelector("#cc").onclick=async()=>{try{await navigator.clipboard.writeText(t);toast("Mensagem copiada.")}catch(_){r.querySelector("#er").textContent="Não consegui copiar. Segura o dedo no link para copiar."}};
+  },{onClose:()=>URL.revokeObjectURL(img)});
 }
 
 /* ---------- cópia guardada ao sair ---------- */

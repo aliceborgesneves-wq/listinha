@@ -1,6 +1,12 @@
 /* Visual da Listinha: caderninhos em carrossel, foto colada na capa, lápis fino, fundo bege e barra solta.
    Cores: --k/--kl/--kd são da listinha aberta; --c/--cl são da categoria. */
 @font-face{font-family:"Letra da Listinha";src:url(../fonte/letra-da-listinha.woff2) format("woff2");font-weight:400;font-display:swap}
+/* letras das imagens de Compartilhar: só descem quando a pessoa abre o Compartilhar */
+@font-face{font-family:"Instrument Serif";src:url(../fonte/instrument-serif.woff2) format("woff2");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../fonte/instrument-serif-italica.woff2) format("woff2");font-style:italic;font-weight:400;font-display:swap}
+@font-face{font-family:"Anton";src:url(../fonte/anton.woff2) format("woff2");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Bricolage Grotesque";src:url(../fonte/bricolage-grotesque.woff2) format("woff2");font-style:normal;font-weight:800;font-display:swap}
+@font-face{font-family:"Gochi Hand";src:url(../fonte/gochi-hand.woff2) format("woff2");font-style:normal;font-weight:400;font-display:swap}
 @font-face{font-family:"Letra da Listinha Forte";src:url(../fonte/letra-da-listinha-forte.woff2) format("woff2");font-weight:400;font-display:swap}
 :root{color-scheme:light;
   --paper:#fcfcfa;--regra:#e9e7e1;--ink:#2c2f3a;--muted:#646771;--desk:#f8f2e6;--liso:#fffefb;--risca:#d8d4c9;
@@ -214,7 +220,9 @@ h2.sec{font-family:var(--tit);font-weight:600;font-size:22.7px;line-height:1.2;m
 .menor{display:flex;width:100%;text-align:left;background:var(--paper);border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;padding:0;margin-bottom:10px;transition:transform .3s var(--solta)}.menor .cover{flex:0 0 38%;aspect-ratio:auto;min-height:104px}.menor .ct{flex:1;min-width:0;padding:8px 12px;display:flex;flex-direction:column;gap:3px;align-items:flex-start}.menor b{font-family:var(--tit);font-size:17px;line-height:1.25;overflow-wrap:anywhere}.menor small{font-size:13px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.menor .res1{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:var(--ink)}
 .lin{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;cursor:pointer}.lin input{width:22px;height:22px;flex:none;accent-color:var(--ink);margin:0}.lin .mini{flex:0 0 56px}.lin .mini .cover{border-radius:5px;font-size:20px}
 .convite{border:1.5px solid var(--ink);border-left:9px solid var(--k);border-radius:10px;background:var(--liso);padding:12px;margin-top:12px}.convite p{margin:0 0 10px;overflow-wrap:anywhere}.convite>b{font-family:var(--tit)}
-.cartao{display:block;--r:.5625;width:min(74vw,300px,calc(46vh*var(--r)));aspect-ratio:var(--r);margin:10px auto 0;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper)}
+.cartao{display:block;--r:.5625;width:min(74vw,300px,calc(42vh*var(--r)));aspect-ratio:var(--r);margin:10px auto 0;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper)}
+/* as cinco capas, lado a lado */
+.capas5{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:4px 18px 6px}.capas5::-webkit-scrollbar{display:none}[data-seg=fo]{gap:5px}[data-seg=fo] button{padding:0 8px;font-size:14px}.capas5 button{flex:none;display:flex;flex-direction:column;align-items:center;min-width:76px;padding:0;border:0;background:none;font-size:13px;line-height:1.25;color:var(--muted)}.capas5 canvas{display:block;height:124px;width:auto;aspect-ratio:var(--r);border-radius:8px;box-shadow:0 0 0 1px rgba(44,47,58,.16);margin-bottom:7px;transition:box-shadow .2s}.capas5 [aria-pressed=true]{color:var(--ink);font-weight:600}.capas5 [aria-pressed=true] canvas{box-shadow:0 0 0 2px var(--liso),0 0 0 5px var(--ink)}
 /* a foto que viaja de um lugar para outro */
 .vfoto{position:fixed;z-index:60;overflow:hidden;pointer-events:none;background:#fffefb}.vfoto img{width:100%;height:100%;object-fit:cover;display:block}.vfoto.viaja,.vfoto.viaja img{transform-origin:0 0;will-change:transform}.vfoto.viaja img{position:absolute;left:0;top:0;max-width:none}.gal .alta{position:absolute;inset:0}
 
