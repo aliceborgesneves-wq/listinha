@@ -206,7 +206,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-30-fio-2";
+const VERSAO="2026-12-30-fio-3";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -746,7 +746,7 @@ function linhasDe(nome){
   const corta=(ps,k)=>{if(k===1)return [ps.join(" ")];let m=null;for(let i=1;i<=ps.length-k+1;i++){const l=[ps.slice(0,i).join(" "),...corta(ps.slice(i),k-1)];if(!m||maior(l)<maior(m))m=l}return m};
   return corta(ps,n);
 }
-const capaTexto=(nome,linha)=>{const ls=linhasDe(nome);return `<svg class="lin" aria-hidden="true"><path pathLength="1"/></svg><div class="cpa"><h2>${ls.map((l,i)=>`<span style="--i:${i}">${esc(l)}</span>`).join(" ")}</h2><p style="--i:${ls.length-1}">${esc(linha)}</p></div>`};
+const capaTexto=(nome,linha)=>{const ls=linhasDe(nome);return `<svg class="traco-ano" aria-hidden="true"><path pathLength="1"/></svg><div class="cpa"><h2>${ls.map((l,i)=>`<span style="--i:${i}">${esc(l)}</span>`).join(" ")}</h2><p style="--i:${ls.length-1}">${esc(linha)}</p></div>`};
 function ajustaCapa(st){
   for(const h of st.querySelectorAll(".cpa h2,.fio h2")){
     const cabe=h.clientWidth,mem=!!h.closest(".fio"),nl=h.children.length,f=mem?Math.min(st.clientWidth*.134,st.clientHeight*.08,84)*(nl>4?.6:nl>3?.75:1):Math.min(st.clientWidth*.176,st.clientHeight*.11,120);
@@ -764,7 +764,7 @@ const curvaLinha=(a,b)=>x=>a*x*(1-x)**2+x*x*(3-2*x)+b*x*x*(x-1);
 const riscaLinha=(p,f,duration,delay=0)=>p.animate(Array.from({length:41},(_,k)=>({strokeDashoffset:1-f(k/40)})),{duration,delay,fill:"both"});
 // Abertura e fim: a linha acompanha o nome, onde quer que ele esteja. Devolve o comprimento em telas.
 function linhaCapa(lam,fim){
-  const v=lam.querySelector(".lin"),b=v.getBoundingClientRect(),s=[...lam.querySelectorAll(".cpa h2 span")].at(-1).getBoundingClientRect(),W=b.width,H=b.height,y0=H*8/14,g=H*5/14;
+  const v=lam.querySelector(".traco-ano"),b=v.getBoundingClientRect(),s=[...lam.querySelectorAll(".cpa h2 span")].at(-1).getBoundingClientRect(),W=b.width,H=b.height,y0=H*8/14,g=H*5/14;
   const e=parseFloat(getComputedStyle(lam.querySelector(".cpa h2")).fontSize),x1=s.left-b.left-s.width*.02,x2=Math.min(s.right-b.left+s.width*.02,W-g*.8),y=s.bottom-b.top-e*.1,L=x2-x1,n=q=>q.map(z=>z.toFixed(1)).join(" "),longe=Math.abs(y-y0)>H*1.5;
   const p=v.firstChild;v.setAttribute("viewBox",`0 0 ${W} ${H}`);p.style.strokeWidth=g;
   p.setAttribute("d",fim
@@ -775,7 +775,7 @@ function linhaCapa(lam,fim){
   // pathLength vale 1 no desenho; o tamanho de verdade sai do próprio traço
   return p.getTotalLength()/W;
 }
-const memTexto=(m,n)=>{const ls=linhasDe(m.title),r=resumo(m);return `<div class="cap fio" style="--i:${ls.length-1}"><svg class="lin" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true"><path d="${FIOS[n%3]}" pathLength="1"/></svg><h2>${ls.map((l,i)=>`<span style="--i:${i}">${esc(l)}</span>`).join(" ")}</h2><div class="dt"><small>${esc(fmtDate(m.date))}${m.place_name?", "+esc(m.place_name):""}</small>${r?`<p>${esc(r)}</p>`:""}</div></div>`};
+const memTexto=(m,n)=>{const ls=linhasDe(m.title),r=resumo(m);return `<div class="cap fio" style="--i:${ls.length-1}"><svg class="traco-ano" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true"><path d="${FIOS[n%3]}" pathLength="1"/></svg><h2>${ls.map((l,i)=>`<span style="--i:${i}">${esc(l)}</span>`).join(" ")}</h2><div class="dt"><small>${esc(fmtDate(m.date))}${m.place_name?", "+esc(m.place_name):""}</small>${r?`<p>${esc(r)}</p>`:""}</div></div>`};
 /* Cada foto entra pelo lado, já aberta, empurrando a anterior: primeiro a miniatura, que está no aparelho,
    e a nítida por cima dela. As duas próximas são trazidas antes da hora, e o tempo de cada
    uma só começa a contar quando ela aparece. A foto fica parada, sem aproximar. */
@@ -809,7 +809,7 @@ function openStories({nome,linha,capa,ms,fim,fimLinha}){
       const d=volta?-1:1,anda=(x,de,ate)=>x&&A(x,[{transform:`translateX(${de}%)`},{transform:ate?`translateX(${ate}%)`:"none"}],{duration:PASSA,easing:JEITO,fica:1});
       if(!reduced()){
         // Quem toca antes da hora vê a linha correr até a borda, e a nova sai dali.
-        const p=novo.querySelector(".lin path"),v=velho?.querySelector(".lin path"),falta=v?parseFloat(getComputedStyle(v).strokeDashoffset)||0:0,corre=falta>.03&&!volta?Math.min(300,90+falta*260):0,resta=DURA-corre;
+        const p=novo.querySelector(".traco-ano path"),v=velho?.querySelector(".traco-ano path"),falta=v?parseFloat(getComputedStyle(v).strokeDashoffset)||0:0,corre=falta>.03&&!volta?Math.min(300,90+falta*260):0,resta=DURA-corre;
         if(v){v.getAnimations().forEach(a=>a.cancel());if(falta>.03)corre?v.animate([{strokeDashoffset:falta},{strokeDashoffset:0}],{duration:corre,easing:"cubic-bezier(.4,0,.8,.8)",fill:"both"}):v.style.strokeDashoffset=falta}
         if(s.m)riscaLinha(p,onda,resta,corre);
         else if(n){const T=2300;riscaLinha(p,curvaLinha(Math.min(2.6,VEMENDA*T/DURA/linhaCapa(novo,true)),0),T,corre)}
