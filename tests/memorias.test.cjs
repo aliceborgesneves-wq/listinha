@@ -103,7 +103,7 @@ test("fases 2 e 3",{timeout:150000},async t=>{
       if(FOTOS)fs.writeFileSync(`${FOTOS}/11-imagem-${f}.png`,Buffer.from((await pa.evaluate(()=>cv.toDataURL())).split(",")[1],"base64"))}
     await pa.locator("#go").click();await pa.waitForFunction(()=>window.foi);A.deepEqual(await pa.evaluate(()=>foi),[["listinha-stories.png","image/png",true]]);
     const [dl]=await Promise.all([pa.waitForEvent("download"),b(pa,"Baixar imagem").click()]);A.equal(dl.suggestedFilename(),"listinha-stories.png");
-    await b(pa,"Fechar").click();await pa.locator("#bk").last().click();await pa.locator("#as").click();await pa.locator(".st .big",{hasText:"Buenos Aires"}).waitFor();await pa.keyboard.press("Escape");await pa.locator("#bk").click();
+    await b(pa,"Fechar").click();await pa.locator("#bk").last().click();await pa.locator("#as").click();await pa.locator(".st .cpa",{hasText:"Buenos Aires"}).waitFor();await pa.keyboard.press("Escape");await pa.locator("#bk").click();
   });
   await passo("7. linha do tempo, uma a uma, juntar e soltar",async()=>{
     ok(await alice.from("memories").insert([{listinha_id:l,title:"Show no parque",date:"2026-05-02"},{listinha_id:l,title:"Feira de domingo",date:"2026-05-10"}]));await atualiza(pa);await pa.getByText("Show no parque").waitFor();
