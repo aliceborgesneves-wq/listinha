@@ -22,7 +22,8 @@
     "test:pilha": "node --test tests/pilha.test.cjs",
     "test:capa": "node --test tests/capa.test.cjs",
     "test:grifo": "node --test tests/grifo.test.cjs",
-    "test:cores": "node --test tests/cores.test.cjs"
+    "test:cores": "node --test tests/cores.test.cjs",
+    "test:tutorial": "node --test tests/tutorial.test.cjs"
   },
   "devDependencies": { "supabase": "3.8.0", "playwright": "1.63.0", "@supabase/supabase-js": "2.45.4" }
 }

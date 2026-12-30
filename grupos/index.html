@@ -46,7 +46,8 @@
 
 <script src="../vendor/leaflet.js"></script>
 <script src="../vendor/supabase.js"></script>
-<script src="config.js"></script>
+<!-- O tutorial abre este mesmo app numa moldura, com ?treino: no lugar do banco entra o js/treino.js, com dados de exemplo. -->
+<script>const TREINO=window.parent!==window&&location.search==="?treino";document.write(`<script src="${TREINO?"js/treino.js":"config.js"}"><\/script>`)</script>
 <script src="js/desenhos.js"></script>
 <script>
 "use strict";
@@ -204,14 +205,15 @@ function startRealtime(){
   setInterval(()=>{if(document.visibilityState==="visible"&&!stack.length)scheduleLoad(0)},60e3);
 }
 
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-31-grifo-desliza";
+const VERSAO="2026-12-31-tutorial";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
    da tela, para ela sumir. */
 function corDaFaixa(){
+  if(TREINO)return;
   if(navigator.standalone!==true)return;
 
   let el=document.elementFromPoint(innerWidth/2,innerHeight-2),c="";
@@ -232,7 +234,7 @@ function corDaFaixa(){
 let temFalta=false;
 function esticaApp(){
   const h=document.documentElement;
-  if(navigator.standalone!==true)return;
+  if(TREINO||navigator.standalone!==true)return;
   /* A altura da tela é o lado maior em pé e o menor deitado, seja qual for o jeito que o iOS informa. */
   const retrato=innerHeight>=innerWidth;
   const alto=retrato?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
@@ -257,6 +259,7 @@ let tFaixa=0,tFaixa2=0;pedeFaixa=()=>{clearTimeout(tFaixa);clearTimeout(tFaixa2)
 new MutationObserver(pedeFaixa).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class","hidden","data-tab"]});
 addEventListener("resize",pedeFaixa);addEventListener("scroll",pedeFaixa,true);addEventListener("load",pedeFaixa);
 async function checaVersao(){
+  if(TREINO||document.getElementById("tutorial"))return;
   try{const t=await (await fetch("index.html?v="+Date.now(),{cache:"no-store"})).text();
     const v=(t.match(/const VERSAO="([^"]+)"/)||[])[1];
     if(v&&v!==VERSAO&&!stack.length){try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload()}}catch(_){}

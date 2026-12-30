@@ -104,14 +104,40 @@ function bindPerfil(r,p,novo){
 }
 function telaPerfilNovo(){
   porta(`<h1 class="logo txt1">Como te chamam?</h1><form id="fp" novalidate>${perfilForm({})}<div class="actions"><button class="btn pri" type="submit" id="ir">Continuar</button></div></form>`,el=>{
-    const salvar=bindPerfil(el,{},true);el.querySelector("#fp").onsubmit=ev=>{ev.preventDefault();comBotao(el.querySelector("#ir"),"Salvando…",async()=>{if(await salvar())await entrou()},el.querySelector("#er"))}});
+    const salvar=bindPerfil(el,{},true);el.querySelector("#fp").onsubmit=ev=>{ev.preventDefault();comBotao(el.querySelector("#ir"),"Salvando…",async()=>{if(await salvar()){await sb.auth.updateUser({data:{tutorial:"ver"}}).catch(()=>{});await entrou()}},el.querySelector("#er"))}});
 }
 function openPerfil(){
-  openSheet("Meu perfil",`${perfilForm(S.perfil)}<label class="marca"><input type="checkbox" id="mv" ${reduced()?"":"checked"}><span>Movimento na Listinha. Vale só neste aparelho.</span></label><div class="actions"><button class="btn pri" type="button" id="sv">Salvar</button><button class="btn" type="button" id="out">Sair deste celular</button></div>`,(r,close)=>{
+  openSheet("Meu perfil",`${perfilForm(S.perfil)}<label class="marca"><input type="checkbox" id="mv" ${reduced()?"":"checked"}><span>Movimento na Listinha. Vale só neste aparelho.</span></label><div class="actions"><button class="btn pri" type="button" id="sv">Salvar</button><button class="btn" type="button" id="tu">Ver o tutorial</button><button class="btn" type="button" id="out">Sair deste celular</button></div>`,(r,close)=>{
     const salvar=bindPerfil(r,S.perfil,false);
     r.querySelector("#mv").onchange=ev=>mudaMovimento(ev.target.checked);
     r.querySelector("#sv").onclick=ev=>comBotao(ev.currentTarget,"Salvando…",async()=>{if(await salvar()){close();renderAll();toast("Perfil salvo.")}},r.querySelector("#er"));
+    r.querySelector("#tu").onclick=()=>{close();abreTutorial()};
     r.querySelector("#out").onclick=logout});
+}
+
+/* ---------- tutorial da primeira vez ---------- */
+/* Só abre sozinho para quem acabou de criar a conta; a conta guarda se já foi visto. Roda numa moldura
+   à parte, com dados de exemplo (js/treino.js): nada do que se faz ali chega no banco nem no aparelho. */
+let verTutorial=false;
+const VISTO=()=>"listinha-tutorial-"+S.me,tutorialVisto=()=>{try{return localStorage.getItem(VISTO())==="visto"}catch(_){return false}};
+function abreTutorial(){
+  if(TREINO||document.getElementById("tutorial"))return;
+  const el=document.createElement("div"),f=document.createElement("iframe"),app=$("#app"),foi=document.activeElement;
+  el.id="tutorial";el.innerHTML='<p role="status">Abrindo o tutorial…</p>';f.title="Tutorial da Listinha";
+  /* Dentro da moldura o iPhone não informa as bordas da tela, então elas vão daqui. */
+  const m=document.createElement("i");m.style.cssText="position:absolute;visibility:hidden;padding:var(--sat) 0 var(--sab)";app.append(m);const cm=getComputedStyle(m);
+  Object.assign(f.dataset,{sat:cm.paddingTop,sab:cm.paddingBottom,parado:reduced()?"1":"",tem:minhas().length?"1":""});m.remove();
+  f.src="index.html?treino";el.append(f);document.body.append(el);app.inert=true;
+  const sai=criar=>{removeEventListener("message",ouve);clearTimeout(tempo);app.inert=false;A(el,[{opacity:1},{opacity:0}],{duration:260,fica:1}).then(()=>el.remove());if(criar)openListaForm(null);else foi?.isConnected&&foi.focus({preventScroll:true})};
+  const ouve=e=>{
+    if(e.source!==f.contentWindow||e.origin!==location.origin||!e.data)return;
+    if(e.data.tutorial==="pronto"){clearTimeout(tempo);el.classList.add("abriu");f.focus()}
+    if(e.data.tutorial==="fim"){
+      if(verTutorial){verTutorial=false;try{localStorage.setItem(VISTO(),"visto")}catch(_){}sb.auth.updateUser({data:{tutorial:"visto"}}).catch(()=>{})}
+      sai(e.data.criar);if(e.data.pulou)toast("O tutorial fica guardado em Meu perfil.")}};
+  // Sem internet a moldura pode não abrir: o app volta, e o tutorial tenta de novo na próxima vez.
+  const tempo=setTimeout(()=>{const tentou=!verTutorial;sai();if(tentou)toast("Não consegui abrir o tutorial. Confere a internet.")},12000);
+  addEventListener("message",ouve);
 }
 
 /* ---------- hub ---------- */
@@ -133,7 +159,8 @@ async function loadHub(){
   }catch(e){if(S.lists)toast("Sem internet agora. Mostrando o que já tinha carregado.");else{S.failed=true;if(!S.g)renderAll()}}
 }
 /* ---------- navegação: cada listinha tem endereço próprio, então o botão voltar do celular funciona ---------- */
-const irPara=id=>{const h=id?"#/l/"+id:"#/";if(location.hash===h)rota();else location.hash=h};
+// No tutorial o endereço troca sem criar passos no botão voltar do celular.
+const irPara=id=>{const h=id?"#/l/"+id:"#/";if(TREINO){history.replaceState(null,"",h);rota();return}if(location.hash===h)rota();else location.hash=h};
 function sairDaTela(msg){fechaTudo();if(msg)toast(msg);irPara(null)}
 let rotou=false;
 function rota(){
@@ -270,7 +297,7 @@ async function entrou(){
   const {data:p,error}=await sb.from("profiles").select("*").eq("id",S.me).maybeSingle();
   if(error){porta(`<h1 class="logo">${LOGO}</h1><div class="notice"><b>Não consegui abrir</b>Confere a internet e tenta de novo.</div><div class="actions"><button class="btn pri" type="button">Tentar de novo</button></div>`,el=>el.querySelector("button").onclick=ev=>comBotao(ev.currentTarget,"Abrindo…",entrou));return}
   if(!p){telaPerfilNovo();return}
-  S.perfil=p;pegaOrdem(session.user);
+  S.perfil=p;pegaOrdem(session.user);verTutorial=session.user.user_metadata?.tutorial==="ver"&&!tutorialVisto();
   // O convite guardado na conta só vale uma vez: depois de respondido, não volta a aparecer.
   const daConta=session.user.user_metadata?.convite,visto=localStorage.getItem("listinha-visto"),tk=guardado.get()||(daConta!==visto&&daConta)||null;
   if(tk){
@@ -295,7 +322,7 @@ async function hubGuardado(){
   await Promise.all(ls.filter(l=>!l.deleted_at).map(l=>capaGuardada(l.cover_path)));
   if(S.lists||S.g)return;S.lists=ls;S.convites=S.convites||[];renderAll();fechaPorta();
 }
-async function abre(){S.g=null;renderAll();await hubGuardado();await loadHub();fechaPorta();rota();
+async function abre(){S.g=null;renderAll();await hubGuardado();await loadHub();fechaPorta();rota();if(verTutorial)abreTutorial();
   // A ordem pode ter mudado em outro aparelho.
   sb.auth.getUser().then(({data})=>{if(!data?.user)return;const o=S.ordem.join();pegaOrdem(data.user);if(o!==S.ordem.join()&&S.lists){S.lists=[...emOrdem(minhas()),...S.lists.filter(l=>l.deleted_at||l.arquivo)];if(!S.g)renderHub()}}).catch(()=>{});
   if(!aoVivo){aoVivo=true;startRealtime()}}

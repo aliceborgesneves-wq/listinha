@@ -403,3 +403,7 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 .abrindo{position:absolute;inset:0;z-index:6;background:var(--desk);pointer-events:none}
 .tipos{display:grid;grid-template-columns:1fr 1fr;gap:9px}.btn.tipo{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:58px;padding:8px 14px;text-align:left}.tipo .ic{flex:none;width:23px;height:23px}.tipo b{font-size:16px;font-weight:600}.tipo small{font-weight:400}.tipos .tipo{background:var(--kl)}
 @media(min-width:700px){[data-tab=dentro] .topo{padding-left:var(--lado);padding-right:var(--lado)}}
+/* Tutorial: moldura por cima de tudo, com o app de exemplo dentro. */
+#tutorial{position:fixed;inset:0;z-index:90;background:var(--desk)}html.ios-alto #tutorial{position:absolute;bottom:auto;height:var(--alto)}
+#tutorial p{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--muted)}#tutorial.abriu p{display:none}
+#tutorial iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .3s}#tutorial.abriu iframe{opacity:1}
