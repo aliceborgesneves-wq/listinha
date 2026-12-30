@@ -43,6 +43,28 @@ test("ordem das fotos e capa",{timeout:150000},async t=>{
     A.ok((await um.getAttribute("src")).length&&await um.getAttribute("style")===st);A.match(st,/scale\(1.5\)/);await shot(pa,"02-destaque");
     A.equal(await pa.locator(".gal img").count(),8);
   });
+  await passo("na própria memória: segurar arrasta, guarda, não curte e não abre",async()=>{
+    const s=await pa.context().newCDPSession(pa),t=(type,x,y)=>s.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y}]}),ft=i=>pa.locator(".gal .ft").nth(i),
+      meio=async i=>{const b=await ft(i).boundingBox();return [b.x+b.width/2,b.y+b.height/2]},
+      leva=async(de,para,espera=420,foto)=>{const [x0,y0]=await meio(de),[x1,y1]=await meio(para);await t("touchStart",x0,y0);await pa.waitForTimeout(espera);for(let i=1;i<=12;i++){await t("touchMove",x0+(x1-x0)*i/12,y0+(y1-y0)*i/12);await pa.waitForTimeout(16)}await pa.waitForTimeout(350);if(foto)await shot(pa,foto);await t("touchEnd")},
+      ate=async q=>{for(let i=0;i<40&&(await banco()).ps.join()!==q;i++)await pa.waitForTimeout(100);A.equal((await banco()).ps.join(),q);await pa.waitForFunction(()=>!document.querySelector(".gal.mexendo"))},topo=()=>pa.locator(".pg").last().evaluate(e=>e.scrollTop=0);
+    const quieto=async()=>{await pa.waitForTimeout(500);A.equal(await pa.locator(".viewer,.balao").count(),0);A.equal(ok(await adm.from("likes").select("id").eq("memory_id",v.m)).length,0)};
+    const z=(await banco()).cover.z;
+    await leva(3,5,420,"02b-arrastando-na-memoria");await quieto();await ate("4,1,2,5,6,3,7,8");A.equal((await banco()).cover.z,z);
+    // A pequena vira a grande, e a grande vira pequena
+    await topo();await leva(1,0,420,"02c-virando-capa");await quieto();await ate("1,4,2,5,6,3,7,8");A.equal((await banco()).cover.p,v.ps[0]);const c=await ft(0).boundingBox();A.ok(c.width>300);await shot(pa,"02d-capa-nova");
+    // O toque depois de arrastar abre a foto certa
+    await topo();await pa.touchscreen.tap(...await meio(1));await pa.locator(".viewer #vc",{hasText:"2 de 8"}).waitFor();await pa.keyboard.press("Escape");await pa.waitForTimeout(500);
+    // Passar o dedo sem segurar rola a página e não muda nada
+    const [x,y]=await meio(4);await t("touchStart",x,y);for(let i=1;i<=10;i++){await t("touchMove",x,y-i*20);await pa.waitForTimeout(16)}await t("touchEnd");await pa.waitForTimeout(600);A.ok(await pa.locator(".pg").last().evaluate(e=>e.scrollTop)>50);A.equal((await banco()).ps.join(),"1,4,2,5,6,3,7,8");await quieto();
+    // Sem internet, avisa e a foto volta para o lugar
+    await topo();await pa.route(/rest\/v1\/(media|memories)/,r=>r.request().method()==="PATCH"?r.abort():r.continue());await leva(1,2);await pa.getByText("A ordem não foi guardada").waitFor();await pa.waitForFunction(()=>!document.querySelector(".gal.mexendo"));
+    A.deepEqual(await pa.locator(".gal .ft").evaluateAll(f=>f.map(x=>+x.style.order||0).every((o,i)=>!o||o===i)),true);await pa.unroute(/rest\/v1\/(media|memories)/);await quieto();
+    // Mouse: clicar abre, arrastar muda
+    await pa.waitForFunction(()=>!document.querySelector(".toast"));await topo();let a=await meio(2),b=await meio(1);await pa.mouse.move(...a);await pa.mouse.down();await pa.mouse.move(...b,{steps:8});await pa.mouse.up();await quieto();await ate("1,2,4,5,6,3,7,8");
+    // Volta ao começo para os próximos passos
+    ok(await ana.from("memories").update({cover:{p:v.ps[3],x:30,y:20,z:1.5}}).eq("id",v.m));for(let i=0;i<8;i++)ok(await ana.from("media").update({sort:i}).eq("path",v.ps[i]));await pa.evaluate(()=>loadAll());await pa.waitForTimeout(700);await topo();
+  });
   await passo("arrastar com o dedo muda a ordem, guarda e não mexe na capa",async()=>{
     await pa.click("#or");await pa.locator("#od").waitFor();await pa.waitForTimeout(500);A.deepEqual(await telaOrdem(pa),[0,1,2,3,4,5,6,7]);
     pa.durante=()=>shot(pa,"03-arrastando");await arrasta(pa,6,1);A.deepEqual(await telaOrdem(pa),[0,6,1,2,3,4,5,7]);

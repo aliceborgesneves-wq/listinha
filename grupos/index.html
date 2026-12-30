@@ -605,7 +605,7 @@ function openCrop(m,tabela="memories"){
       catch(_){busy=false;b.disabled=false;b.textContent="Salvar capa";toast("Não consegui salvar. Confere a internet e tenta de novo.")}};
   });
 }
-function openViewer(media,start,de,toque=0){
+function openViewer(media,start,de){
   let i=start;
   openFull(`<div class="vb" id="vb"></div><div class="vc" id="vc"></div><button class="vx" type="button" aria-label="Fechar">${ic("Fecha",8)}</button>${media.length>1?`<button class="ed l" type="button" aria-label="Anterior">${ic("Volta",8)}</button><button class="ed r" type="button" aria-label="Próxima">${ic("Volta",8)}</button>`:""}<div class="vl" id="vl"></div><p class="dica">Dois toques para curtir</p>`,(ov,close)=>{
     // As curtidas chegam ao vivo com a foto aberta.
@@ -619,13 +619,13 @@ function openViewer(media,start,de,toque=0){
     if(naTela(de)){const r=de.getBoundingClientRect();A(vb,[{transform:TR(r.left+r.width/2-innerWidth/2,r.top+r.height/2-innerHeight/2,Math.max(.12,r.width/innerWidth))},{transform:"none"}],{duration:480,easing:PASSO})}
     ov.querySelector(".vx").onclick=close;const l=ov.querySelector(".ed.l");if(l){l.onclick=()=>go(-1);ov.querySelector(".ed.r").onclick=()=>go(1)}
     const key=e=>{if(e.key==="ArrowLeft")go(-1);if(e.key==="ArrowRight")go(1)};document.addEventListener("keydown",key);ov._onclose=()=>{document.removeEventListener("keydown",key);S.telas.delete(curt)};
-    // Um dedo passa ou fecha, dois aproximam, dois toques curtem. O toque que abriu a foto já conta como o primeiro.
-    const ps=new Map();let d0=1,z0=1,ult=toque,andou=0,quantos=0;const ds=()=>{const [a,b]=[...ps.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
+    // Um dedo passa ou fecha, dois aproximam, dois toques curtem.
+    const ps=new Map();let d0=1,z0=1,ult=0,andou=0,quantos=0;const ds=()=>{const [a,b]=[...ps.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
     vb.addEventListener("pointerdown",e=>{if(video())return;vb.setPointerCapture(e.pointerId);if(!ps.size){andou=0;quantos=0}ps.set(e.pointerId,{x:e.clientX,y:e.clientY});quantos=Math.max(quantos,ps.size);if(ps.size===2){d0=ds();z0=z}});
     vb.addEventListener("pointermove",e=>{const a=ps.get(e.pointerId);if(!a)return;const dx=e.clientX-a.x,dy=e.clientY-a.y;a.x=e.clientX;a.y=e.clientY;andou+=Math.abs(dx)+Math.abs(dy);if(ps.size===2)z=Math.max(1,Math.min(4,z0*ds()/d0));else{x+=dx;y+=dy}p()});
     const solto=e=>{if(!ps.delete(e.pointerId)||ps.size)return;
       if(z<=1.02&&andou>=8){z=1;const ax=Math.abs(x),ay=Math.abs(y);if(quantos===1&&ax>50&&ax>ay){go(x<0?1:-1);return}if(quantos===1&&ay>90){close();return}x=y=0;p(1);return}
-      if(andou<8){if(balao||engole){ult=0;return}if(ult&&e.timeStamp-ult<340){ult=0;dica.hidden=true;if(vb.dataset.cu)curteAqui(vb.dataset.m,vb.dataset.cu,e.clientX,e.clientY)}else ult=e.timeStamp}};
+      if(andou<8){if(ult&&e.timeStamp-ult<340){ult=0;dica.hidden=true;if(vb.dataset.cu)curteAqui(vb.dataset.m,vb.dataset.cu,e.clientX,e.clientY)}else ult=e.timeStamp}};
     vb.addEventListener("pointerup",solto);vb.addEventListener("pointercancel",e=>{ps.delete(e.pointerId);if(!ps.size&&z===1){x=y=0;p(1)}});
     ov.querySelector(".vx").focus();
   },"viewer");
