@@ -261,7 +261,7 @@ addEventListener("resize",pedeFaixa);addEventListener("scroll",pedeFaixa,true);a
 async function checaVersao(){
   if(TREINO||document.getElementById("tutorial"))return;
   try{const t=await (await fetch("index.html?v="+Date.now(),{cache:"no-store"})).text();
-    const v=(t.match(/const VERSAO="2026-12-31-tutorial"]+)"/)||[])[1];
+    const v=(t.match(/const VERSAO="([^"]+)"/)||[])[1];
     if(v&&v!==VERSAO&&!stack.length){try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload()}}catch(_){}
 }
 window.addEventListener("load",()=>setTimeout(checaVersao,3000));
