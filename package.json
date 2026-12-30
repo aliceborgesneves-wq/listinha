@@ -15,6 +15,7 @@
     "test:abrir": "node --test tests/abrir.test.cjs",
     "test:rapidez": "node --test tests/rapidez.test.cjs",
     "test:mosaico": "node --test tests/mosaico.test.cjs",
+    "test:retro": "node --test tests/retro.test.cjs",
     "test:link": "node --test tests/link.test.cjs",
     "test:pilha": "node --test tests/pilha.test.cjs",
     "test:capa": "node --test tests/capa.test.cjs"
