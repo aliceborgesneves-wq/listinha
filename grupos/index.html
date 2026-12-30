@@ -206,7 +206,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-30-caderninhos";
+const VERSAO="2026-12-30-fio-2";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -731,45 +731,106 @@ function renderRetro(){
   el.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>openMemory(b.dataset.mem,b));
   const pend=S.items.filter(i=>!isDone(i)).length;
   aqueceStories(R.ms);
-  el.querySelector("#play").onclick=()=>openStories({titulo:String(y),linha:`${pl(R.ms.length,"memória","memórias")} em ${S.g.name}`,ms:R.ms,fim:"Que venham mais",fimLinha:pend?pl(pend,"ideia ainda espera","ideias ainda esperam")+" na lista.":"A lista está zerada. Hora de sonhar mais."});
+  el.querySelector("#play").onclick=()=>openStories({nome:S.g.name,linha:`${pl(R.ms.length,"memória","memórias")} de ${y}`,capa:capaListinha(R.ms),ms:R.ms,fim:"Que venham mais",fimLinha:pend?pl(pend,"ideia ainda espera","ideias ainda esperam")+" na lista.":"A lista está zerada. Hora de sonhar mais."});
 }
-/* Cada foto entra por cima da anterior, já aberta: primeiro a miniatura, que está no aparelho,
+/* Abertura e fim: a foto da listinha na tela toda, o nome escrito por cima e o grifo da logo.
+   Nome comprido vira duas ou três linhas parecidas, e a letra diminui até caber. */
+function capaListinha(ms){
+  const p=S.g.cover_path,pequena="c:"+p;
+  if(p&&(foto(p)||capaDe(p))){if(capaDe(p))locais.set(pequena,capaDe(p));return {kind:"photo",id:p,thumb:pequena,corte:S.g.cover_crop}}
+  return fotoStory(ms.findLast(fotoStory)||{media:[]})||null;
+}
+const letraCapa=()=>document.fonts.load('60px "Letra da Listinha Forte"').catch(()=>{});
+function linhasDe(nome){
+  const ps=nome.trim().split(/\s+/),n=Math.min(ps.length,nome.length<=14?1:nome.length<=28?2:nome.length<=60?3:nome.length<=90?4:5),maior=ls=>Math.max(...ls.map(l=>l.length));
+  const corta=(ps,k)=>{if(k===1)return [ps.join(" ")];let m=null;for(let i=1;i<=ps.length-k+1;i++){const l=[ps.slice(0,i).join(" "),...corta(ps.slice(i),k-1)];if(!m||maior(l)<maior(m))m=l}return m};
+  return corta(ps,n);
+}
+const capaTexto=(nome,linha)=>{const ls=linhasDe(nome);return `<svg class="lin" aria-hidden="true"><path pathLength="1"/></svg><div class="cpa"><h2>${ls.map((l,i)=>`<span style="--i:${i}">${esc(l)}</span>`).join(" ")}</h2><p style="--i:${ls.length-1}">${esc(linha)}</p></div>`};
+function ajustaCapa(st){
+  for(const h of st.querySelectorAll(".cpa h2,.fio h2")){
+    const cabe=h.clientWidth,mem=!!h.closest(".fio"),nl=h.children.length,f=mem?Math.min(st.clientWidth*.134,st.clientHeight*.08,84)*(nl>4?.6:nl>3?.75:1):Math.min(st.clientWidth*.176,st.clientHeight*.11,120);
+    h.style.fontSize=f+"px";const maior=Math.max(...[...h.children].map(x=>x.offsetWidth));if(maior>cabe)h.style.fontSize=Math.max(mem?16:26,f*cabe/maior)+"px";
+  }
+}
+/* O grifo é uma linha só, da abertura ao fim: sublinha cada nome e segue para a próxima tela.
+   Toda tela começa e acaba na mesma altura e na horizontal, para a curva emendar sem quina.
+   A ponta nunca para: começa a tela nova no instante em que a troca começa, na mesma velocidade
+   em que saiu da anterior, e só anda mais devagar enquanto a tela está parada. */
+const FIOS=["M0 8C18 8 26 4 48 4S80 8 100 8","M0 8C16 8 30 5 54 4.4S84 8 100 8","M0 8C20 8 24 3.6 42 4S76 8 100 8"];
+const RITMO=.55,PICO=.12,onda=x=>x+RITMO/(2*Math.PI)*(Math.sin(2*Math.PI*(x-PICO))+Math.sin(2*Math.PI*PICO)),VEMENDA=1+RITMO*Math.cos(2*Math.PI*PICO);
+// Do começo ao fim (0 a 1), saindo na velocidade a e chegando na velocidade b.
+const curvaLinha=(a,b)=>x=>a*x*(1-x)**2+x*x*(3-2*x)+b*x*x*(x-1);
+const riscaLinha=(p,f,duration,delay=0)=>p.animate(Array.from({length:41},(_,k)=>({strokeDashoffset:1-f(k/40)})),{duration,delay,fill:"both"});
+// Abertura e fim: a linha acompanha o nome, onde quer que ele esteja. Devolve o comprimento em telas.
+function linhaCapa(lam,fim){
+  const v=lam.querySelector(".lin"),b=v.getBoundingClientRect(),s=[...lam.querySelectorAll(".cpa h2 span")].at(-1).getBoundingClientRect(),W=b.width,H=b.height,y0=H*8/14,g=H*5/14;
+  const e=parseFloat(getComputedStyle(lam.querySelector(".cpa h2")).fontSize),x1=s.left-b.left-s.width*.02,x2=Math.min(s.right-b.left+s.width*.02,W-g*.8),y=s.bottom-b.top-e*.1,L=x2-x1,n=q=>q.map(z=>z.toFixed(1)).join(" "),longe=Math.abs(y-y0)>H*1.5;
+  const p=v.firstChild;v.setAttribute("viewBox",`0 0 ${W} ${H}`);p.style.strokeWidth=g;
+  p.setAttribute("d",fim
+    ?longe?`M0 ${n([y0])}C${n([W*.55,y0,W*.955,y0+(y-y0)*.1,W*.955,(y+y0)/2])}C${n([W*.955,y+(y0-y)*.14,W*.82,y-e*.03,W*.62,y-e*.03])}S${n([x1+L*.25,y-e*.05,x1,y+e*.06])}`
+          :`M0 ${n([y0])}C${n([W*.16,y0,x1+L*.25,y-e*.06,x1+L*.55,y-e*.05])}S${n([x2-L*.12,y,x2,y+e*.02])}`
+    :longe?`M${n([x1,y+e*.06])}C${n([x1+L*.25,y-e*.08,W*.5,y-e*.05,W*.72,y-e*.03])}C${n([W*1.04,y,W*1.01,y+(y0-y)*.44,W*.87,y+(y0-y)*.62])}C${n([W*.746,y+(y0-y)*.78,W*.8,y0,W,y0])}`
+          :`M${n([x1,y+e*.06])}C${n([x1+L*.22,y-e*.08,x1+L*.5,y-e*.1,x1+L*.72,y-e*.03])}S${n([W*.92,y0,W,y0])}`);
+  // pathLength vale 1 no desenho; o tamanho de verdade sai do próprio traço
+  return p.getTotalLength()/W;
+}
+const memTexto=(m,n)=>{const ls=linhasDe(m.title),r=resumo(m);return `<div class="cap fio" style="--i:${ls.length-1}"><svg class="lin" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true"><path d="${FIOS[n%3]}" pathLength="1"/></svg><h2>${ls.map((l,i)=>`<span style="--i:${i}">${esc(l)}</span>`).join(" ")}</h2><div class="dt"><small>${esc(fmtDate(m.date))}${m.place_name?", "+esc(m.place_name):""}</small>${r?`<p>${esc(r)}</p>`:""}</div></div>`};
+/* Cada foto entra pelo lado, já aberta, empurrando a anterior: primeiro a miniatura, que está no aparelho,
    e a nítida por cima dela. As duas próximas são trazidas antes da hora, e o tempo de cada
    uma só começa a contar quando ela aparece. A foto fica parada, sem aproximar. */
-function openStories({titulo,linha,ms,fim,fimLinha}){
-  const grande=titulo.length>8?' style="font-size:44px"':"";
-  const slides=[{big:`<h2${grande}>${esc(titulo)}</h2><p>${esc(linha)}</p>`,bg:"#2c2f3a"},
+function openStories({nome,linha,capa,ms,fim,fimLinha}){
+  const slides=[{capa:capaTexto(nome,linha),f:capa,bg:"#f8f2e6"},
     ...ms.map(m=>({m,f:fotoStory(m)||null,bg:TINTV[catIdx(m.category_id)%4]})),
-    {big:`<h2 style="font-size:44px">${esc(fim)}</h2><p>${esc(fimLinha)}</p>`,bg:"#e2655d"}];
-  const DURA=3800;let i=-1,t=null,vez=0,atual=null;
-  openFull(`<div class="st" id="st"><div class="palco"></div><div class="prog">${slides.map(()=>"<i><b></b></i>").join("")}</div><button class="sx" type="button" aria-label="Fechar">${ic("Fecha",8)}</button><button class="tapl" type="button" aria-label="Voltar"></button><button class="tapr" type="button" aria-label="Avançar"></button><div class="txt"></div></div>`,(ov,close)=>{
-    const st=ov.querySelector("#st"),palco=st.querySelector(".palco"),txt=st.querySelector(".txt"),bars=[...st.querySelectorAll(".prog b")],camadas=new Map();
-    const abreImg=async k=>{await traz(k,{frente:true});const u=foto(k);if(!u)throw 0;const im=new Image();im.alt="";im.decoding="sync";im.src=u;await im.decode();return im};
+    {capa:capaTexto(fim,fimLinha),f:capa,bg:"#f8f2e6"}];
+  const DURA=4800;let i=-1,t=null,vez=0,atual=null,lam=null;
+  openFull(`<div class="st" id="st"><div class="palco"></div><div class="prog"><i><b></b></i></div><button class="sx" type="button" aria-label="Fechar">${ic("Fecha",8)}</button><button class="tapl" type="button" aria-label="Voltar"></button><button class="tapr" type="button" aria-label="Avançar"></button><div class="txt"></div></div>`,(ov,close)=>{
+    const st=ov.querySelector("#st"),palco=st.querySelector(".palco"),txt=st.querySelector(".txt"),barra=st.querySelector(".prog b"),camadas=new Map();
+    const abreImg=async(k,corte)=>{await traz(k,{frente:true});const u=foto(k);if(!u)throw 0;const im=new Image();im.alt="";im.decoding="sync";im.src=u;await im.decode();if(corte)im.style.objectPosition=`${+corte.x||50}% ${+corte.y||50}%`;return im};
     const camada=n=>{
       const f=slides[n]?.f;if(!f)return null;let c=camadas.get(n);if(c)return c;
-      const el=document.createElement("span");el.className="qd";c={el,ok:false};camadas.set(n,c);
-      const nitida=f.kind==="photo"&&f.thumb?abreImg(f.id).then(im=>{c.nitida=true;if(c.ok&&el.isConnected){const antes=[...el.children];el.append(im);A(im,[{opacity:0},{opacity:1}],{duration:200,easing:"linear"}).then(()=>antes.forEach(x=>x.remove()))}else el.replaceChildren(im);c.ok=true}):Promise.reject();
-      const leve=abreImg(chaveThumb(f)).then(im=>{if(!c.nitida)el.replaceChildren(im);c.ok=true});
+      const el=document.createElement("span");el.className="qd"+(slides[n].capa?" cp":"");c={el,ok:false};camadas.set(n,c);
+      const nitida=f.kind==="photo"&&f.thumb?abreImg(f.id,f.corte).then(im=>{c.nitida=true;if(c.ok&&el.isConnected){const antes=[...el.children];el.append(im);A(im,[{opacity:0},{opacity:1}],{duration:200,easing:"linear"}).then(()=>antes.forEach(x=>x.remove()))}else el.replaceChildren(im);c.ok=true}):Promise.reject();
+      const leve=abreImg(chaveThumb(f),f.corte).then(im=>{if(!c.nitida)el.replaceChildren(im);c.ok=true});
       c.pronta=Promise.any([leve,nitida]).catch(()=>{});nitida.catch(()=>{});return c};
-    const vai=async n=>{
+    const vai=async(n,toque)=>{
       if(n<0)return;if(n>=slides.length){close();return}
       const eu=++vez,volta=n<i;i=n;clearTimeout(t);const c=camada(n);
       if(c&&!c.ok)await Promise.race([c.pronta,espera(2500)]);
       if(eu!==vez||!ov.isConnected||ov.classList.contains("indo"))return;
       const s=slides[n],k=s.m&&cat(s.m.category_id),sai=atual,el=c?.el||null;atual=el;
-      st.style.backgroundColor=s.bg;st.className="st"+(s.f?" img":" plain");
-      if(el){palco.append(el);A(el,[{opacity:0,transform:`translateX(${volta?-6:6}%)`},{opacity:1,transform:"none"}],{duration:380}).then(()=>{if(atual===el)[...palco.children].forEach(x=>x!==el&&x.remove())})}
-      else if(sai)A(sai,[{opacity:1},{opacity:0}],{duration:300,fica:1}).then(()=>{if(atual!==sai)sai.remove();sai.getAnimations().forEach(a=>a.cancel())});
-      txt.innerHTML=s.big?`<div class="big">${s.big}</div>`:`${!s.f?`<div class="big" style="justify-content:flex-start;padding-top:90px;font-size:90px;color:var(--ink)" aria-hidden="true">${k?esc(k.emoji):ic("Memorias",4)}</div>`:""}<div class="cap" style="${s.f?"":"color:var(--ink)"}"><small>${esc(fmtDate(s.m.date))}${s.m.place_name?", "+esc(s.m.place_name):""}</small><h2>${esc(s.m.title)}</h2>${resumo(s.m)?`<p>${esc(resumo(s.m).length>160?resumo(s.m).slice(0,157)+"…":resumo(s.m))}</p>`:""}</div>`;
-      bars.forEach((b,q)=>{b.getAnimations().forEach(a=>a.cancel());b.style.transform=q<n||q===n&&reduced()?"none":""});
-      A(bars[n],[{transform:"scaleX(0)"},{transform:"none"}],{duration:DURA,easing:"linear",fica:1});
+      st.style.backgroundColor=s.bg;const temFoto=!!(s.f&&(!s.capa||c.ok));st.className="st"+(temFoto?" img":" plain")+(temFoto?"":" claro");
+      const novo=document.createElement("div"),velho=lam;lam=novo;novo.className="lam"+(temFoto?"":" claro");if(!temFoto)novo.style.background=s.bg;
+      novo.innerHTML=s.capa||`${!s.f?`<div class="big" style="justify-content:flex-start;padding-top:90px;font-size:90px;color:var(--ink)" aria-hidden="true">${k?esc(k.emoji):ic("Memorias",4)}</div>`:""}${memTexto(s.m,n)}`;
+      const PASSA=toque?620:1050,JEITO=toque?"cubic-bezier(.65,0,.2,1)":"cubic-bezier(.55,.05,.2,1)";
+      // O novo vai na frente dos outros; o que sobrou de um toque anterior sai na hora.
+      [...palco.children].forEach(x=>x!==sai&&x.remove());[...txt.children].forEach(x=>x!==velho&&x.remove());
+      if(el&&el!==sai)palco.append(el);txt.prepend(novo);ajustaCapa(st);
+      const d=volta?-1:1,anda=(x,de,ate)=>x&&A(x,[{transform:`translateX(${de}%)`},{transform:ate?`translateX(${ate}%)`:"none"}],{duration:PASSA,easing:JEITO,fica:1});
+      if(!reduced()){
+        // Quem toca antes da hora vê a linha correr até a borda, e a nova sai dali.
+        const p=novo.querySelector(".lin path"),v=velho?.querySelector(".lin path"),falta=v?parseFloat(getComputedStyle(v).strokeDashoffset)||0:0,corre=falta>.03&&!volta?Math.min(300,90+falta*260):0,resta=DURA-corre;
+        if(v){v.getAnimations().forEach(a=>a.cancel());if(falta>.03)corre?v.animate([{strokeDashoffset:falta},{strokeDashoffset:0}],{duration:corre,easing:"cubic-bezier(.4,0,.8,.8)",fill:"both"}):v.style.strokeDashoffset=falta}
+        if(s.m)riscaLinha(p,onda,resta,corre);
+        else if(n){const T=2300;riscaLinha(p,curvaLinha(Math.min(2.6,VEMENDA*T/DURA/linhaCapa(novo,true)),0),T,corre)}
+        else{const T0=950+(linhasDe(nome).length-1)*550,T=DURA-T0;riscaLinha(p,curvaLinha(1.5,Math.min(2.6,VEMENDA*T/DURA/linhaCapa(novo,false))),T,T0)}
+      }else if(s.capa)linhaCapa(novo,n>0);
+      if(velho&&!reduced()){
+        [sai,velho,el,novo].forEach(x=>x?.getAnimations().forEach(a=>a.cancel()));
+        if(sai!==el){anda(sai,0,-100*d);anda(el,100*d,0)}anda(velho,0,-100*d);
+        anda(novo,100*d,0).then(()=>{if(lam!==novo)return;sai!==el&&sai?.remove();velho.remove();[el,sai,novo].forEach(x=>x?.getAnimations().forEach(a=>a.cancel()))});
+      }else{if(sai!==el)sai?.remove();velho?.remove()}
+      barra.getAnimations().forEach(a=>a.cancel());const N=slides.length;barra.style.transform=`scaleX(${(n+1)/N})`;
+      if(!reduced())A(barra,[{transform:`scaleX(${n/N})`},{transform:`scaleX(${(n+1)/N})`}],{duration:DURA,easing:"linear",fica:1});
       t=setTimeout(()=>vai(n+1),DURA);
       // Só a próxima fica aberta à espera: foto grande aberta pesa na memória do celular.
       for(const q of camadas.keys())if(q!==n&&q!==n+1)camadas.delete(q);
       camada(n+1);if(!poupa())for(const q of [n+2,n+3]){const f=slides[q]?.f;if(f){traz(chaveThumb(f));if(f.kind==="photo")traz(f.id)}}
     };
-    st.querySelector(".sx").onclick=close;st.querySelector(".tapl").onclick=()=>vai(i-1);st.querySelector(".tapr").onclick=()=>vai(i+1);
-    ov._onclose=()=>{vez++;clearTimeout(t)};vai(0);
+    st.querySelector(".sx").onclick=close;st.querySelector(".tapl").onclick=()=>vai(i-1,true);st.querySelector(".tapr").onclick=()=>vai(i+1,true);
+    ov._onclose=()=>{vez++;clearTimeout(t);removeEventListener("resize",gira)};
+    const gira=()=>{ajustaCapa(st);if(lam?.querySelector(".cpa"))linhaCapa(lam,i>0)};addEventListener("resize",gira);
+    Promise.race([letraCapa(),espera(1200)]).then(()=>{if(ov.isConnected)vai(0)});
   },"stories");
 }
 
