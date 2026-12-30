@@ -31,6 +31,7 @@ npm run test:memorias    # votos, viagem com memórias dentro, comentários, cur
 npm run test:ordem       # ordem das fotos com o dedo, capa em destaque e capas sem faixa
 npm run test:abrir       # abrir e fechar memória quadro a quadro, sem a foto sumir nem pular
 npm run test:rapidez      # rede lenta: memórias, mosaico e retrospectiva na hora, e a setinha direto para o início
+npm run test:retro        # aba Retrô: ano cheio, ano com uma memória, celular e iPad
 npm run test:link         # link do WhatsApp: criar, abrir sem conta, tentar furar e desligar
 npm run test:pilha        # mapa: memórias do mesmo lugar numa bolinha só, com a lista
 npm run test:capa         # capa da retrospectiva: com foto, sem foto, nome comprido, celular e iPad

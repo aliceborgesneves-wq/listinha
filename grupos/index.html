@@ -206,7 +206,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-30-mapa-pilha-em-v";
+const VERSAO="2026-12-30-retro-novo";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -718,31 +718,48 @@ function retroData(y){
   const newIdeas=S.items.filter(i=>(i.created_at||"").slice(0,4)===String(y)).length;
   return {ms,photos:media.filter(x=>x.kind==="photo"),places:places.size,months,topCat,topMonth,topPlace,mostPics,newIdeas};
 }
+const Mes=i=>MESES[i][0].toUpperCase()+MESES[i].slice(1),diaMes=s=>{const d=parseD(s);return d.getDate()+" de "+MESES[d.getMonth()]};
+/* Uma foto para cada destaque, sem repetir enquanto der: quem tem menos fotos escolhe primeiro.
+   A capa da memória vem antes das outras fotos. Sem foto nenhuma, o cartão fica só com o texto. */
+function fotosDestaque(listas){
+  const usadas=new Set(),sai=[],ops=listas.map(ms=>{const c=[],r=[];for(const m of ms.toReversed())m.media.filter(temImg).forEach((x,i)=>(i?r:c).push({x,m}));return [...c,...r]});
+  ops.map((_,i)=>i).sort((a,b)=>ops[a].length-ops[b].length).forEach(i=>{const f=ops[i].find(o=>!usadas.has(o.x.id))||ops[i][0];if(f)usadas.add(f.x.id);sai[i]=f||{m:listas[i].at(-1)}});
+  return sai;
+}
+/* O grifo se desenha quando o título aparece, e de novo quando ele volta à tela. Os cartões entram uma vez só. */
+let olhosRetro=[];
+function olhaRetro(el){
+  olhosRetro.forEach(o=>o.disconnect());const olho=(f,rootMargin)=>new IntersectionObserver(es=>es.forEach(f),{root:el,rootMargin});
+  const entra=olho(e=>{if(e.isIntersecting)e.target.classList.add("v")},"0px 0px -13% 0px"),some=olho(e=>{if(!e.isIntersecting)e.target.classList.remove("v")},"0px"),cartao=olho(e=>{if(e.isIntersecting){e.target.classList.add("v");cartao.unobserve(e.target)}},"0px 0px -4% 0px");
+  el.querySelectorAll(".tgr").forEach(t=>{entra.observe(t);some.observe(t)});el.querySelectorAll(".sobe").forEach(c=>cartao.observe(c));olhosRetro=[entra,some,cartao];
+}
 function renderRetro(){
   const el=$("#v-retro");
   const years=[...new Set(S.mems.map(m=>parseD(m.date).getFullYear()))].sort((a,b)=>b-a);
   if(!years.length){poe(el,`<div class="empty"><b>A retrospectiva começa com a primeira memória</b>Aqui vão aparecer os números do ano, o mês mais animado, o lugar que mais se repetiu e um modo stories pra assistir.</div>`);return}
   if(!years.includes(S.retroYear))S.retroYear=years[0];
   const y=S.retroYear,R=retroData(y),mx=Math.max(1,...R.months);
-  const hl=[];
-  if(R.topCat){const c=cat(R.topCat[0]);if(c)hl.push(["O que mais teve",`${c.emoji} ${c.name} (${pl(R.topCat[1],"vez","vezes")})`])}
-  if(R.ms.length)hl.push(["Mês mais animado",`${MESES[R.topMonth]} (${pl(R.months[R.topMonth],"memória","memórias")})`]);
-  if(R.topPlace&&R.topPlace.n>1)hl.push(["Lugar que mais se repetiu",`${R.topPlace.name} (${pl(R.topPlace.n,"vez","vezes")})`]);
-  hl.push(["Primeira do ano",`${R.ms[0].title}, ${fmtShort(R.ms[0].date)}`]);
-  if(R.ms.length>1)hl.push(["Última do ano",`${R.ms[R.ms.length-1].title}, ${fmtShort(R.ms[R.ms.length-1].date)}`]);
-  if(R.mostPics&&(R.mostPics.media||[]).length)hl.push(["A mais fotografada",`${R.mostPics.title} (${pl(R.mostPics.media.length,"foto","fotos")})`]);
-  const mos=mosaicoDe(R.ms);
-  const mudou=poe(el,`<div class="chips" role="toolbar" aria-label="Ano">${years.map(a=>`<button class="chip cl" type="button" data-y="${a}" aria-pressed="${a===y}">${a}</button>`).join("")}</div>
-  <div class="stats">${[[R.ms.length,"memória","memórias"],[R.photos.length,"foto","fotos"],[R.newIdeas,"ideia nova","ideias novas"],[R.places,"lugar","lugares"]].map(([n,um,mais],i)=>`<div class="stat c${i}"><b data-n="${n}">${n}</b><span>${n===1?um:mais}</span></div>`).join("")}</div>
-  <div class="actions"><button class="btn pri" type="button" id="play">${ic("Retro")}Assistir a retrospectiva</button></div>
-  <h2 class="sec">Memórias por mês</h2>
-  <div class="bars" role="img" aria-label="Memórias por mês em ${y}">${R.months.map((n,i)=>`<div class="bar${n===mx&&n>0?" top":""}"><span>${n||""}</span><i style="height:${Math.round(n/mx*100)}%"></i></div>`).join("")}</div>
+  // Cada destaque leva a uma memória: [rótulo, nome, detalhe, memórias de onde sai a foto].
+  const hl=[],{ms}=R,fim=ms.at(-1),no=q=>ms.filter(q),lugar=m=>(m.place_name||"").trim().toLowerCase();
+  if(R.topCat){const c=cat(R.topCat[0]);if(c)hl.push(["O que mais teve",c.name,pl(R.topCat[1],"vez","vezes"),no(m=>m.category_id===c.id)])}
+  hl.push(["Mês mais animado",Mes(R.topMonth),pl(R.months[R.topMonth],"memória","memórias"),no(m=>parseD(m.date).getMonth()===R.topMonth)]);
+  if(R.topPlace&&R.topPlace.n>1)hl.push(["Lugar que mais se repetiu",R.topPlace.name,pl(R.topPlace.n,"vez","vezes"),no(m=>lugar(m)===R.topPlace.name.toLowerCase())]);
+  hl.push(["Primeira do ano",ms[0].title,diaMes(ms[0].date),[ms[0]]]);
+  if(ms.length>1)hl.push(["Última do ano",fim.title,diaMes(fim.date),[fim]]);
+  if(R.mostPics.media.length)hl.push(["A mais fotografada",R.mostPics.title,pl(R.mostPics.media.length,"foto","fotos"),[R.mostPics]]);
+  const fotos=fotosDestaque(hl.map(h=>h[3])),mos=mosaicoDe(ms),tit=t=>`<h2 class="tgr"><span>${t}<svg viewBox="0 0 154 48" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 26C7.6 24.6 15 22.5 22.8 21.8C31.1 21 39.4 21.4 48.5 21.8C58.6 22.3 70.4 24.2 80.8 25.1C90.3 25.9 99.2 26.9 108.2 27C117 27.1 126 26.7 134 25.5C141.1 24.5 147.3 22.5 154 21"/></svg></span></h2>`;
+  const mudou=poe(el,`<div class="chips ranos" role="toolbar" aria-label="Ano">${years.map(a=>`<button type="button" data-y="${a}" aria-pressed="${a===y}">${a}</button>`).join("")}</div>
+  <div class="stats">${[[ms.length,"memória","memórias"],[R.photos.length,"foto","fotos"],[R.newIdeas,"ideia nova","ideias novas"],[R.places,"lugar","lugares"]].map(([n,um,mais],i)=>`<div class="stat c${i} sobe" style="--i:${i}"><b data-n="${n}">${n}</b><span>${n===1?um:mais}</span></div>`).join("")}</div>
+  <button class="rver" type="button" id="play">${ic("Play")}Assistir a retrospectiva</button>
+  ${tit("Memórias por mês")}
+  <div class="bars" role="img" aria-label="Memórias por mês em ${y}: ${esc(R.months.map((n,i)=>n?MESES[i]+" "+n:"").filter(Boolean).join(", "))}">${R.months.map((n,i)=>`<div class="bar"><span>${n||""}</span><i style="height:${Math.round(n/mx*100)}%"></i></div>`).join("")}</div>
   <div class="bl" aria-hidden="true">${MES3.map(m=>`<span>${m[0].toUpperCase()}</span>`).join("")}</div>
-  <h2 class="sec">Destaques</h2><ul class="hl">${hl.map(([a,b])=>`<li><small>${esc(a)}</small>${esc(b)}</li>`).join("")}</ul>
-  ${mos.length?`<h2 class="sec">Mosaico</h2><div class="mosaic">${mos.map(({x,m},i)=>`<button type="button" data-mem="${esc(m.id)}" aria-label="${esc(m.title)}">${imgF("m:"+chaveThumb(x),"",i<LOGO_NO_MOSAICO?"":" data-longe")}</button>`).join("")}</div>`:""}`);
+  ${tit("Destaques")}<div class="dest" data-n="${hl.length}">${hl.map(([a,b,c],i)=>{const {x,m}=fotos[i];return `<button class="dcard sobe" type="button" style="--i:${i%2}" data-mem="${esc(m.id)}"><small>${a}</small>${x?imgF(chaveThumb(x)):""}<strong>${esc(b)}</strong><em>${c}</em></button>`}).join("")}</div>
+  ${mos.length?`${tit("Mosaico")}<div class="mosaic">${mos.map(({x,m},i)=>`<button type="button" data-mem="${esc(m.id)}" aria-label="${esc(m.title)}">${imgF("m:"+chaveThumb(x),"",i<LOGO_NO_MOSAICO?"":" data-longe")}</button>`).join("")}</div>`:""}`);
+  if(mudou)olhaRetro(el);
   if(mudou&&!reduced()){el.querySelectorAll(".bar i").forEach((b,i)=>A(b,[{transform:"scaleY(0)"},{transform:"none"}],{duration:750,delay:260+i*45,easing:mola}));
-    el.querySelectorAll("[data-n]").forEach(b=>{const v=+b.dataset.n,t0=performance.now()+150,f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/800));b.textContent=Math.round(v*(1-Math.pow(1-k,3)));if(k<1&&b.isConnected)requestAnimationFrame(f)};b.textContent=0;requestAnimationFrame(f)})}
-  el.querySelectorAll("[data-y]").forEach(b=>b.onclick=()=>{S.retroYear=+b.dataset.y;renderRetro();const n=el.querySelector(`[data-y="${S.retroYear}"]`);n?.focus({preventScroll:true});marcaTexto(n)});
+    el.querySelectorAll("[data-n]").forEach(b=>{if(!b.matches(".stat b"))return;const v=+b.dataset.n,t0=performance.now()+150,f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/800));b.textContent=Math.round(v*(1-Math.pow(1-k,3)));if(k<1&&b.isConnected)requestAnimationFrame(f)};b.textContent=0;requestAnimationFrame(f)})}
+  el.querySelectorAll("[data-y]").forEach(b=>b.onclick=()=>{S.retroYear=+b.dataset.y;renderRetro();el.querySelector(`[data-y="${S.retroYear}"]`)?.focus({preventScroll:true})});
   el.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>openMemory(b.dataset.mem,b));
   const pend=S.items.filter(i=>!isDone(i)).length;
   aqueceStories(R.ms);
