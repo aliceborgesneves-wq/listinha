@@ -169,13 +169,25 @@ $("#livro").addEventListener("scroll",e=>{
   const y=p.scrollTop;if(Math.abs(y-ultimoY)<7)return;
   $("#abas").classList.toggle("curta",y>ultimoY&&y>24&&y+p.clientHeight<p.scrollHeight-20);ultimoY=y;
 },{passive:true,capture:true});
+/* O grifo desliza até a aba tocada com a mesma espessura o caminho todo, por trás do botão de mais.
+   A ponta da frente sai primeiro e a de trás vem depois. Um toque no meio do caminho segue de onde ele está. */
+const FRENTE=curva(.45,.05,.25,1),ATRAS=curva(.55,.02,.25,1),grifo={aba:null,a:0,b:0,quadro:0,espera:0};
+function poeGrifo(a,b){grifo.a=a;grifo.b=b;const k=$("#abas .mk1").style;k.setProperty("--mx",a+"px");k.setProperty("--mw",Math.max(0,b-a)+"px")}
 function marcaAba(anima){
-  const s=$("#abas .tb[aria-current] span"),k=$("#abas .mk1");if(!s||!s.offsetWidth)return;
-  const x1=s.parentNode.offsetLeft+s.offsetLeft-6,w1=s.offsetWidth+12,x0=parseFloat(k.style.getPropertyValue("--mx"))||x1,w0=parseFloat(k.style.getPropertyValue("--mw"))||w1;
-  k.style.setProperty("--mx",x1+"px");k.style.setProperty("--mw",w1+"px");
-  if(anima&&x0!==x1){const e=Math.min(x0,x1),f=Math.max(x0+w0,x1+w1);
-    A(k,[{transform:`translateX(${x0}px)`,width:w0+"px"},{transform:`translateX(${e}px)`,width:f-e+"px",offset:.42},{transform:`translateX(${x1}px)`,width:w1+"px"}],{duration:520,easing:"cubic-bezier(.5,.1,.3,1)"});
-    A($("#abas .tb[aria-current] .ic"),[{transform:"translateY(3px) scale(.78) rotate(-8deg)"},{transform:"none"}],{duration:680,easing:mola})}
+  const s=$("#abas .tb[aria-current] span");if(!s||!s.offsetWidth)return;
+  const t=s.parentNode.dataset.tab,a=s.parentNode.offsetLeft+s.offsetLeft-6,b=a+s.offsetWidth+12,g=grifo;clearTimeout(g.espera);
+  const fixa=()=>{cancelAnimationFrame(g.quadro);g.quadro=0;g.aba=t;poeGrifo(a,b)};
+  // renderAll passa aqui logo antes de vaiTab pedir o movimento: não pode pôr o grifo no lugar antes da hora.
+  if(!anima){if(g.aba===null||t===g.aba&&!g.quadro)fixa();else if(t!==g.aba)g.espera=setTimeout(fixa,0);return}
+  if(t===g.aba)return;
+  if(reduced())return fixa();
+  cancelAnimationFrame(g.quadro);g.aba=t;
+  const a0=g.a,b0=g.b,dir=a+b>a0+b0,ida=Math.min(620,330+Math.abs(a+b-a0-b0)*.525),atraso=ida*.2;let ms=0,antes=0;
+  // Se o celular engasgar, o grifo espera em vez de pular.
+  const f=q=>{ms+=antes?Math.min(34,Math.max(0,q-antes)):0;antes=q;if(ms>=ida+atraso)return fixa();
+    const x=FRENTE(ms/ida),y=ATRAS((ms-atraso)/ida);poeGrifo(a0+(a-a0)*(dir?y:x),b0+(b-b0)*(dir?x:y));g.quadro=requestAnimationFrame(f)};
+  g.quadro=requestAnimationFrame(f);
+  A($("#abas .tb[aria-current] .ic"),[{transform:"translateY(3px) scale(.78) rotate(-8deg)"},{transform:"none"}],{duration:680,delay:200,easing:mola,fill:"none"});
 }
 let fimAba=null;
 async function vaiTab(t){
