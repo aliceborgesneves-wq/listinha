@@ -2,7 +2,7 @@
 const test=require("node:test"),A=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const {chromium}=require("playwright"),{createClient}=require("@supabase/supabase-js");
 const {URL_,PUB,SECRET}=require("./local.cjs"),servidor=require("./servidor.cjs");
-const PORTA=+(process.env.PORTA||3019),FOTOS=process.env.FOTOS,id=Date.now().toString(36),cli=k=>createClient(URL_,k,{auth:{persistSession:false}}),adm=cli(SECRET),ok=r=>{A.equal(r.error,null,r.error&&r.error.message);return r.data};
+const PORTA=+(process.env.PORTA||3031),FOTOS=process.env.FOTOS,id=Date.now().toString(36),cli=k=>createClient(URL_,k,{auth:{persistSession:false}}),adm=cli(SECRET),ok=r=>{A.equal(r.error,null,r.error&&r.error.message);return r.data};
 const NOVAS=["rosa","laranja","pessego","pistache","verdinho","ceu","lilas","cinza"];
 test("cores das listinhas",{timeout:90000},async t=>{
   const srv=await servidor(PORTA),nav=await chromium.launch(),erros=[];t.after(async()=>{await nav.close();srv.closeAllConnections();srv.close()});
