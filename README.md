@@ -32,6 +32,7 @@ npm run test:ordem       # ordem das fotos com o dedo, capa em destaque e capas 
 npm run test:abrir       # abrir e fechar memória quadro a quadro, sem a foto sumir nem pular
 npm run test:rapidez      # rede lenta: memórias, mosaico e retrospectiva na hora, e a setinha direto para o início
 npm run test:link         # link do WhatsApp: criar, abrir sem conta, tentar furar e desligar
+npm run test:pilha        # mapa: memórias do mesmo lugar numa bolinha só, com a lista
 npm run test:capa         # capa da retrospectiva: com foto, sem foto, nome comprido, celular e iPad
 npm run test:convivencia # site atual e grupos no mesmo banco, entrada das memórias e volta
 npm run test:migracao    # ida e volta da atualização sobre linhas antigas inventadas
@@ -74,6 +75,7 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - Curtida em foto e em comentário: dois toques, que nunca abrem a foto. No comentário também dá para segurar e abrir o balãozinho com o coração. Dois toques nunca tiram: isso é no coração que fica, ou no balãozinho. Uma por pessoa, todo mundo que vê a memória vê quem curtiu, e cada um só tira a própria. Não vai junto na cópia para outra listinha nem na cópia guardada ao sair.
 - A foto da capa é sempre a primeira da memória. Qualquer integrante muda a ordem segurando e arrastando a foto dentro da memória, e a que ficar em primeiro vira a capa. A ordem vale para todo mundo.
 - "Quem estava" aceita integrantes e nomes de fora. Marcar alguém não dá acesso a nada.
+- No mapa, memórias (ou ideias) do mesmo lugar viram uma bolinha só: a mais recente na frente, duas atrás em V e o número embaixo. Mesmo lugar é estar a até 40 m, ou ter o mesmo nome a até 300 m. Tocar abre a lista.
 - Memória maior tem um nível só. Qualquer integrante cria, edita e põe memórias dentro. Desfaz quem criou ou um administrador, e as memórias de dentro continuam.
 - Memória com foto ou comentário de outra pessoa só um administrador apaga inteira.
 - Cópia para outra listinha: vai o que é seu, o de quem também está no destino e o de quem liberou em Ajustes. O resto fica de fora. As fotos são duplicadas, então uma cópia não depende da outra, e a origem não aparece.

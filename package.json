@@ -16,6 +16,7 @@
     "test:rapidez": "node --test tests/rapidez.test.cjs",
     "test:mosaico": "node --test tests/mosaico.test.cjs",
     "test:link": "node --test tests/link.test.cjs",
+    "test:pilha": "node --test tests/pilha.test.cjs",
     "test:capa": "node --test tests/capa.test.cjs"
   },
   "devDependencies": { "supabase": "3.8.0", "playwright": "1.63.0", "@supabase/supabase-js": "2.45.4" }

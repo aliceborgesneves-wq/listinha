@@ -206,7 +206,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-30-memoria-contorno-junto";
+const VERSAO="2026-12-30-mapa-pilha-em-v";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -641,16 +641,29 @@ function fechaLugar(volta){
   const c=$("#v-mapa .lugar");if(c){c.classList.remove("lugar");c.remove()}
   escolhido?.classList.remove("sel");escolhido=null;const v=vistaAntes;vistaAntes=null;if(volta&&v)map.flyTo(v.c,v.z,{duration:.7,animate:!reduced()});
 }
-function abreLugar(mk,o,fomos){
+/* Memórias do mesmo lugar viram uma bolinha só, com as outras atrás. Mesmo lugar é estar a até
+   40 m, ou ter o mesmo nome a até 300 m, porque a busca nem sempre devolve o mesmo ponto. */
+function juntaLugares(os){
+  const nome=o=>(o.place_name||"").trim().toLowerCase(),gs=[];
+  for(const o of os){const g=gs.find(([p])=>{const d=map.distance([p.lat,p.lng],[o.lat,o.lng]);return d<=40||d<=300&&nome(o)&&nome(o)===nome(p)});g?g.push(o):gs.push([o])}
+  return gs;
+}
+const bolaMapa=(o,fomos)=>{const c=cat(o.category_id);return fomos&&fotoMem(o)||(c?esc(c.emoji):ic("Mapa",5))};
+const dataLugar=o=>`${fmtShort(o.date)} ${parseD(o.date).getFullYear()}`;
+const nomeLugar=g=>g.find(o=>(o.place_name||"").trim())?.place_name.trim()||"Mesmo lugar";
+const quantos=(g,fomos)=>fomos?pl(g.length,"memória","memórias"):pl(g.length,"ideia","ideias");
+function abreLugar(mk,g,fomos){
+  const o=g[0],varias=g.length>1;
   const tinha=!!escolhido,e=mk.getElement()?.querySelector(".mkf"),z=Math.max(map.getZoom(),15);
   if(!tinha)vistaAntes={c:map.getCenter(),z:map.getZoom()};
   const guarda=vistaAntes;fechaLugar();vistaAntes=guarda;escolhido=e;e?.classList.add("sel");
-  // O lugar fica um pouco acima do meio, para o cartão não cobrir.
-  map.flyTo(map.unproject(map.project([o.lat,o.lng],z).add([0,map.getSize().y*.07]),z),z,{duration:.7,animate:!reduced()});
-  const c=cat(o.category_id),d=document.createElement("div");d.className="lugar "+TINT[catIdx(o.category_id)%4];
-  d.innerHTML=`<span class="lf">${fomos&&fotoMem(o)||(c?esc(c.emoji):ic("Memorias",5))}</span><div><b>${esc(o.title)}</b><small>${esc(fomos?[o.place_name,`${fmtShort(o.date)} ${parseD(o.date).getFullYear()}`].filter(Boolean).join(", "):o.place_name||"")}</small></div><button class="btn pri" type="button">${fomos?"Ver memória":"Ver ideia"}</button>`;
-  $("#v-mapa").append(d);hidrata(d);A(d,[{transform:"translateY(70px) scale(.9)",opacity:0},{opacity:1,offset:.35},{transform:"none",opacity:1}],{duration:640,delay:tinha?80:220,easing:mola});
-  d.querySelector("button").onclick=()=>fomos?openMemory(o.id,d.querySelector(".lf")):openItem(o.id);
+  const c=cat(o.category_id),d=document.createElement("div");d.className=(varias?"lugar varias ":"lugar ")+TINT[catIdx(o.category_id)%4];
+  d.innerHTML=varias?`<div class="lt"><b>${esc(nomeLugar(g))}</b><small>${quantos(g,fomos)}</small></div><ul>${g.map((q,i)=>`<li><button type="button" data-i="${i}"><span class="lf ${TINT[catIdx(q.category_id)%4]}">${bolaMapa(q,fomos)}</span><span class="ln"><b>${esc(q.title)}</b>${fomos?`<small>${esc(dataLugar(q))}</small>`:""}</span><i aria-hidden="true">›</i></button></li>`).join("")}</ul>`:`<span class="lf">${fomos&&fotoMem(o)||(c?esc(c.emoji):ic("Memorias",5))}</span><div><b>${esc(o.title)}</b><small>${esc(fomos?[o.place_name,dataLugar(o)].filter(Boolean).join(", "):o.place_name||"")}</small></div><button class="btn pri" type="button">${fomos?"Ver memória":"Ver ideia"}</button>`;
+  $("#v-mapa").append(d);hidrata(d);$("#v-mapa").style.setProperty("--alt",d.offsetHeight+"px");
+  // O lugar fica um pouco acima do meio, para o cartão não cobrir. Com a lista, que é mais alta, sobe mais.
+  map.flyTo(map.unproject(map.project([o.lat,o.lng],z).add([0,Math.max(map.getSize().y*.07,varias?(d.offsetHeight-32)/2:0)]),z),z,{duration:.7,animate:!reduced()});
+  A(d,[{transform:"translateY(70px) scale(.9)",opacity:0},{opacity:1,offset:.35},{transform:"none",opacity:1}],{duration:640,delay:tinha?80:220,easing:mola});
+  d.querySelectorAll("button").forEach(b=>b.onclick=()=>{const q=g[b.dataset.i||0];fomos?openMemory(q.id,(varias?b:d).querySelector(".lf")):openItem(q.id)});
 }
 function renderMapa(){
   const fomos=S.mapMode==="fomos";
@@ -678,14 +691,16 @@ function renderMapa(){
   }
   map.invalidateSize({animate:false});
   const quais=(fomos?S.mems:S.items.filter(i=>!isDone(i))).filter(o=>o.lat!=null&&o.lng!=null);if(fomos)quais.sort((a,b)=>a.date.localeCompare(b.date)||a.created_at.localeCompare(b.created_at));
-  const pinos=quais.map(o=>{const c=cat(o.category_id);return {o,html:`<div class="mkf ${TINT[catIdx(o.category_id)%4]}"><span>${fomos&&fotoMem(o)||(c?esc(c.emoji):ic("Mapa",5))}</span></div>`}});
+  // Na frente fica a mais recente, e as duas seguintes aparecem atrás, uma de cada lado. Com duas, só a da direita.
+  const pinos=juntaLugares(fomos?[...quais].reverse():quais).map(g=>{const o=g[0],t=q=>TINT[catIdx(q.category_id)%4],atras=(q,lado)=>q?`<span class="tras ${lado} ${t(q)}">${bolaMapa(q,fomos)}</span>`:"";
+    return {g,html:`<div class="mkf ${t(o)}">${g[2]?atras(g[1],"esq")+atras(g[2],"dir"):atras(g[1],"dir")}<span>${bolaMapa(o,fomos)}</span>${g[1]?`<b class="qt">${g.length}</b>`:""}</div>`}});if(fomos)pinos.reverse();
   // Nada mudou: o mapa fica como a pessoa deixou.
-  const sig=S.g.id+S.mapMode+JSON.stringify(pinos.map(p=>[p.o.id,p.o.lat,p.o.lng,p.o.title,p.o.date,p.o.place_name,p.html]));if(sig===mapaSig)return;
+  const sig=S.g.id+S.mapMode+JSON.stringify(pinos.map(p=>[p.html,p.g.map(o=>[o.id,o.lat,o.lng,o.title,o.date,o.place_name,bolaMapa(o,fomos)])]));if(sig===mapaSig)return;
   const novos=mapaSig.slice(0,40)!==sig.slice(0,40);mapaSig=sig;fechaLugar();layer.clearLayers();const pts=quais.map(o=>[o.lat,o.lng]);
-  if(!pts.length)map.setView([-14.5,-52],4,{animate:false});else if(pts.length===1)map.setView(pts[0],13,{animate:false});else map.fitBounds(pts,{paddingTopLeft:[46,170],paddingBottomRight:[46,140],maxZoom:14,animate:false});
-  pinos.forEach(({o,html},i)=>{
-    const mk=L.marker([o.lat,o.lng],{icon:L.divIcon({className:"",iconSize:[56,56],iconAnchor:[28,28],html}),title:o.title,alt:o.title,keyboard:true}).addTo(layer).on("click",()=>abreLugar(mk,o,fomos));
-    if(novos&&i<14)A(mk.getElement().querySelector(".mkf>span"),[{opacity:0,transform:"translateY(-70px) scale(.5)"},{opacity:1,offset:.3},{opacity:1,transform:"none"}],{duration:760,delay:360+i*70,easing:mola})});
+  if(!pts.length)map.setView([-14.5,-52],4,{animate:false});else if(pts.length===1)map.setView(pts[0],13,{animate:false});else map.fitBounds(pts,{paddingTopLeft:[54,170],paddingBottomRight:[54,140],maxZoom:14,animate:false});
+  pinos.forEach(({g,html},i)=>{
+    const o=g[0],rot=g[1]?`${nomeLugar(g)}, ${quantos(g,fomos)}`:o.title,mk=L.marker([o.lat,o.lng],{icon:L.divIcon({className:"",iconSize:[56,56],iconAnchor:[28,28],html}),title:rot,alt:rot,keyboard:true}).addTo(layer).on("click",()=>abreLugar(mk,g,fomos));
+    if(novos&&i<14)for(const e of mk.getElement().querySelectorAll(".mkf>*"))A(e,[{opacity:0,transform:"translateY(-70px) scale(.5)"},{opacity:1,offset:.3},{opacity:1,transform:"none"}],{duration:760,delay:360+i*70,easing:mola})});
   hidrata(map.getContainer());$("#mapMsg").innerHTML=pts.length?"":`<div class="mapmsg">${fomos?"Nenhuma memória com lugar marcado ainda. Ao guardar uma memória, escreva o lugar e toque em “Achar no mapa”.":"Nenhuma ideia com lugar marcado. Na ideia, escreva o lugar e toque em “Achar no mapa”."}</div>`;
 }
 
