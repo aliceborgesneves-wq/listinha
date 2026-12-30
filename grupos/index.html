@@ -206,7 +206,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-30-caderninhos";
+const VERSAO="2026-12-30-fio";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -743,25 +743,31 @@ function capaListinha(ms){
 const letraCapa=()=>document.fonts.load('60px "Letra da Listinha Forte"').catch(()=>{});
 const GRIFO='<svg viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true"><path d="M6 24C70 12 210 8 294 17" pathLength="1"/></svg>';
 function linhasDe(nome){
-  const ps=nome.trim().split(/\s+/),n=Math.min(ps.length,nome.length<=14?1:nome.length<=28?2:3),maior=ls=>Math.max(...ls.map(l=>l.length));
+  const ps=nome.trim().split(/\s+/),n=Math.min(ps.length,nome.length<=14?1:nome.length<=28?2:nome.length<=60?3:nome.length<=90?4:5),maior=ls=>Math.max(...ls.map(l=>l.length));
   const corta=(ps,k)=>{if(k===1)return [ps.join(" ")];let m=null;for(let i=1;i<=ps.length-k+1;i++){const l=[ps.slice(0,i).join(" "),...corta(ps.slice(i),k-1)];if(!m||maior(l)<maior(m))m=l}return m};
   return corta(ps,n);
 }
 const capaTexto=(nome,linha)=>{const ls=linhasDe(nome);return `<div class="cpa"><h2>${ls.map((l,i)=>`<span style="--i:${i}">${esc(l)}${i===ls.length-1?GRIFO:""}</span>`).join(" ")}</h2><p style="--i:${ls.length-1}">${esc(linha)}</p></div>`};
 function ajustaCapa(st){
-  const h=st.querySelector(".cpa h2");if(!h)return;const cabe=h.clientWidth;let f=Math.min(st.clientWidth*.176,st.clientHeight*.11,120);
-  h.style.fontSize=f+"px";const maior=Math.max(...[...h.children].map(x=>x.offsetWidth));if(maior>cabe)h.style.fontSize=Math.max(26,f*cabe/maior)+"px";
+  for(const h of st.querySelectorAll(".cpa h2,.fio h2")){
+    const cabe=h.clientWidth,mem=!!h.closest(".fio"),nl=h.children.length,f=mem?Math.min(st.clientWidth*.134,st.clientHeight*.08,84)*(nl>4?.6:nl>3?.75:1):Math.min(st.clientWidth*.176,st.clientHeight*.11,120);
+    h.style.fontSize=f+"px";const maior=Math.max(...[...h.children].map(x=>x.offsetWidth));if(maior>cabe)h.style.fontSize=Math.max(mem?16:26,f*cabe/maior)+"px";
+  }
 }
-/* Cada foto entra por cima da anterior, já aberta: primeiro a miniatura, que está no aparelho,
+/* Cada memória: o nome na letra da logo, e o grifo dele é um fio que atravessa a tela e segue na próxima.
+   O fio entra e sai sempre na mesma altura, para emendar quando uma tela empurra a outra. */
+const FIOS=["M-3 8C22 4 60 3 103 8","M-3 8C18 10 58 2 103 8","M-3 8C26 3 66 8 103 8"];
+const memTexto=(m,n)=>{const ls=linhasDe(m.title),r=resumo(m);return `<div class="cap fio" style="--i:${ls.length-1}"><svg viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true"><path d="${FIOS[n%3]}" pathLength="1"/></svg><h2>${ls.map((l,i)=>`<span style="--i:${i}">${esc(l)}</span>`).join(" ")}</h2><div class="dt"><small>${esc(fmtDate(m.date))}${m.place_name?", "+esc(m.place_name):""}</small>${r?`<p>${esc(r)}</p>`:""}</div></div>`};
+/* Cada foto entra pelo lado, já aberta, empurrando a anterior: primeiro a miniatura, que está no aparelho,
    e a nítida por cima dela. As duas próximas são trazidas antes da hora, e o tempo de cada
    uma só começa a contar quando ela aparece. A foto fica parada, sem aproximar. */
 function openStories({nome,linha,capa,ms,fim,fimLinha}){
   const slides=[{capa:capaTexto(nome,linha),f:capa,bg:"#f8f2e6"},
     ...ms.map(m=>({m,f:fotoStory(m)||null,bg:TINTV[catIdx(m.category_id)%4]})),
     {capa:capaTexto(fim,fimLinha),f:capa,bg:"#f8f2e6"}];
-  const DURA=3800;let i=-1,t=null,vez=0,atual=null;
-  openFull(`<div class="st" id="st"><div class="palco"></div><div class="prog">${slides.map(()=>"<i><b></b></i>").join("")}</div><button class="sx" type="button" aria-label="Fechar">${ic("Fecha",8)}</button><button class="tapl" type="button" aria-label="Voltar"></button><button class="tapr" type="button" aria-label="Avançar"></button><div class="txt"></div></div>`,(ov,close)=>{
-    const st=ov.querySelector("#st"),palco=st.querySelector(".palco"),txt=st.querySelector(".txt"),bars=[...st.querySelectorAll(".prog b")],camadas=new Map();
+  const DURA=4800,PASSA=620;let i=-1,t=null,vez=0,atual=null,lam=null;
+  openFull(`<div class="st" id="st"><div class="palco"></div><div class="prog"><i><b></b></i></div><button class="sx" type="button" aria-label="Fechar">${ic("Fecha",8)}</button><button class="tapl" type="button" aria-label="Voltar"></button><button class="tapr" type="button" aria-label="Avançar"></button><div class="txt"></div></div>`,(ov,close)=>{
+    const st=ov.querySelector("#st"),palco=st.querySelector(".palco"),txt=st.querySelector(".txt"),barra=st.querySelector(".prog b"),camadas=new Map();
     const abreImg=async(k,corte)=>{await traz(k,{frente:true});const u=foto(k);if(!u)throw 0;const im=new Image();im.alt="";im.decoding="sync";im.src=u;await im.decode();if(corte)im.style.objectPosition=`${+corte.x||50}% ${+corte.y||50}%`;return im};
     const camada=n=>{
       const f=slides[n]?.f;if(!f)return null;let c=camadas.get(n);if(c)return c;
@@ -775,13 +781,21 @@ function openStories({nome,linha,capa,ms,fim,fimLinha}){
       if(c&&!c.ok)await Promise.race([c.pronta,espera(2500)]);
       if(eu!==vez||!ov.isConnected||ov.classList.contains("indo"))return;
       const s=slides[n],k=s.m&&cat(s.m.category_id),sai=atual,el=c?.el||null;atual=el;
-      st.style.backgroundColor=s.bg;const temFoto=!!(s.f&&(!s.capa||c.ok));st.className="st"+(temFoto?" img":" plain")+(s.capa&&!temFoto?" claro":"");
-      if(el){palco.append(el);A(el,[{opacity:0,transform:`translateX(${volta?-6:6}%)`},{opacity:1,transform:"none"}],{duration:380}).then(()=>{if(atual===el)[...palco.children].forEach(x=>x!==el&&x.remove())})}
-      else if(sai)A(sai,[{opacity:1},{opacity:0}],{duration:300,fica:1}).then(()=>{if(atual!==sai)sai.remove();sai.getAnimations().forEach(a=>a.cancel())});
-      txt.innerHTML=s.capa||`${!s.f?`<div class="big" style="justify-content:flex-start;padding-top:90px;font-size:90px;color:var(--ink)" aria-hidden="true">${k?esc(k.emoji):ic("Memorias",4)}</div>`:""}<div class="cap" style="${s.f?"":"color:var(--ink)"}"><small>${esc(fmtDate(s.m.date))}${s.m.place_name?", "+esc(s.m.place_name):""}</small><h2>${esc(s.m.title)}</h2>${resumo(s.m)?`<p>${esc(resumo(s.m).length>160?resumo(s.m).slice(0,157)+"…":resumo(s.m))}</p>`:""}</div>`;
-      if(s.capa)ajustaCapa(st);
-      bars.forEach((b,q)=>{b.getAnimations().forEach(a=>a.cancel());b.style.transform=q<n||q===n&&reduced()?"none":""});
-      A(bars[n],[{transform:"scaleX(0)"},{transform:"none"}],{duration:DURA,easing:"linear",fica:1});
+      st.style.backgroundColor=s.bg;const temFoto=!!(s.f&&(!s.capa||c.ok));st.className="st"+(temFoto?" img":" plain")+(temFoto?"":" claro");
+      const novo=document.createElement("div"),velho=lam;lam=novo;novo.className="lam"+(temFoto?"":" claro");if(!temFoto)novo.style.background=s.bg;
+      novo.innerHTML=s.capa||`${!s.f?`<div class="big" style="justify-content:flex-start;padding-top:90px;font-size:90px;color:var(--ink)" aria-hidden="true">${k?esc(k.emoji):ic("Memorias",4)}</div>`:""}${memTexto(s.m,n)}`;
+      // O novo vai na frente dos outros; o que sobrou de um toque anterior sai na hora.
+      [...palco.children].forEach(x=>x!==sai&&x.remove());[...txt.children].forEach(x=>x!==velho&&x.remove());
+      if(el&&el!==sai)palco.append(el);txt.prepend(novo);ajustaCapa(st);
+      const d=volta?-1:1,anda=(x,de,ate)=>x&&A(x,[{transform:`translateX(${de}%)`},{transform:ate?`translateX(${ate}%)`:"none"}],{duration:PASSA,easing:"cubic-bezier(.65,0,.2,1)",fica:1});
+      if(velho&&!reduced()){
+        [sai,velho,el,novo].forEach(x=>x?.getAnimations().forEach(a=>a.cancel()));
+        velho.querySelector(".fio path")?.getAnimations().forEach(a=>a.finish());
+        if(sai!==el){anda(sai,0,-100*d);anda(el,100*d,0)}anda(velho,0,-100*d);
+        anda(novo,100*d,0).then(()=>{if(lam!==novo)return;sai!==el&&sai?.remove();velho.remove();[el,sai,novo].forEach(x=>x?.getAnimations().forEach(a=>a.cancel()))});
+      }else{if(sai!==el)sai?.remove();velho?.remove()}
+      barra.getAnimations().forEach(a=>a.cancel());const N=slides.length;barra.style.transform=`scaleX(${(n+1)/N})`;
+      if(!reduced())A(barra,[{transform:`scaleX(${n/N})`},{transform:`scaleX(${(n+1)/N})`}],{duration:DURA,easing:"linear",fica:1});
       t=setTimeout(()=>vai(n+1),DURA);
       // Só a próxima fica aberta à espera: foto grande aberta pesa na memória do celular.
       for(const q of camadas.keys())if(q!==n&&q!==n+1)camadas.delete(q);

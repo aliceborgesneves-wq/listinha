@@ -19,8 +19,8 @@ test("capa da retrospectiva",{timeout:90000},async t=>{
   await Promise.all(Object.entries({celular:devices["iPhone 13"],pequeno:{viewport:{width:320,height:568}},ipad:{viewport:{width:1180,height:820}}}).map(async([ap,conf])=>{
     const x=await nav.newContext({...conf,locale:"pt-BR",serviceWorkers:"block"});await x.route(FOTOS?/openstreetmap|komoot/:/fonts\.g|openstreetmap|komoot/,r=>r.abort());const p=await x.newPage();p.setDefaultTimeout(8000);p.on("pageerror",e=>erros.push(e.stack));
     const shot=async n=>{if(FOTOS){fs.mkdirSync(FOTOS,{recursive:true});await p.screenshot({path:path.join(FOTOS,`${ap}-${n}.png`)})}};
-    // Aqui a retrospectiva só anda com o toque: o tempo de cada tela (3800 ms) fica parado.
-    await p.addInitScript(()=>{const s=setTimeout;window.setTimeout=(f,ms,...a)=>ms===3800?0:s(f,ms,...a)});
+    // Aqui a retrospectiva só anda com o toque: o tempo de cada tela (4800 ms) fica parado.
+    await p.addInitScript(()=>{const s=setTimeout;window.setTimeout=(f,ms,...a)=>ms===4800?0:s(f,ms,...a)});
     const calma=()=>p.evaluate(()=>Promise.all(document.querySelector(".cpa").getAnimations({subtree:true}).map(a=>a.finished)));
     await p.goto(SITE);await p.fill("#em",email);await p.fill("#pw",SENHA);await p.getByRole("button",{name:"Entrar",exact:true}).click();await p.locator(".alb.meio [data-l]").waitFor();
     for(const [i,[nome,o]] of casos.entries()){
@@ -30,7 +30,10 @@ test("capa da retrospectiva",{timeout:90000},async t=>{
       await calma();
       const m=await p.evaluate(()=>({fora:[...document.querySelectorAll(".cpa h2 span,.cpa p")].filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>innerWidth||r.top<60||r.bottom>innerHeight}).length,texto:document.querySelector(".cpa h2").innerText.replace(/\s+/g," ").trim(),linha:document.querySelector(".cpa p").textContent,letra:document.fonts.check('40px "Letra da Listinha Forte"'),grifos:document.querySelectorAll(".cpa svg").length}));
       A.deepEqual(m,{fora:0,texto:nome,linha:"2 memórias de 2026",letra:true,grifos:1},ap+" "+nome);await shot(i+"-abertura");
-      await p.locator(".tapr").click();await p.locator(".st .cap h2",{hasText:"Dia 2026-03-14"}).waitFor();await p.waitForTimeout(500);if(!i)await shot("0-memoria");A.equal(await p.locator(".cpa").count(),0);
+      await p.locator(".tapr").click();await p.locator(".st .cap h2",{hasText:"Dia 2026-03-14"}).waitFor();await p.waitForTimeout(800);if(!i)await shot("0-memoria");
+      // Memória: uma barra só, o fio emendando de ponta a ponta e o nome inteiro dentro da tela.
+      A.deepEqual(await p.evaluate(()=>{const f=document.querySelector(".fio svg").getBoundingClientRect(),d=[...document.querySelectorAll(".fio path")].map(x=>x.getAttribute("d"));return {barras:document.querySelectorAll(".prog i").length,telas:document.querySelectorAll(".lam").length,fio:[Math.round(f.left),Math.round(f.width)===document.querySelector(".st").clientWidth,/^M-3 8C.* 103 8$/.test(d[0])],fora:[...document.querySelectorAll(".fio h2 span,.fio .dt")].filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>innerWidth||r.bottom>innerHeight}).length}}),{barras:1,telas:1,fio:[0,true,true],fora:0},ap+" "+nome);
+      A.equal(await p.locator(".cpa").count(),0);
       await p.locator(".tapr").click();await p.locator(".st .cap h2",{hasText:"05-02"}).waitFor();await p.locator(".tapr").click();await p.locator(".cpa",{hasText:"Que venham mais"}).waitFor();
       if(i%3===0){await calma();await shot(i+"-fim")}
       await p.locator(".sx").click();await p.locator(".st").waitFor({state:"detached"});await p.locator("#btnVolta").click();await p.locator("#livro").waitFor({state:"hidden"});
