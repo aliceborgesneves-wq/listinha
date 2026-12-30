@@ -44,20 +44,26 @@ function voar(de,para,dur){
     const q=b0.map((r,m)=>mix(r,b1[m],k));canto.push({borderRadius:q.map(r=>r/sx+"px").join(" ")+" / "+q.map(r=>r/sy+"px").join(" ")});
   }
   /* Quando uma ponta da viagem é um cartão, ele viaja junto, preso embaixo da foto: só a
-     parte do título e da data, recortada, nunca a moldura. Assim não há quadro branco vazio
-     em momento nenhum, e título e data chegam (ou saem) no mesmo passo da foto. */
-  const cartaoDe=e=>e.closest(".card,.gcard"),cd=cartaoDe(de),cp=cartaoDe(para),preso=[];
+     parte do título e da data, recortada. O contorno em volta da foto e o "7 fotos" vão por
+     cima dela, numa moldura sem fundo. Assim não há quadro branco vazio em momento nenhum,
+     e tudo chega (ou sai) no mesmo passo da foto, sem nada para aparecer depois do pouso. */
+  const cartaoDe=e=>e.closest(".card,.gcard"),cd=cartaoDe(de),cp=cartaoDe(para),preso=[];let mold=null;
   const prende=(c,capa,chega)=>{
-    const q=cx(c),f=cx(capa),dx=f.x-q.x,dy=f.y+f.h-q.y,kf=[];
-    c.style.transformOrigin="0 0";c.style.transition="none";c.style.zIndex=3;c.style.clipPath=`inset(${dy}px 0 0 0 round 0 0 8px 8px)`;if(getComputedStyle(c).position==="static")c.style.position="relative";
+    const q=cx(c),f=cx(capa),dx=f.x-q.x,dy=f.y+f.h-q.y,dt=f.y-q.y,kf=[],km=[],s=getComputedStyle(c),n0=capa.querySelector(".cnt");
+    c.style.transformOrigin="0 0";c.style.transition="none";c.style.zIndex=3;c.style.clipPath=`inset(${dy}px -10px -10px 0)`;if(s.position==="static")c.style.position="relative";
+    mold=document.createElement("div");mold.className="vmold";mold.setAttribute("aria-hidden","true");
+    mold.style.cssText=`width:${q.w}px;height:${dy}px;border:${s.borderTopWidth} solid ${s.borderTopColor};border-bottom:${getComputedStyle(capa).borderBottom};border-radius:${s.borderTopLeftRadius} ${s.borderTopRightRadius} 0 0;box-shadow:${s.boxShadow};font-family:${s.fontFamily.replace(/"/g,"'")}`;
+    if(n0)mold.append(n0.cloneNode(true));document.body.append(mold);
     for(let n=0;n<=N;n++){
       const u=n/N,k=n===N?1:SUAVE(u),w=mix(r0.w,r1.w,k),e=w/f.w,x=mix(r0.x,r1.x,k),y=mix(r0.y+r0.h,r1.y+r1.h,k),o=chega?(u-.45)/.45:1-u/.3;
       kf.push({transform:`translate(${x-dx*e-q.x}px,${y-dy*e-q.y}px) scale(${e})`,opacity:Math.max(0,Math.min(1,o))});
+      const ey=mix(r0.h,r1.h,k)/f.h;km.push({transform:`translate(${x-dx*e}px,${mix(r0.y,r1.y,k)-dt*ey}px) scale(${e},${ey})`,opacity:kf[n].opacity});
     }
+    A(mold,km,{duration:dur,easing:"linear",fica:1});
     A(c,kf,{duration:dur,easing:"linear",fica:1,guarda:preso});
   };
   const solta=c=>{if(c)for(const k of ["visibility","transformOrigin","transition","zIndex","clipPath","position"])c.style[k]=""};
-  const eu=voo={caixa:()=>cx(v),fim(){if(voo===eu)voo=null;v.remove();preso.forEach(x=>x.cancel());solta(cd);solta(cp);de.style.visibility=para.style.visibility=""}};
+  const eu=voo={caixa:()=>cx(v),fim(){if(voo===eu)voo=null;v.remove();mold?.remove();preso.forEach(x=>x.cancel());solta(cd);solta(cp);de.style.visibility=para.style.visibility=""}};
   (cp||para).style.visibility="hidden";const t={duration:dur,easing:"linear",fica:1},pronta=(f,ms)=>Promise.race([f?.decode?.().catch(()=>{}),espera(ms)]);
   return eu.chegou=(async()=>{
     await pronta(g,80);if(voo!==eu)return;
@@ -67,7 +73,7 @@ function voar(de,para,dur){
     await Promise.all(anda);if(voo!==eu)return;
     /* Cartão: a foto dele aparece por baixo da que voa (a mesma imagem, no mesmo lugar)
        e a que voa sai sem se ver a troca. Página: a foto se mistura. */
-    if(cp){preso.forEach(x=>x.cancel());solta(cp);para.style.visibility="";A(para.querySelector(".cnt"),[{opacity:0},{opacity:1}],{duration:220,delay:40});await espera(40);if(voo===eu)eu.fim();return}
+    if(cp){preso.forEach(x=>x.cancel());solta(cp);para.style.visibility="";await espera(40);if(voo===eu)eu.fim();return}
     await pronta(j,300);if(voo!==eu)return;
     para.style.visibility="";
     await A(v,[{opacity:1},{opacity:0}],{duration:140,easing:"linear",fica:1});if(voo===eu)eu.fim();

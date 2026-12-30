@@ -27,18 +27,24 @@ test("abrir e fechar memória",{timeout:90000},async t=>{
       const f=()=>{const v=document.querySelector(".vfoto"),um=document.querySelector(".full:not(#porta) .gal .um [data-v]"),r=v&&ve(v)?v.getBoundingClientRect():null;
         /* O pedaço de cartão que aparece sem a foto dele: a moldura vazia seria um quadro branco. */
         const solto=r&&[...document.querySelectorAll("#v-mem .card,#v-mem .gcard")].filter(e=>ve(e)&&!ve(e.querySelector(".cover"))).map(e=>{const q=e.getBoundingClientRect(),k=q.width/e.offsetWidth,m=getComputedStyle(e).clipPath.match(/inset\(([\d.]+)px/);return {topo:q.top+(m?+m[1]*k:0),x:q.left,w:q.width,o:+getComputedStyle(e).opacity}});
-        G.push({t:performance.now(),solto,v:r&&[r.x,r.y,r.width,r.height],um:!!um&&ve(um)&&[...um.querySelectorAll("img")].some(cheia),card:[...document.querySelectorAll("#v-mem .cover")].filter(ve).length,ms:document.querySelectorAll('.full:not(#porta) .ft').length&&Math.min(...[...document.querySelectorAll('.full:not(#porta) .ft')].map(e=>e.offsetHeight))});if(window.G)window.Q=requestAnimationFrame(f)};window.Q=requestAnimationFrame(f)});
+        const mo=document.querySelector(".vmold"),mr=mo?.getBoundingClientRect(),cn=mo?.querySelector(".cnt"),alvo=[...document.querySelectorAll("#v-mem .card")].find(e=>e.textContent.includes(window.ALVO)),ac=alvo?.querySelector(".cnt");
+        G.push({t:performance.now(),mold:mr&&{x:mr.x,y:mr.y,w:mr.width,b:mr.bottom,o:+getComputedStyle(mo).opacity,n:cn?.textContent},cnt:ac&&ve(ac)?+getComputedStyle(ac).opacity:0,solto,v:r&&[r.x,r.y,r.width,r.height],um:!!um&&ve(um)&&[...um.querySelectorAll("img")].some(cheia),card:[...document.querySelectorAll("#v-mem .cover")].filter(ve).length,ms:document.querySelectorAll('.full:not(#porta) .ft').length&&Math.min(...[...document.querySelectorAll('.full:not(#porta) .ft')].map(e=>e.offsetHeight))});if(window.G)window.Q=requestAnimationFrame(f)};window.Q=requestAnimationFrame(f)});
     await faz();await p.waitForTimeout(ms);return p.evaluate(()=>{cancelAnimationFrame(Q);return G})};
   const confere=(g,nome,sobe)=>{const v=g.filter(q=>q.v);A.ok(v.length>12,nome+": poucos quadros com a foto viajando: "+v.length);
     const w=v.map(q=>q.v[2]);for(let i=1;i<w.length;i++)A.ok(sobe?w[i]>=w[i-1]-.6:w[i]<=w[i-1]+.6,`${nome}: voltou no quadro ${i}: ${w[i-1]} → ${w[i]}`);
     // Nunca há moldura vazia: do cartão só aparecem título e data, colados embaixo da foto.
     const s=v.flatMap(q=>q.solto.map(e=>[e,q.v]));A.ok(s.length>3,nome+": título e data não acompanharam a foto");
     for(const [e,f] of s){A.ok(Math.abs(e.topo-f[1]-f[3])<4,`${nome}: quadro vazio, começa em ${e.topo} e a foto acaba em ${f[1]+f[3]}`);A.ok(Math.abs(e.x-f[0])<4&&Math.abs(e.w-f[2])<8,nome+": o título desgrudou da foto")}
+    // O contorno e o número de fotos andam colados na foto, e ao fechar já chegam inteiros.
+    const o=v.filter(q=>q.mold);A.ok(o.length>8,nome+": o contorno não acompanhou a foto");
+    for(const q of o){const m=q.mold,f=q.v;A.ok(Math.abs(m.x-f[0])<4&&Math.abs(m.y-f[1])<4&&Math.abs(m.x+m.w-f[0]-f[2])<4&&Math.abs(m.b-f[1]-f[3])<4,nome+": o contorno desgrudou da foto");A.match(m.n,/^\d+ fotos?$/)}
+    if(sobe)A.ok(o[0].mold.o>.7,nome+": o contorno sumiu de uma vez");
+    else{A.ok(o.at(-1).mold.o>.99,nome+": o contorno não chegou com a foto");const n=g.slice(g.findIndex(q=>q.v)).map(q=>Math.max(q.mold?.o||0,q.cnt)),k=n.findIndex(q=>q>.02);for(let i=k+1;i<n.length;i++)A.ok(n[i]>=n[i-1]-.01,`${nome}: o número de fotos piscou no quadro ${i}`)}
     // Do começo da viagem em diante sempre há foto: a que viaja ou a do lugar de chegada.
     const i0=g.findIndex(q=>q.v);g.slice(i0).forEach((q,i)=>A.ok(q.v||(sobe?q.um:q.card===3),`${nome}: sem foto no quadro ${i}`))};
   const abre=n=>p.locator(".card",{hasText:n}).tap(),fecha=()=>p.locator(".full:not(#porta) #bk").tap(),calmo=()=>p.waitForFunction(()=>!document.querySelector(".indo,.vfoto"));
   for(const [n,m] of [["Jantar",m1],["Show",m2]]){
-    const a=await grava(()=>abre(n));confere(a,"abrir "+n,true);
+    await p.evaluate(n=>window.ALVO=n,n);const a=await grava(()=>abre(n));confere(a,"abrir "+n,true);
     // Todas as miniaturas prontas assim que a foto termina de crescer.
     A.ok(await p.locator(".gal .ft [data-v]>img:first-child").evaluateAll(is=>is.every(i=>i.complete&&i.naturalWidth)));
     A.equal(await p.locator(".gal .alta").count(),0,"a nítida ainda está chegando");await p.locator(".gal .um .alta").waitFor();await p.waitForTimeout(350);
