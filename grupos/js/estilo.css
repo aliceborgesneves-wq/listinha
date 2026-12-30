@@ -250,8 +250,8 @@ h2.sec{font-family:var(--tit);font-weight:600;font-size:22.7px;line-height:1.2;m
 .st .big .ic{width:72px;height:72px}.lam{position:absolute;inset:0;pointer-events:none}
 /* memória na retrospectiva: o fio (--fh de altura) passa logo abaixo do nome, sempre na mesma altura da tela */
 .lam{--fh:min(14vw,9dvh,76px);--base:calc(max(136px,15.5dvh) + var(--sab))}.fio{position:absolute;inset:0;z-index:3;color:#fff}.lam.claro .fio{color:var(--ink)}
-.lin{position:absolute;z-index:2;left:0;width:100%;height:var(--fh);bottom:calc(var(--base) - var(--fh)*.62);overflow:visible}.fio .lin{z-index:auto}
-.lin path{fill:none;stroke:#ffd666;stroke-width:5;stroke-linecap:round;stroke-dasharray:1 2;stroke-dashoffset:0}
+.traco-ano{position:absolute;z-index:2;left:0;width:100%;height:var(--fh);bottom:calc(var(--base) - var(--fh)*.62);overflow:visible}.fio .traco-ano{z-index:auto}
+.traco-ano path{fill:none;stroke:#ffd666;stroke-width:5;stroke-linecap:round;stroke-dasharray:1 2;stroke-dashoffset:0}
 .fio h2{position:absolute;left:7%;right:6%;bottom:var(--base);margin:0;font:400 50px/1.2 "Letra da Listinha Forte","Letra da Listinha",var(--tit);white-space:nowrap}
 .fio h2 span{display:block;width:max-content;animation:escreve .75s calc(.45s + var(--i)*.45s) both cubic-bezier(.45,.1,.4,1)}
 .fio .dt{position:absolute;left:7%;right:6%;max-width:680px;top:calc(100% - var(--base) + var(--fh)*.45 + 5px);line-height:1.35;animation:sobe .6s calc(1.2s + var(--i)*.3s) both var(--solta)}
