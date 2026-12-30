@@ -418,3 +418,8 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 .exc b{display:block;font:600 20px/1.25 var(--tit);overflow-wrap:anywhere;text-wrap:balance}
 .exc p{margin:8px 0 16px;font-size:15.5px;line-height:1.42;text-wrap:pretty}
 .exc .btn{width:100%;min-height:48px}.exc .btn+.btn{margin-top:8px;border-color:transparent;background:none}
+
+/* Tutorial: moldura por cima de tudo, com o app de exemplo dentro. */
+#tutorial{position:fixed;inset:0;z-index:90;background:var(--desk)}html.ios-alto #tutorial{position:absolute;bottom:auto;height:var(--alto)}
+#tutorial p{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--muted)}#tutorial.abriu p{display:none}
+#tutorial iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .3s}#tutorial.abriu iframe{opacity:1}
