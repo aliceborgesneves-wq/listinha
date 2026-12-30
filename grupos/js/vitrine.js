@@ -99,10 +99,7 @@ function medir(){
   const P=V_.pal,W=P?.clientWidth,h=P?.clientHeight;if(!W||!h)return false;
   const cw=Math.round(Math.max(130,Math.min(W*.7,(h-64)/1.42,W<700?330:460))),el=$("#v-hub");V_.cw=cw;V_.passo=Math.round(cw*.92);
   el.style.setProperty("--cw",cw+"px");el.style.setProperty("--ch",Math.round(cw*1.42)+"px");
-  P.querySelector(".palco").style.width=W+"px";P.querySelector(".tri").style.width=W+(N_()-1)*V_.passo+"px";P.querySelectorAll(".tri>i").forEach((s,i)=>s.style.left=i*V_.passo+"px");
-  // O título fica no meio do vão entre o topo e o caderninho, seja qual for a altura da tela.
-  const t=el.querySelector(".tit"),ini=t.previousElementSibling,de=ini.offsetTop+ini.offsetHeight,ate=P.offsetTop+(h-cw*1.42)/2-4;
-  t.style.transform=`translateY(${Math.max(0,Math.round((de+ate-t.offsetHeight)/2-t.offsetTop))}px)`;return true;
+  P.querySelector(".palco").style.width=W+"px";P.querySelector(".tri").style.width=W+(N_()-1)*V_.passo+"px";P.querySelectorAll(".tri>i").forEach((s,i)=>s.style.left=i*V_.passo+"px");return true;
 }
 // Põe uma listinha no meio, sem animar.
 function centra(id){
