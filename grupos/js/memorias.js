@@ -39,7 +39,7 @@ function telaViva(ov,html,liga){
   const pg=ov.querySelector(".pg");let ultimo=null;
   const draw=()=>{const h=html();if(h===null||h===ultimo)return;
     if(ultimo!==null&&(pg.querySelector(".confirm")||[...pg.querySelectorAll("textarea,input")].some(i=>i.value&&i.value!==i.defaultValue)||pg.querySelector("button[disabled],.mexendo")))return;
-    ultimo=h;const y=pg.scrollTop;pg.innerHTML=h;pg.scrollTop=y;liga(pg)};
+    ultimo=h;const y=pg.scrollTop;pg.innerHTML=h;hidrata(pg);pg.scrollTop=y;liga(pg)};
   // Quem já trocou um pedacinho na tela avisa, para ela não se redesenhar inteira à toa.
   draw.troca=()=>{const igual=html()===ultimo;return ()=>{if(igual)ultimo=html()}};
   draw();S.telas.add(draw);ov._onclose=()=>S.telas.delete(draw);return draw;
@@ -273,14 +273,9 @@ function memCard(m){
   return `<button class="card" type="button" data-mem="${esc(m.id)}">${memCover(m)}<span class="ct"><b>${esc(m.title)}</b><small>${esc(fmtShort(m.date))} ${parseD(m.date).getFullYear()}</small>${x?`<small class="ex">${x}</small>`:""}</span></button>`;
 }
 /* As miniaturas das memórias que estão na tela chegam antes do toque, poucas por vez. */
-const quente=new Set(),fila=[];let baixando=0;
-function puxaFila(){
-  while(baixando<3&&fila.length){const i=new Image(),fim=()=>{baixando--;puxaFila()};baixando++;i.onload=i.onerror=fim;i.src=fila.shift()}
-}
 function aquece(id,ja){
   const m=S.mems.find(x=>x.id===id);if(!m)return;
-  const us=m.media.slice(0,12).filter(temImg).map(mediaThumb).filter(u=>u&&!quente.has(u));us.forEach(u=>quente.add(u));
-  if(ja)us.forEach(u=>{new Image().src=u});else{fila.push(...us);puxaFila()}
+  const ks=m.media.slice(0,12).filter(temImg).map(chaveThumb);for(const k of ja?ks.reverse():ks)traz(k,{frente:ja});
 }
 const olho=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){olho.unobserve(e.target);if(!navigator.connection?.saveData)aquece(e.target.dataset.mem)}}));
 document.addEventListener("pointerdown",e=>{const b=e.target.closest?.("[data-mem]");if(b)aquece(b.dataset.mem,true)},{passive:true});
@@ -295,7 +290,7 @@ function openMemory(id,de){
     ${co?`<button class="dentro" type="button" id="co"><small>dentro de</small> <b>${esc(co.title)}</b> <span aria-hidden="true">›</span></button>`:""}
     <div class="mh"><small>${esc(fmtLong(m.date))}</small><h1>${esc(m.title)}</h1>${m.place_name?`<span class="lug">${ic("Mapa",8)}<a href="${esc(mapsUrl(m))}" target="_blank" rel="noopener">${esc(m.place_name)}</a></span>`:""}${m.created_by&&grupo()?`<small>${m.copied_at?"Copiada":"Guardada"} por ${esc(nomeDe(m.created_by))}</small>`:""}${m.copied_at?`<small>Cópia de outra listinha, feita em ${esc(fmtDate(m.copied_at.slice(0,10)))}. O que mudar lá não muda aqui.</small>`:""}</div>
     ${g.length?`<div class="quem">${rostos(g,6)}<span>${esc(junta(g.map(p=>p.name)))}</span></div>`:""}
-    ${media.length?`<div class="gal">${media.map((x,i)=>`<div class="ft${i?"":" um"}"${x.row?toqueCurte(m,"media_id:"+x.row,(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}><button type="button" data-v="${i}" aria-label="Abrir ${x.kind==="video"?"vídeo":"foto"} ${i+1}">${temImg(x)?`<img src="${esc(mediaThumb(x))}" alt="" draggable="false"${i>14?' loading="lazy"':""}${i===0?` style="${capaStyle(capaOf(m))}"`:""}>`:""}${x.kind==="video"?`<span class="th"><span class="play">▶</span></span>`:""}</button>${x.row?curteHtml(m,"media_id:"+x.row,"mini",(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}</div>`).join("")}</div>`:""}
+    ${media.length?`<div class="gal">${media.map((x,i)=>`<div class="ft${i?"":" um"}"${x.row?toqueCurte(m,"media_id:"+x.row,(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}><button type="button" data-v="${i}" aria-label="Abrir ${x.kind==="video"?"vídeo":"foto"} ${i+1}">${temImg(x)?imgF(chaveThumb(x),i===0?capaStyle(capaOf(m)):"",' draggable="false"'):""}${x.kind==="video"?`<span class="th"><span class="play">▶</span></span>`:""}</button>${x.row?curteHtml(m,"media_id:"+x.row,"mini",(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}</div>`).join("")}</div>`:""}
     ${ed?`<div class="row" style="margin-top:10px"><label class="btn botao">＋ Fotos<input class="sr" type="file" id="mf" accept="image/*" multiple></label>${media.length>1?`<button class="btn" type="button" id="or">Mudar ordem</button>`:""}${g.length||!grupo()?"":`<button class="btn" type="button" id="qm">Marcar quem estava</button>`}<span class="hint" id="up" role="status" style="margin:0"></span></div>`:""}
     <h2 class="sec">Comentários</h2>${ns.length?`<ul class="coms">${ns.map((n,i)=>{const meu=ed&&!n.author_name&&(n.created_by===S.me||n.velho&&!n.created_by&&souAdmin()),tira=ed&&(meu||!n.velho&&(souAdmin()||n.created_by===S.me)),de=esc(autorDe(n));
       return `<li${toqueCurte(m,n.k,"comentário de "+autorDe(n))}>${av(n.author_name?{name:n.author_name}:membro(n.created_by)||{name:n.created_by?"?":"♥"})}<div><b>${de}</b> <small>${esc(new Date(quando(n)).toLocaleDateString("pt-BR",{day:"numeric",month:"short"}))}${n.updated_at?" · editado":""}</small><p>${esc(n.text)}</p><div class="pec">${curteHtml(m,n.k,"linha","comentário de "+autorDe(n))}${meu?`<button class="liga" type="button" data-en="${i}">Editar</button>`:""}</div><div class="cfi"></div></div>${tira?`<button class="xis" type="button" data-tc="${i}" aria-label="Apagar comentário de ${de}">✕</button>`:""}</li>`}).join("")}</ul>${ed&&!S.mems.some(q=>q.likes.some(l=>l.user_id===S.me))?`<p class="hint">Dois toques num comentário ou numa foto para curtir.${media.length>1?" Segure uma foto para arrastar.":""}</p>`:""}`:ed?"":`<p class="hint">Nenhum comentário.</p>`}
@@ -309,7 +304,7 @@ function openMemory(id,de){
        por cima quando termina de chegar. Assim o lugar dela nunca fica vazio. */
     const nitida=(b,x)=>{
       if(!b||x.kind!=="photo"||!x.thumb||!blob(x.id))return;
-      if(alta?.id!==x.id){const i=new Image();i.className="alta";i.alt="";i.draggable=false;i.src=blob(x.id);alta={id:x.id,i,ok:false}}
+      if(alta?.id!==x.id){const i=new Image();i.className="alta";i.alt="";i.draggable=false;i.src=foto(x.id);alta={id:x.id,i,ok:false}}
       const a=alta,poe=()=>{a.i.style.cssText=b.querySelector("img").style.cssText;b.append(a.i)};
       if(a.ok){poe();return}
       // Espera a foto terminar de crescer: abrir uma imagem grande no meio do movimento trava o quadro.
@@ -463,9 +458,9 @@ function openColForm(c){
 }
 function colCard(c){
   const fs=filhas(c),m=comoMem(c),f=m.media.filter(x=>x.kind==="photo").length,tem=temImg(capaMedia(m));
-  return `<button class="gcard" type="button" data-col="${esc(c.id)}"><span class="cover">${tem?`<img src="${esc(mediaThumb(capaMedia(m)))}" alt="" loading="lazy" style="${capaStyle(capaOf(m))}">`:`<span aria-hidden="true">${ic("Memorias",4)}</span>`}<span class="etq">memória maior</span></span>
+  return `<button class="gcard" type="button" data-col="${esc(c.id)}"><span class="cover">${tem?imgF(chaveThumb(capaMedia(m)),capaStyle(capaOf(m))):`<span aria-hidden="true">${ic("Memorias",4)}</span>`}<span class="etq">memória maior</span></span>
   <span class="ct"><b>${esc(c.title)}</b><small>${esc([periodo(c),pl(fs.length,"memória dentro","memórias dentro"),f?pl(f,"foto","fotos"):""].filter(Boolean).join(" · "))}</small>
-  ${fs.length?`<span class="minis" aria-hidden="true">${fs.slice(0,5).map(x=>{const k=capaMedia(x);return `<i>${temImg(k)?`<img src="${esc(mediaThumb(k))}" alt="" loading="lazy">`:(cat(x.category_id)?esc(cat(x.category_id).emoji):ic("Memorias",5))}</i>`}).join("")}${fs.length>5?`<i>+${fs.length-5}</i>`:""}</span>`:""}</span></button>`;
+  ${fs.length?`<span class="minis" aria-hidden="true">${fs.slice(0,5).map(x=>{const k=capaMedia(x);return `<i>${temImg(k)?imgF(chaveThumb(k)):(cat(x.category_id)?esc(cat(x.category_id).emoji):ic("Memorias",5))}</i>`}).join("")}${fs.length>5?`<i>+${fs.length-5}</i>`:""}</span>`:""}</span></button>`;
 }
 function openColecao(id){
   const acha=()=>colDe(id);if(!acha())return;

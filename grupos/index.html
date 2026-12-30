@@ -168,12 +168,12 @@ async function buscaDados(gid){
 let preCarregou=false;
 async function preCarrega(){
   if(preCarregou||!S.lists)return;preCarregou=true;
-  await espera(1500);
+  await espera(300);
   for(const l of S.lists.filter(x=>!x.arquivo&&!x.deleted_at)){
     let tem=false;try{tem=!!localStorage.getItem(DADOS+l.id)}catch(_){}
-    if(tem||S.g)continue;
-    try{const d=await buscaDados(l.id);if(d)guardaDados(l.id,d)}catch(_){}
-    await espera(300);
+    if(tem)try{const d=JSON.parse(localStorage.getItem(DADOS+l.id));await aqueceListinha(l.id,d.mems.map(mapMem));continue}catch(_){}
+    await espera(300);if(S.g)continue;
+    try{const d=await buscaDados(l.id);if(d){guardaDados(l.id,d);await aqueceListinha(l.id,d.mems.map(mapMem))}}catch(_){}
   }
 }
 async function carrega(){
@@ -192,6 +192,7 @@ async function carrega(){
         if(fimAbre){const t0=Date.now();while(fimAbre&&Date.now()-t0<1200)await espera(40);if(!meu())return}
         S.ready=true;S.failed=false;renderAll();
         const novas=await signMissing([S.g.cover_path,...S.mems.flatMap(x=>x.media.flatMap(y=>[y.id,y.thumb]))]);if(novas&&meu())renderAll();
+        if(meu()){adianta();limpaFotos(gid,S.mems)}
         if(meu()&&await encolhe([S.g.cover_path])&&meu())renderAll();
       }
     }
@@ -205,7 +206,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-30-ordem-e-toques";
+const VERSAO="2026-12-30-rapida";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -298,6 +299,7 @@ function renderAll(){
   if(S.tab==="mapa")renderMapa();
   if(S.tab==="retro")renderRetro();
   for(const f of [...S.telas])f();
+  hidrata(document);
 }
 
 /* ---------- lista ---------- */
@@ -360,7 +362,7 @@ function openSheet(title,html,mount,opts={}){
   const ov=document.createElement("div");ov.className="ov";
   ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="shd"><h2>${esc(title)}</h2><button class="bt x" type="button" aria-label="Fechar">${ic("Fecha",8)}</button></div><div class="sb">${html}</div></div>`;
   if([...document.querySelectorAll(".full")].some(e=>e.id!=="porta"))ov.classList.add("cima");
-  const foi=document.activeElement,n=nasce||deOnde();nasce=null;document.body.appendChild(ov);recua();let aberta=true;
+  const foi=document.activeElement,n=nasce||deOnde();nasce=null;document.body.appendChild(ov);hidrata(ov);recua();let aberta=true;
   const close=()=>{if(!aberta||opts.busy&&opts.busy())return;aberta=false;tiraFolha(ov,volta);const i=stack.indexOf(close);if(i>=0)stack.splice(i,1);if(foi?.isConnected&&!stack.length)foi.focus({preventScroll:true});opts.onClose&&opts.onClose()};
   puxa(ov,close);const fo=ov.querySelector(".sheet"),volta=n?.el;
   // Toda folha cresce de dentro do que foi tocado (balão, Sortear uma, a linha da ideia); os campos chegam um atrás do outro.
@@ -377,7 +379,7 @@ function openSheet(title,html,mount,opts={}){
 }
 function openFull(html,mount,cls="full"){
   const ov=document.createElement("div");ov.className=cls;ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");
-  ov.innerHTML=html;document.body.appendChild(ov);
+  ov.innerHTML=html;document.body.appendChild(ov);hidrata(ov);
   let aberta=true;
   const close=()=>{if(!aberta)return;aberta=false;if(ov._sai)ov._sai();else tiraTela(ov);const i=stack.indexOf(close);if(i>=0)stack.splice(i,1);ov._onclose&&ov._onclose()};
   stack.push(close);mount&&mount(ov,close);return close;
@@ -554,7 +556,7 @@ async function uploadOne(file){
   let t=null;if(thumb){try{t=await put(thumb,"jpg","image/jpeg")}catch(_){}}
   return {id:p,thumb:t,kind:"photo"};
 }
-const mediaThumb=m=>blob(m.thumb||m.id);
+const mediaThumb=m=>foto(m.thumb||m.id);
 
 /* ---------- capas (memórias e telas: js/memorias.js) ---------- */
 const temImg=x=>x&&(x.thumb||x.kind==="photo");
@@ -566,7 +568,7 @@ function memCover(m){
   const ph=(m.media||[]).filter(x=>x.kind==="photo").length,vi=(m.media||[]).filter(x=>x.kind==="video").length;
   const cnt=[ph?pl(ph,"foto","fotos"):"",vi?pl(vi,"vídeo","vídeos"):""].filter(Boolean).join(" · ");
   const bg=TINTV[catIdx(m.category_id)%4];
-  return `<span class="cover" style="background:${bg}">${f&&(f.thumb||f.kind==="photo")?`<img src="${esc(mediaThumb(f))}" alt="" loading="lazy" style="${capaStyle(capaOf(m))}">`:`<span aria-hidden="true">${c?esc(c.emoji):ic("Memorias",4)}</span>`}${cnt?`<span class="cnt">${cnt}</span>`:""}</span>`;
+  return `<span class="cover" style="background:${bg}">${f&&(f.thumb||f.kind==="photo")?imgF(chaveThumb(f),capaStyle(capaOf(m))):`<span aria-hidden="true">${c?esc(c.emoji):ic("Memorias",4)}</span>`}${cnt?`<span class="cnt">${cnt}</span>`:""}</span>`;
 }
 // Arrastar e dar zoom numa foto. k = {x,y,z} vai sendo atualizado.
 function enquadrar(cr,zm,k){
@@ -633,7 +635,7 @@ function openViewer(media,start,de){
 
 /* ---------- mapa ---------- */
 let map=null,layer=null,vistaAntes=null,mapaSig="",escolhido=null;
-const fotoMem=m=>{const cm=capaMedia(m),f=temImg(cm)?cm:(m.media||[]).find(temImg);return f?`<img src="${esc(mediaThumb(f))}" alt="" style="${f===cm?capaStyle(capaOf(m)):""}">`:""};
+const fotoMem=m=>{const cm=capaMedia(m),f=temImg(cm)?cm:(m.media||[]).find(temImg);return f?imgF(chaveThumb(f),f===cm?capaStyle(capaOf(m)):""):""};
 window.addEventListener("resize",()=>setTimeout(()=>map?.invalidateSize(),100));
 function fechaLugar(volta){
   const c=$("#v-mapa .lugar");if(c){c.classList.remove("lugar");c.remove()}
@@ -647,7 +649,7 @@ function abreLugar(mk,o,fomos){
   map.flyTo(map.unproject(map.project([o.lat,o.lng],z).add([0,map.getSize().y*.07]),z),z,{duration:.7,animate:!reduced()});
   const c=cat(o.category_id),d=document.createElement("div");d.className="lugar "+TINT[catIdx(o.category_id)%4];
   d.innerHTML=`<span class="lf">${fomos&&fotoMem(o)||(c?esc(c.emoji):ic("Memorias",5))}</span><div><b>${esc(o.title)}</b><small>${esc(fomos?[o.place_name,`${fmtShort(o.date)} ${parseD(o.date).getFullYear()}`].filter(Boolean).join(", "):o.place_name||"")}</small></div><button class="btn pri" type="button">${fomos?"Ver memória":"Ver ideia"}</button>`;
-  $("#v-mapa").append(d);A(d,[{transform:"translateY(70px) scale(.9)",opacity:0},{opacity:1,offset:.35},{transform:"none",opacity:1}],{duration:640,delay:tinha?80:220,easing:mola});
+  $("#v-mapa").append(d);hidrata(d);A(d,[{transform:"translateY(70px) scale(.9)",opacity:0},{opacity:1,offset:.35},{transform:"none",opacity:1}],{duration:640,delay:tinha?80:220,easing:mola});
   d.querySelector("button").onclick=()=>fomos?openMemory(o.id,d.querySelector(".lf")):openItem(o.id);
 }
 function renderMapa(){
@@ -684,7 +686,7 @@ function renderMapa(){
   pinos.forEach(({o,html},i)=>{
     const mk=L.marker([o.lat,o.lng],{icon:L.divIcon({className:"",iconSize:[56,56],iconAnchor:[28,28],html}),title:o.title,alt:o.title,keyboard:true}).addTo(layer).on("click",()=>abreLugar(mk,o,fomos));
     if(novos&&i<14)A(mk.getElement().querySelector(".mkf>span"),[{opacity:0,transform:"translateY(-70px) scale(.5)"},{opacity:1,offset:.3},{opacity:1,transform:"none"}],{duration:760,delay:360+i*70,easing:mola})});
-  $("#mapMsg").innerHTML=pts.length?"":`<div class="mapmsg">${fomos?"Nenhuma memória com lugar marcado ainda. Ao guardar uma memória, escreva o lugar e toque em “Achar no mapa”.":"Nenhuma ideia com lugar marcado. Na ideia, escreva o lugar e toque em “Achar no mapa”."}</div>`;
+  hidrata(map.getContainer());$("#mapMsg").innerHTML=pts.length?"":`<div class="mapmsg">${fomos?"Nenhuma memória com lugar marcado ainda. Ao guardar uma memória, escreva o lugar e toque em “Achar no mapa”.":"Nenhuma ideia com lugar marcado. Na ideia, escreva o lugar e toque em “Achar no mapa”."}</div>`;
 }
 
 /* ---------- retrô ---------- */
@@ -714,7 +716,7 @@ function renderRetro(){
   hl.push(["Primeira do ano",`${R.ms[0].title}, ${fmtShort(R.ms[0].date)}`]);
   if(R.ms.length>1)hl.push(["Última do ano",`${R.ms[R.ms.length-1].title}, ${fmtShort(R.ms[R.ms.length-1].date)}`]);
   if(R.mostPics&&(R.mostPics.media||[]).length)hl.push(["A mais fotografada",`${R.mostPics.title} (${pl(R.mostPics.media.length,"foto","fotos")})`]);
-  const mos=R.ms.flatMap(m=>(m.media||[]).filter(x=>x.kind==="photo").map(x=>({x,m}))).slice(0,36);
+  const mos=mosaicoDe(R.ms);
   const mudou=poe(el,`<div class="chips" role="toolbar" aria-label="Ano">${years.map(a=>`<button class="chip cl" type="button" data-y="${a}" aria-pressed="${a===y}">${a}</button>`).join("")}</div>
   <div class="stats">${[[R.ms.length,"memória","memórias"],[R.photos.length,"foto","fotos"],[R.newIdeas,"ideia nova","ideias novas"],[R.places,"lugar","lugares"]].map(([n,um,mais],i)=>`<div class="stat c${i}"><b data-n="${n}">${n}</b><span>${n===1?um:mais}</span></div>`).join("")}</div>
   <div class="actions"><button class="btn pri" type="button" id="play">${ic("Retro")}Assistir a retrospectiva</button></div>
@@ -722,34 +724,52 @@ function renderRetro(){
   <div class="bars" role="img" aria-label="Memórias por mês em ${y}">${R.months.map((n,i)=>`<div class="bar${n===mx&&n>0?" top":""}"><span>${n||""}</span><i style="height:${Math.round(n/mx*100)}%"></i></div>`).join("")}</div>
   <div class="bl" aria-hidden="true">${MES3.map(m=>`<span>${m[0].toUpperCase()}</span>`).join("")}</div>
   <h2 class="sec">Destaques</h2><ul class="hl">${hl.map(([a,b])=>`<li><small>${esc(a)}</small>${esc(b)}</li>`).join("")}</ul>
-  ${mos.length?`<h2 class="sec">Mosaico</h2><div class="mosaic">${mos.map(({x,m})=>`<button type="button" data-mem="${esc(m.id)}" aria-label="${esc(m.title)}"><img src="${esc(mediaThumb(x))}" alt="" loading="lazy"></button>`).join("")}</div>`:""}`);
+  ${mos.length?`<h2 class="sec">Mosaico</h2><div class="mosaic">${mos.map(({x,m})=>`<button type="button" data-mem="${esc(m.id)}" aria-label="${esc(m.title)}">${imgF("m:"+chaveThumb(x))}</button>`).join("")}</div>`:""}`);
   if(mudou&&!reduced()){el.querySelectorAll(".bar i").forEach((b,i)=>A(b,[{transform:"scaleY(0)"},{transform:"none"}],{duration:750,delay:260+i*45,easing:mola}));
     el.querySelectorAll("[data-n]").forEach(b=>{const v=+b.dataset.n,t0=performance.now()+150,f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/800));b.textContent=Math.round(v*(1-Math.pow(1-k,3)));if(k<1&&b.isConnected)requestAnimationFrame(f)};b.textContent=0;requestAnimationFrame(f)})}
   el.querySelectorAll("[data-y]").forEach(b=>b.onclick=()=>{S.retroYear=+b.dataset.y;renderRetro();const n=el.querySelector(`[data-y="${S.retroYear}"]`);n?.focus({preventScroll:true});marcaTexto(n)});
   el.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>openMemory(b.dataset.mem,b));
   const pend=S.items.filter(i=>!isDone(i)).length;
+  aqueceStories(R.ms);
   el.querySelector("#play").onclick=()=>openStories({titulo:String(y),linha:`${pl(R.ms.length,"memória","memórias")} em ${S.g.name}`,ms:R.ms,fim:"Que venham mais",fimLinha:pend?pl(pend,"ideia ainda espera","ideias ainda esperam")+" na lista.":"A lista está zerada. Hora de sonhar mais."});
 }
+/* Cada foto entra por cima da anterior, já aberta: primeiro a miniatura, que está no aparelho,
+   e a nítida por cima dela. As duas próximas são trazidas antes da hora, e o tempo de cada
+   uma só começa a contar quando ela aparece. A foto fica parada, sem aproximar. */
 function openStories({titulo,linha,ms,fim,fimLinha}){
   const grande=titulo.length>8?' style="font-size:44px"':"";
   const slides=[{big:`<h2${grande}>${esc(titulo)}</h2><p>${esc(linha)}</p>`,bg:"#2c2f3a"},
-    ...ms.map(m=>{const c0=capaMedia(m),f=temImg(c0)?c0:(m.media||[]).find(temImg);return {m,img:f?(f.kind==="photo"?blob(f.id):blob(f.thumb)):null,bg:TINTV[catIdx(m.category_id)%4]}}),
+    ...ms.map(m=>({m,f:fotoStory(m)||null,bg:TINTV[catIdx(m.category_id)%4]})),
     {big:`<h2 style="font-size:44px">${esc(fim)}</h2><p>${esc(fimLinha)}</p>`,bg:"#e2655d"}];
-  let i=0,t=null;
-  openFull(`<div class="st" id="st"></div>`,(ov,close)=>{
-    const st=ov.querySelector("#st");
-    const draw=()=>{clearTimeout(t);const s=slides[i];
-      st.style.backgroundColor=s.bg;st.className="st"+(s.img?" img":" plain");
-      const c=s.m&&cat(s.m.category_id);
-      st.innerHTML=(s.img?`<span class="qd"><img src="${esc(s.img)}" alt=""></span>`:"")+`<div class="prog">${slides.map((_,k)=>`<i><b style="width:${k<i?100:0}%"></b></i>`).join("")}</div><button class="sx" type="button" aria-label="Fechar">${ic("Fecha",8)}</button><button class="tapl" type="button" aria-label="Voltar"></button><button class="tapr" type="button" aria-label="Avançar"></button>`+
-        (s.big?`<div class="big">${s.big}</div>`:`${!s.img?`<div class="big" style="justify-content:flex-start;padding-top:90px;font-size:90px;color:var(--ink)" aria-hidden="true">${c?esc(c.emoji):ic("Memorias",4)}</div>`:""}<div class="cap" style="${s.img?"":"color:var(--ink)"}"><small>${esc(fmtDate(s.m.date))}${s.m.place_name?", "+esc(s.m.place_name):""}</small><h2>${esc(s.m.title)}</h2>${resumo(s.m)?`<p>${esc(resumo(s.m).length>160?resumo(s.m).slice(0,157)+"…":resumo(s.m))}</p>`:""}</div>`);
-      st.querySelector(".sx").onclick=close;st.querySelector(".tapl").onclick=()=>{if(i>0){i--;draw()}};st.querySelector(".tapr").onclick=next;
-      const bar=st.querySelectorAll(".prog b")[i];
-      if(reduced()){bar.style.width="100%"}else{bar.style.transition="width 3.8s linear";requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width="100%"))}
-      t=setTimeout(next,3800);
+  const DURA=3800;let i=-1,t=null,vez=0,atual=null;
+  openFull(`<div class="st" id="st"><div class="palco"></div><div class="prog">${slides.map(()=>"<i><b></b></i>").join("")}</div><button class="sx" type="button" aria-label="Fechar">${ic("Fecha",8)}</button><button class="tapl" type="button" aria-label="Voltar"></button><button class="tapr" type="button" aria-label="Avançar"></button><div class="txt"></div></div>`,(ov,close)=>{
+    const st=ov.querySelector("#st"),palco=st.querySelector(".palco"),txt=st.querySelector(".txt"),bars=[...st.querySelectorAll(".prog b")],camadas=new Map();
+    const abreImg=async k=>{await traz(k,{frente:true});const u=foto(k);if(!u)throw 0;const im=new Image();im.alt="";im.decoding="sync";im.src=u;await im.decode();return im};
+    const camada=n=>{
+      const f=slides[n]?.f;if(!f)return null;let c=camadas.get(n);if(c)return c;
+      const el=document.createElement("span");el.className="qd";c={el,ok:false};camadas.set(n,c);
+      const nitida=f.kind==="photo"&&f.thumb?abreImg(f.id).then(im=>{c.nitida=true;if(c.ok&&el.isConnected){const antes=[...el.children];el.append(im);A(im,[{opacity:0},{opacity:1}],{duration:200,easing:"linear"}).then(()=>antes.forEach(x=>x.remove()))}else el.replaceChildren(im);c.ok=true}):Promise.reject();
+      const leve=abreImg(chaveThumb(f)).then(im=>{if(!c.nitida)el.replaceChildren(im);c.ok=true});
+      c.pronta=Promise.any([leve,nitida]).catch(()=>{});nitida.catch(()=>{});return c};
+    const vai=async n=>{
+      if(n<0)return;if(n>=slides.length){close();return}
+      const eu=++vez,volta=n<i;i=n;clearTimeout(t);const c=camada(n);
+      if(c&&!c.ok)await Promise.race([c.pronta,espera(2500)]);
+      if(eu!==vez||!ov.isConnected||ov.classList.contains("indo"))return;
+      const s=slides[n],k=s.m&&cat(s.m.category_id),sai=atual,el=c?.el||null;atual=el;
+      st.style.backgroundColor=s.bg;st.className="st"+(s.f?" img":" plain");
+      if(el){palco.append(el);A(el,[{opacity:0,transform:`translateX(${volta?-6:6}%)`},{opacity:1,transform:"none"}],{duration:380}).then(()=>{if(atual===el)[...palco.children].forEach(x=>x!==el&&x.remove())})}
+      else if(sai)A(sai,[{opacity:1},{opacity:0}],{duration:300,fica:1}).then(()=>{if(atual!==sai)sai.remove();sai.getAnimations().forEach(a=>a.cancel())});
+      txt.innerHTML=s.big?`<div class="big">${s.big}</div>`:`${!s.f?`<div class="big" style="justify-content:flex-start;padding-top:90px;font-size:90px;color:var(--ink)" aria-hidden="true">${k?esc(k.emoji):ic("Memorias",4)}</div>`:""}<div class="cap" style="${s.f?"":"color:var(--ink)"}"><small>${esc(fmtDate(s.m.date))}${s.m.place_name?", "+esc(s.m.place_name):""}</small><h2>${esc(s.m.title)}</h2>${resumo(s.m)?`<p>${esc(resumo(s.m).length>160?resumo(s.m).slice(0,157)+"…":resumo(s.m))}</p>`:""}</div>`;
+      bars.forEach((b,q)=>{b.getAnimations().forEach(a=>a.cancel());b.style.transform=q<n||q===n&&reduced()?"none":""});
+      A(bars[n],[{transform:"scaleX(0)"},{transform:"none"}],{duration:DURA,easing:"linear",fica:1});
+      t=setTimeout(()=>vai(n+1),DURA);
+      // Só a próxima fica aberta à espera: foto grande aberta pesa na memória do celular.
+      for(const q of camadas.keys())if(q!==n&&q!==n+1)camadas.delete(q);
+      camada(n+1);if(!poupa())for(const q of [n+2,n+3]){const f=slides[q]?.f;if(f){traz(chaveThumb(f));if(f.kind==="photo")traz(f.id)}}
     };
-    const next=()=>{if(i<slides.length-1){i++;draw()}else close()};
-    ov._onclose=()=>clearTimeout(t);draw();
+    st.querySelector(".sx").onclick=close;st.querySelector(".tapl").onclick=()=>vai(i-1);st.querySelector(".tapr").onclick=()=>vai(i+1);
+    ov._onclose=()=>{vez++;clearTimeout(t)};vai(0);
   },"stories");
 }
 
@@ -791,6 +811,7 @@ function openRaffle(){
 }
 
 </script>
+<script src="js/fotos.js"></script>
 <script src="js/movimento.js"></script>
 <script src="js/memorias.js"></script>
 <script src="js/vitrine.js"></script>

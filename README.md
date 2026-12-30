@@ -6,6 +6,7 @@ Caderno de ideias e memórias em listinhas privadas: do casal, da família, dos 
 - `grupos/index.html`: versão em grupos, com visual Planner, ideias, sorteio, memórias, mapa e retrospectiva de uma listinha
 - `grupos/js/grupos.js`: contas, perfil, hub, integrantes, papéis e convites
 - `grupos/js/memorias.js`: corações, memórias, comentários, curtidas, memórias maiores, busca, cópia e compartilhar
+- `grupos/js/fotos.js`: fotos guardadas no aparelho, por listinha. Some ao sair da conta, ao sair da listinha e quando a foto é apagada
 - `grupos/config.js`: qual banco a versão em grupos usa.
 - `supabase/migrations`: tabelas, regras de acesso e funções. `supabase/voltar`: como desfazer
 - `icons/`, `vendor/`: ícones e bibliotecas, usados pelas duas
@@ -25,6 +26,7 @@ npm run test:telas       # roteiro da Alice e do Lucas em telas de celular
 npm run test:memorias    # votos, viagem com memórias dentro, comentários, curtidas, cópia, busca, compartilhar e saída
 npm run test:ordem       # ordem das fotos com o dedo, capa em destaque e capas sem faixa
 npm run test:abrir       # abrir e fechar memória quadro a quadro, sem a foto sumir nem pular
+npm run test:rapidez      # rede lenta: memórias, mosaico e retrospectiva na hora, e a setinha direto para o início
 npm run test:convivencia # site atual e grupos no mesmo banco, entrada das memórias e volta
 npm run test:migracao    # ida e volta da atualização sobre linhas antigas inventadas
 ```
