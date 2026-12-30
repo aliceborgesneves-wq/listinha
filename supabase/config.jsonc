@@ -457,6 +457,11 @@
     }
   },
 
+  "functions": {
+    // Quem abre um link de memória não tem conta: o código do link é a chave.
+    "memoria": { "verify_jwt": false },
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.
