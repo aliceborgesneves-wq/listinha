@@ -28,7 +28,7 @@ let voo=null;
 function voar(de,para,dur){
   const i=fotoEm(de),j=fotoEm(para);if(reduced()||!i?.naturalWidth)return null;
   const cx=e=>{const r=e.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}};
-  const cantos=e=>e.closest(".card,.gcard")?[6.5,6.5,0,0]:e.closest(".menor")?[6.5,0,0,6.5]:Array(4).fill(parseFloat(getComputedStyle(e).borderTopLeftRadius)||0);
+  const cantos=e=>e.closest(".card,.gcard")?[8,8,0,0]:e.closest(".menor")?[8,0,0,8]:Array(4).fill(parseFloat(getComputedStyle(e).borderTopLeftRadius)||0);
   const corte=e=>{const p=(e?getComputedStyle(e).objectPosition:"50% 50%").split(" ").map(v=>parseFloat(v)/100);return [p[0],p[1]??.5,+(e?.style.transform.match(/scale\(([\d.]+)\)/)?.[1]||1)]};
   // Fechar no meio da abertura continua de onde a foto está.
   const r0=voo?.caixa()||cx(de),r1=cx(para);voo?.fim();
@@ -44,15 +44,15 @@ function voar(de,para,dur){
     const q=b0.map((r,m)=>mix(r,b1[m],k));canto.push({borderRadius:q.map(r=>r/sx+"px").join(" ")+" / "+q.map(r=>r/sy+"px").join(" ")});
   }
   /* Quando uma ponta da viagem é um cartão, ele viaja junto, preso embaixo da foto: só a
-     parte do título e da data, recortada. O contorno em volta da foto e o "7 fotos" vão por
+     parte do título e da data, recortada. A sombra em volta da foto e o "7 fotos" vão por
      cima dela, numa moldura sem fundo. Assim não há quadro branco vazio em momento nenhum,
      e tudo chega (ou sai) no mesmo passo da foto, sem nada para aparecer depois do pouso. */
   const cartaoDe=e=>e.closest(".card,.gcard"),cd=cartaoDe(de),cp=cartaoDe(para),preso=[];let mold=null;
   const prende=(c,capa,chega)=>{
     const q=cx(c),f=cx(capa),dx=f.x-q.x,dy=f.y+f.h-q.y,dt=f.y-q.y,kf=[],km=[],s=getComputedStyle(c),n0=capa.querySelector(".cnt");
-    c.style.transformOrigin="0 0";c.style.transition="none";c.style.zIndex=3;c.style.clipPath=`inset(${dy}px -10px -10px 0)`;if(s.position==="static")c.style.position="relative";
+    c.style.transformOrigin="0 0";c.style.transition="none";c.style.zIndex=3;c.style.clipPath=`inset(${dy}px -40px -40px)`;if(s.position==="static")c.style.position="relative";
     mold=document.createElement("div");mold.className="vmold";mold.setAttribute("aria-hidden","true");
-    mold.style.cssText=`width:${q.w}px;height:${dy}px;border:${s.borderTopWidth} solid ${s.borderTopColor};border-bottom:${getComputedStyle(capa).borderBottom};border-radius:${s.borderTopLeftRadius} ${s.borderTopRightRadius} 0 0;box-shadow:${s.boxShadow};font-family:${s.fontFamily.replace(/"/g,"'")}`;
+    mold.style.cssText=`width:${q.w}px;height:${dy}px;border:${s.borderTopWidth} solid ${s.borderTopColor};border-bottom:${getComputedStyle(capa).borderBottom};border-radius:${s.borderTopLeftRadius} ${s.borderTopRightRadius} 0 0;box-shadow:${s.boxShadow};clip-path:inset(-10px -40px 0);font-family:${s.fontFamily.replace(/"/g,"'")}`;
     if(n0)mold.append(n0.cloneNode(true));document.body.append(mold);
     for(let n=0;n<=N;n++){
       const u=n/N,k=n===N?1:SUAVE(u),w=mix(r0.w,r1.w,k),e=w/f.w,x=mix(r0.x,r1.x,k),y=mix(r0.y+r0.h,r1.y+r1.h,k),o=chega?(u-.45)/.45:1-u/.3;
