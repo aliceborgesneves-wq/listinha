@@ -43,16 +43,21 @@ function voar(de,para,dur){
     foto.push({transform:`translate(${(px*w+((w-fw)*px-px*w)*z)/sx}px,${(py*h+((h-fh)*py-py*h)*z)/sy}px) scale(${fw*z/gw/sx},${fh*z/gh/sy})`});
     const q=b0.map((r,m)=>mix(r,b1[m],k));canto.push({borderRadius:q.map(r=>r/sx+"px").join(" ")+" / "+q.map(r=>r/sy+"px").join(" ")});
   }
-  /* O destino continua com a foto dele à mostra (antes ficava escondido e o cartão
-     aparecia como um quadro branco vazio): a tela da memória some por cima dele aos
-     poucos e a foto que voa pousa em cima da mesma imagem, sem buraco. */
-  const eu=voo={caixa:()=>cx(v),fim(){if(voo===eu)voo=null;v.remove();de.style.visibility=""}};
-  const t={duration:dur,easing:"linear",fica:1},pronta=(f,ms)=>Promise.race([f?.decode?.().catch(()=>{}),espera(ms)]);
+  /* Quando a ponta da viagem é um cartão, some o cartão inteiro, não só a foto: nem
+     quadro branco vazio, nem a foto dele aparecendo antes da hora. A foto que voa pousa
+     no lugar vazio e o cartão se forma em volta dela. */
+  const inteiro=e=>e.closest(".card,.gcard")||e,cd=inteiro(de),cp=inteiro(para);
+  const eu=voo={caixa:()=>cx(v),fim(){if(voo===eu)voo=null;v.remove();cd.style.visibility=cp.style.visibility=""}};
+  cp.style.visibility="hidden";const t={duration:dur,easing:"linear",fica:1},pronta=(f,ms)=>Promise.race([f?.decode?.().catch(()=>{}),espera(ms)]);
   return eu.chegou=(async()=>{
     await pronta(g,80);if(voo!==eu)return;
-    const anda=[A(v,caixa,t),A(g,foto,t),A(v,canto,t)];v.style.visibility="";de.style.visibility="hidden";
+    const anda=[A(v,caixa,t),A(g,foto,t),A(v,canto,t)];v.style.visibility="";cd.style.visibility="hidden";
     await Promise.all(anda);if(voo!==eu)return;
     await pronta(j,300);if(voo!==eu)return;
+    cp.style.visibility="";
+    /* Cartão: ele surge em volta da foto, que fica por cima até ele estar inteiro (a
+       mesma imagem por baixo, então a troca não se vê). Página: a foto se mistura. */
+    if(cp!==para){await A(cp,[{opacity:0},{opacity:1}],{duration:240,easing:"ease-out"});if(voo===eu)eu.fim();return}
     await A(v,[{opacity:1},{opacity:0}],{duration:140,easing:"linear",fica:1});if(voo===eu)eu.fim();
   })();
 }
