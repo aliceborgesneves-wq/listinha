@@ -23,6 +23,7 @@ npm run site             # http://127.0.0.1:3000/grupos/ (e-mails caem em http:/
 npm run test:permissoes  # tenta furar as regras chamando o servidor direto
 npm run test:telas       # roteiro da Alice e do Lucas em telas de celular
 npm run test:memorias    # votos, viagem com memórias dentro, comentários, curtidas, cópia, busca, compartilhar e saída
+npm run test:ordem       # ordem das fotos com o dedo, capa em destaque e capas sem faixa
 npm run test:convivencia # site atual e grupos no mesmo banco, entrada das memórias e volta
 npm run test:migracao    # ida e volta da atualização sobre linhas antigas inventadas
 ```
@@ -54,7 +55,8 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - Voto de 1 a 3 corações por pessoa. A média conta só quem votou e ainda participa. Os corações de antes aparecem apagados até o primeiro voto.
 - Cada voto pode ser sem nome, por escolha de quem vota. O servidor não devolve o autor desse voto a ninguém, nem a administradores.
 - Tudo que se escreve na memória é comentário: só o autor edita, e o autor ou um administrador apaga. Os relatos de antes (`memory_notes`) e o texto que já vinha na memória aparecem na mesma conversa, por data. O texto sem autoria registrada fica com um administrador.
-- Curtida em foto e em comentário: uma por pessoa, todo mundo que vê a memória vê quem curtiu, e cada um só tira a própria. Não vai junto na cópia para outra listinha nem na cópia guardada ao sair.
+- Curtida em foto e em comentário: dois toques, ou segurar para abrir o balãozinho com o coração. Dois toques nunca tiram: isso é no balãozinho ou no coração que fica. Uma por pessoa, todo mundo que vê a memória vê quem curtiu, e cada um só tira a própria. Não vai junto na cópia para outra listinha nem na cópia guardada ao sair.
+- A foto da capa é sempre a primeira da memória. Qualquer integrante muda a ordem em "Mudar ordem", arrastando, e a que ficar em primeiro vira a capa. A ordem vale para todo mundo.
 - "Quem estava" aceita integrantes e nomes de fora. Marcar alguém não dá acesso a nada.
 - Memória maior tem um nível só. Qualquer integrante cria, edita e põe memórias dentro. Desfaz quem criou ou um administrador, e as memórias de dentro continuam.
 - Memória com foto ou comentário de outra pessoa só um administrador apaga inteira.
