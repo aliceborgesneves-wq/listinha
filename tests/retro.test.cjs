@@ -28,6 +28,8 @@ test("aba Retrô",{timeout:150000,concurrency:4},async t=>{
     A.deepEqual(await p.locator(".tgr").allTextContents(),["Memórias por mês","Destaques","Mosaico"]);
     A.ok(await p.evaluate(async()=>{await document.fonts.ready;return document.fonts.check('30px "Letra da Listinha"')&&getComputedStyle(document.querySelector(".tgr")).fontFamily.startsWith('"Letra da Listinha"')}),"título fora da letra da logo");
     A.equal(await p.locator(".bar i").evaluateAll(es=>new Set(es.map(e=>getComputedStyle(e).backgroundColor)).size),1,"gráfico de uma cor só");
+    // O sublinhado do ano tem o mesmo amarelo do grifo dos títulos, e não a cor da listinha.
+    A.deepEqual(await p.evaluate(()=>[getComputedStyle(document.querySelector(".ranos [aria-pressed=true]"),":after").backgroundColor,getComputedStyle(document.querySelector(".tgr path")).stroke,getComputedStyle(document.querySelector(".bar span")).color]),["rgb(255, 214, 102)","rgb(255, 214, 102)","rgb(138, 97, 0)"]);
     if(h>=800)A.ok(await p.evaluate(()=>document.querySelector("#v-retro .bl").getBoundingClientRect().bottom<=document.querySelector(".tabs").getBoundingClientRect().top),"o gráfico não aparece inteiro ao abrir");
     // O grifo só se desenha quando o título chega à tela.
     if(w<700)A.equal(await p.locator(".tgr").last().evaluate(e=>e.classList.contains("v")),false);
