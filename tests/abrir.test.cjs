@@ -25,10 +25,15 @@ test("abrir e fechar memória",{timeout:90000},async t=>{
   A.equal(new Set(pedidas.filter(q=>!q[0]).map(q=>q[1])).size,12);A.equal(pedidas.filter(q=>q[0]).length,0);
   const grava=async(faz,ms=1100)=>{await p.evaluate(()=>{window.G=[];const cheia=i=>i&&i.complete&&i.naturalWidth>0,ve=e=>{for(;e;e=e.parentElement){const s=getComputedStyle(e);if(s.visibility==="hidden"||s.display==="none"||+s.opacity<.02)return false}return true};
       const f=()=>{const v=document.querySelector(".vfoto"),um=document.querySelector(".full:not(#porta) .gal .um [data-v]"),r=v&&ve(v)?v.getBoundingClientRect():null;
-        G.push({t:performance.now(),v:r&&[r.x,r.y,r.width,r.height],um:!!um&&ve(um)&&[...um.querySelectorAll("img")].some(cheia),card:[...document.querySelectorAll("#v-mem .cover")].filter(ve).length,ms:document.querySelectorAll('.full:not(#porta) .ft').length&&Math.min(...[...document.querySelectorAll('.full:not(#porta) .ft')].map(e=>e.offsetHeight))});if(window.G)window.Q=requestAnimationFrame(f)};window.Q=requestAnimationFrame(f)});
+        /* O pedaço de cartão que aparece sem a foto dele: a moldura vazia seria um quadro branco. */
+        const solto=r&&[...document.querySelectorAll("#v-mem .card,#v-mem .gcard")].filter(e=>ve(e)&&!ve(e.querySelector(".cover"))).map(e=>{const q=e.getBoundingClientRect(),k=q.width/e.offsetWidth,m=getComputedStyle(e).clipPath.match(/inset\(([\d.]+)px/);return {topo:q.top+(m?+m[1]*k:0),x:q.left,w:q.width,o:+getComputedStyle(e).opacity}});
+        G.push({t:performance.now(),solto,v:r&&[r.x,r.y,r.width,r.height],um:!!um&&ve(um)&&[...um.querySelectorAll("img")].some(cheia),card:[...document.querySelectorAll("#v-mem .cover")].filter(ve).length,ms:document.querySelectorAll('.full:not(#porta) .ft').length&&Math.min(...[...document.querySelectorAll('.full:not(#porta) .ft')].map(e=>e.offsetHeight))});if(window.G)window.Q=requestAnimationFrame(f)};window.Q=requestAnimationFrame(f)});
     await faz();await p.waitForTimeout(ms);return p.evaluate(()=>{cancelAnimationFrame(Q);return G})};
   const confere=(g,nome,sobe)=>{const v=g.filter(q=>q.v);A.ok(v.length>12,nome+": poucos quadros com a foto viajando: "+v.length);
     const w=v.map(q=>q.v[2]);for(let i=1;i<w.length;i++)A.ok(sobe?w[i]>=w[i-1]-.6:w[i]<=w[i-1]+.6,`${nome}: voltou no quadro ${i}: ${w[i-1]} → ${w[i]}`);
+    // Nunca há moldura vazia: do cartão só aparecem título e data, colados embaixo da foto.
+    const s=v.flatMap(q=>q.solto.map(e=>[e,q.v]));A.ok(s.length>3,nome+": título e data não acompanharam a foto");
+    for(const [e,f] of s){A.ok(Math.abs(e.topo-f[1]-f[3])<4,`${nome}: quadro vazio, começa em ${e.topo} e a foto acaba em ${f[1]+f[3]}`);A.ok(Math.abs(e.x-f[0])<4&&Math.abs(e.w-f[2])<8,nome+": o título desgrudou da foto")}
     // Do começo da viagem em diante sempre há foto: a que viaja ou a do lugar de chegada.
     const i0=g.findIndex(q=>q.v);g.slice(i0).forEach((q,i)=>A.ok(q.v||(sobe?q.um:q.card===3),`${nome}: sem foto no quadro ${i}`))};
   const abre=n=>p.locator(".card",{hasText:n}).tap(),fecha=()=>p.locator(".full:not(#porta) #bk").tap(),calmo=()=>p.waitForFunction(()=>!document.querySelector(".indo,.vfoto"));
