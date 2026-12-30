@@ -47,17 +47,21 @@ function voar(de,para,dur){
      quadro branco vazio, nem a foto dele aparecendo antes da hora. A foto que voa pousa
      no lugar vazio e o cartão se forma em volta dela. */
   const inteiro=e=>e.closest(".card,.gcard")||e,cd=inteiro(de),cp=inteiro(para);
-  const eu=voo={caixa:()=>cx(v),fim(){if(voo===eu)voo=null;v.remove();cd.style.visibility=cp.style.visibility=""}};
+  /* Cartão de destino: a moldura, o título e a data surgem durante a segunda metade do
+     voo, prontos quando a foto pousa; só a foto do cartão espera a que voa chegar. */
+  const cartao=cp!==para,surge=[];
+  const eu=voo={caixa:()=>cx(v),fim(){if(voo===eu)voo=null;v.remove();surge.forEach(x=>x.cancel());cd.style.visibility=cp.style.visibility=para.style.visibility=""}};
   cp.style.visibility="hidden";const t={duration:dur,easing:"linear",fica:1},pronta=(f,ms)=>Promise.race([f?.decode?.().catch(()=>{}),espera(ms)]);
   return eu.chegou=(async()=>{
     await pronta(g,80);if(voo!==eu)return;
     const anda=[A(v,caixa,t),A(g,foto,t),A(v,canto,t)];v.style.visibility="";cd.style.visibility="hidden";
+    if(cartao){para.style.visibility="hidden";cp.style.visibility="";A(cp,[{opacity:0},{opacity:0,offset:.45},{opacity:1}],{duration:dur,easing:"ease-out",fica:1,guarda:surge})}
     await Promise.all(anda);if(voo!==eu)return;
+    /* Cartão: a foto dele aparece por baixo da que voa (a mesma imagem, no mesmo lugar)
+       e a que voa sai sem se ver a troca. Página: a foto se mistura. */
+    if(cartao){para.style.visibility="";await espera(40);if(voo===eu)eu.fim();return}
     await pronta(j,300);if(voo!==eu)return;
     cp.style.visibility="";
-    /* Cartão: ele surge em volta da foto, que fica por cima até ele estar inteiro (a
-       mesma imagem por baixo, então a troca não se vê). Página: a foto se mistura. */
-    if(cp!==para){await A(cp,[{opacity:0},{opacity:1}],{duration:240,easing:"ease-out"});if(voo===eu)eu.fim();return}
     await A(v,[{opacity:1},{opacity:0}],{duration:140,easing:"linear",fica:1});if(voo===eu)eu.fim();
   })();
 }
