@@ -51,6 +51,7 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - Mostra só título, data, lugar (se ligado), nome de quem mandou e as fotos escolhidas na hora. Foto apagada sai; foto nova não entra.
 - Qualquer integrante que vê a memória pode criar. Desliga quem criou ou um administrador. Para de abrir se quem criou sair da listinha.
 - Para publicar, nesta ordem: migração `20261230000000_links.sql`, função `memoria` (com `verify_jwt` desligado, porque quem abre não tem conta), Worker, endereço do Worker em `grupos/config.js` e só então o site.
+- O Worker está no ar como `memoria`, na conta Cloudflare da Alice: `https://memoria.listinha-app.workers.dev`. Mudou `cloudflare/worker.js`, precisa subir de novo; não sai sozinho com o site.
 
 ## Regras da Fase 1
 
