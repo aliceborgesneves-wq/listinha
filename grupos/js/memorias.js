@@ -3,7 +3,9 @@
    Quem decide o que cada pessoa pode é o banco (supabase/migrations). */
 
 /* ---------- dados ---------- */
-const mapMem=({media,memory_notes,memory_comments,memory_people,likes,...r})=>({...r,likes:likes||[],date:String(r.date).slice(0,10),
+// A foto da capa vem sempre primeiro: é ela que aparece em destaque ao abrir a memória.
+const capaPrimeiro=m=>{const f=capaMedia(m);if(f&&f!==m.media[0])m.media=[f,...m.media.filter(x=>x!==f)];return m};
+const mapMem=({media,memory_notes,memory_comments,memory_people,likes,...r})=>capaPrimeiro({...r,likes:likes||[],date:String(r.date).slice(0,10),
   media:media.sort((a,b)=>a.sort-b.sort||a.created_at.localeCompare(b.created_at)).map(x=>({id:x.path,thumb:x.thumb_path,kind:x.kind,row:x.id,sort:x.sort,by:x.created_by,autor:x.author_name})),
   notes:memory_notes.sort(porData),comments:memory_comments.sort(porData),people:memory_people.map(p=>p.user_id)});
 const quando=o=>o.written_at||o.created_at;
@@ -53,11 +55,14 @@ function curtidas(m,k){
   return {eu:indo.get(m.id+k)??l.some(x=>x.user_id===S.me),outros:l.filter(x=>x.user_id!==S.me).map(x=>nomeDe(x.user_id))};
 }
 function quemCurtiu({eu,outros}){const n=outros.length+(eu?1:0),t=[...outros,...(eu?["você"]:[])];return n>4?`${t.slice(0,2).join(", ")} e mais ${n-2}`:junta(t)}
+// Só aparece desenhado depois que alguém curtiu. Sem curtida, o botão existe para teclado e leitor de tela.
 // tipo: "mini" (só o número, em cima da miniatura) ou "linha" (com os nomes).
 function curteHtml(m,k,tipo,oque){
   const c=curtidas(m,k),n=c.outros.length+(c.eu?1:0),quem=quemCurtiu(c);if(soLeitura())return "";
-  return `<span class="curte ${tipo}" data-m="${esc(m.id)}" data-k="${esc(k)}" data-t="${tipo}" data-o="${esc(oque)}"><button type="button" aria-pressed="${c.eu}" aria-label="Curtir ${esc(oque)}${quem?". Curtido por "+esc(quem):""}">${coracao(' stroke="currentColor" stroke-width="9" stroke-linejoin="round" aria-hidden="true"')}${tipo==="mini"?(n?`<b>${n}</b>`:""):""}</button>${tipo==="linha"?`<small>${n?esc(quem):"Curtir"}</small>`:""}</span>`;
+  return `<span class="curte ${tipo}${n?"":" nada"}" data-m="${esc(m.id)}" data-k="${esc(k)}" data-t="${tipo}" data-o="${esc(oque)}"><button type="button" aria-pressed="${c.eu}" aria-label="Curtir ${esc(oque)}${quem?". Curtido por "+esc(quem):""}">${coracao(' aria-hidden="true"')}${tipo==="mini"&&n?`<b>${n}</b>`:""}</button>${tipo==="linha"&&n?`<small>${esc(quem)}</small>`:""}</span>`;
 }
+// Marca o que se curte com dois toques ou segurando.
+const toqueCurte=(m,k,oque)=>soLeitura()?"":` data-cu="${esc(k)}" data-m="${esc(m.id)}" data-o="${esc(oque)}"`;
 function redesenhaCurte(id,k){
   const m=S.mems.find(x=>x.id===id);if(!m)return;
   document.querySelectorAll(`.curte[data-k="${CSS.escape(k)}"]`).forEach(e=>{if(e.dataset.m!==id)return;const foco=e.contains(document.activeElement);
@@ -80,6 +85,42 @@ function curte(id,k){
   filaCurte.set(chave,vez);
 }
 document.addEventListener("click",e=>{const b=e.target.closest?.(".curte button");if(!b)return;const c=b.parentElement;curte(c.dataset.m,c.dataset.k)});
+// Dois toques curtem e nunca tiram, como no Instagram. Tirar é no balãozinho ou no coração que ficou.
+function curteAqui(id,k,x,y){
+  const m=S.mems.find(q=>q.id===id);if(!m||soLeitura())return;
+  if(!curtidas(m,k).eu)curte(id,k);
+  const h=document.createElement("div");h.className="estouro";h.style.left=x+"px";h.style.top=y+"px";h.innerHTML=coracao(' aria-hidden="true"');document.body.append(h);
+  A(h.firstChild,[{opacity:0,transform:"scale(.3)"},{opacity:1,transform:"scale(1.15)",offset:.3},{opacity:1,transform:"none",offset:.7},{opacity:0,transform:"scale(1.2) translateY(-16px)"}],{duration:760});setTimeout(()=>h.remove(),740);
+}
+let balao=null;
+function fechaBalao(){if(!balao)return;const {el,fecha}=balao;balao=null;const i=stack.indexOf(fecha);if(i>=0)stack.splice(i,1);el.remove()}
+function abreBalao(alvo,x,y){
+  fechaBalao();const {m:id,cu:k,o:oque}=alvo.dataset,m=S.mems.find(q=>q.id===id);if(!m||soLeitura())return;
+  const eu=curtidas(m,k).eu,el=document.createElement("div");el.className="balao";
+  el.innerHTML=`<button type="button" aria-pressed="${eu}" aria-label="${eu?"Tirar a curtida de":"Curtir"} ${esc(oque)}">${coracao(' aria-hidden="true"')}</button>`;document.body.append(el);
+  const w=el.offsetWidth,h=el.offsetHeight,cima=y-h-22>8;el.style.left=Math.max(8,Math.min(innerWidth-w-8,x-w/2))+"px";el.style.top=(cima?y-h-22:Math.min(innerHeight-h-8,y+26))+"px";
+  A(el,[{opacity:0,transform:`translateY(${cima?14:-14}px) scale(.4)`},{opacity:1,transform:"none"}],{duration:420,easing:mola});navigator.vibrate?.(12);
+  balao={el,fecha:fechaBalao};stack.push(fechaBalao);
+  el.firstChild.onclick=()=>{fechaBalao();if(curtidas(m,k).eu===eu)curte(id,k)};
+}
+// Segurar parado abre o balãozinho. Mexer o dedo, rolar a página ou encostar outro dedo cancela.
+let segura=null,ultToque=null,engole=false;
+const alvoCurte=e=>{const a=e.target.closest?.("[data-cu]");return a&&!e.target.closest(".curte,.xis,.liga,.confirm,.organiza,video")?a:null};
+const soltaSegura=()=>{clearTimeout(segura?.t);segura=null};
+document.addEventListener("pointerdown",e=>{
+  engole=false;if(balao&&!balao.el.contains(e.target)){fechaBalao();engole=true}
+  const outro=segura;soltaSegura();if(outro&&!e.isPrimary||e.button)return;const a=alvoCurte(e);if(!a||engole)return;
+  const s=segura={a,x:e.clientX,y:e.clientY};s.t=setTimeout(()=>{if(segura!==s||!a.isConnected)return;s.foi=true;engole=true;ultToque=null;abreBalao(a,s.x,s.y)},420);
+},true);
+document.addEventListener("pointermove",e=>{if(segura&&!segura.foi&&Math.hypot(e.clientX-segura.x,e.clientY-segura.y)>9)soltaSegura()},true);
+document.addEventListener("pointercancel",()=>{soltaSegura();ultToque=null},true);
+document.addEventListener("pointerup",e=>{
+  const s=segura;soltaSegura();if(!s||s.foi||!s.a.matches("li"))return;
+  if(ultToque&&ultToque.k===s.a.dataset.cu&&e.timeStamp-ultToque.t<340){ultToque=null;curteAqui(s.a.dataset.m,s.a.dataset.cu,e.clientX,e.clientY)}else ultToque={k:s.a.dataset.cu,t:e.timeStamp};
+},true);
+// O toque que abriu ou fechou o balãozinho não abre a foto junto.
+document.addEventListener("click",e=>{if(engole&&!e.target.closest?.(".balao")){engole=false;e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener("contextmenu",e=>{const a=alvoCurte(e);if(!a)return;e.preventDefault();if(!balao&&e.pointerType!=="touch"){soltaSegura();abreBalao(a,e.clientX,e.clientY)}});
 
 /* ---------- corações ---------- */
 const vontade=it=>{const v=S.votos.get(it.id);return v?+v.average:it.desire||0};
@@ -242,10 +283,10 @@ function openMemory(id,de){
     ${co?`<button class="dentro" type="button" id="co"><small>dentro de</small> <b>${esc(co.title)}</b> <span aria-hidden="true">›</span></button>`:""}
     <div class="mh"><small>${esc(fmtLong(m.date))}</small><h1>${esc(m.title)}</h1>${m.place_name?`<span class="lug">${ic("Mapa",8)}<a href="${esc(mapsUrl(m))}" target="_blank" rel="noopener">${esc(m.place_name)}</a></span>`:""}${m.created_by&&grupo()?`<small>${m.copied_at?"Copiada":"Guardada"} por ${esc(nomeDe(m.created_by))}</small>`:""}${m.copied_at?`<small>Cópia de outra listinha, feita em ${esc(fmtDate(m.copied_at.slice(0,10)))}. O que mudar lá não muda aqui.</small>`:""}</div>
     ${g.length?`<div class="quem">${rostos(g,6)}<span>${esc(junta(g.map(p=>p.name)))}</span></div>`:""}
-    ${media.length?`<div class="gal">${media.map((x,i)=>`<div class="ft"><button type="button" data-v="${i}" aria-label="Abrir ${x.kind==="video"?"vídeo":"foto"} ${i+1}">${temImg(x)?`<img src="${esc(i===0&&x.kind==="photo"?blob(x.id):mediaThumb(x))}" alt="" loading="lazy">`:""}${x.kind==="video"?`<span class="th"><span class="play">▶</span></span>`:""}</button>${x.row?curteHtml(m,"media_id:"+x.row,"mini",(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}</div>`).join("")}</div>`:""}
-    ${ed?`<div class="row" style="margin-top:10px"><label class="btn botao">＋ Fotos<input class="sr" type="file" id="mf" accept="image/*" multiple></label>${g.length||!grupo()?"":`<button class="btn" type="button" id="qm">Marcar quem estava</button>`}<span class="hint" id="up" role="status" style="margin:0"></span></div>`:""}
+    ${media.length?`<div class="gal">${media.map((x,i)=>`<div class="ft"${x.row?toqueCurte(m,"media_id:"+x.row,(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}><button type="button" data-v="${i}" aria-label="Abrir ${x.kind==="video"?"vídeo":"foto"} ${i+1}">${temImg(x)?`<img src="${esc(i===0&&x.kind==="photo"?blob(x.id):mediaThumb(x))}" alt="" loading="lazy"${i===0?` style="${capaStyle(capaOf(m))}"`:""}>`:""}${x.kind==="video"?`<span class="th"><span class="play">▶</span></span>`:""}</button>${x.row?curteHtml(m,"media_id:"+x.row,"mini",(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}</div>`).join("")}</div>`:""}
+    ${ed?`<div class="row" style="margin-top:10px"><label class="btn botao">＋ Fotos<input class="sr" type="file" id="mf" accept="image/*" multiple></label>${media.length>1?`<button class="btn" type="button" id="or">Mudar ordem</button>`:""}${g.length||!grupo()?"":`<button class="btn" type="button" id="qm">Marcar quem estava</button>`}<span class="hint" id="up" role="status" style="margin:0"></span></div>`:""}
     <h2 class="sec">Comentários</h2>${ns.length?`<ul class="coms">${ns.map((n,i)=>{const meu=ed&&!n.author_name&&(n.created_by===S.me||n.velho&&!n.created_by&&souAdmin()),tira=ed&&(meu||!n.velho&&(souAdmin()||n.created_by===S.me)),de=esc(autorDe(n));
-      return `<li>${av(n.author_name?{name:n.author_name}:membro(n.created_by)||{name:n.created_by?"?":"♥"})}<div><b>${de}</b> <small>${esc(new Date(quando(n)).toLocaleDateString("pt-BR",{day:"numeric",month:"short"}))}${n.updated_at?" · editado":""}</small><p>${esc(n.text)}</p><div class="pec">${curteHtml(m,n.k,"linha","comentário de "+autorDe(n))}${meu?`<button class="liga" type="button" data-en="${i}">Editar</button>`:""}</div><div class="cfi"></div></div>${tira?`<button class="xis" type="button" data-tc="${i}" aria-label="Apagar comentário de ${de}">✕</button>`:""}</li>`}).join("")}</ul>`:ed?"":`<p class="hint">Nenhum comentário.</p>`}
+      return `<li${toqueCurte(m,n.k,"comentário de "+autorDe(n))}>${av(n.author_name?{name:n.author_name}:membro(n.created_by)||{name:n.created_by?"?":"♥"})}<div><b>${de}</b> <small>${esc(new Date(quando(n)).toLocaleDateString("pt-BR",{day:"numeric",month:"short"}))}${n.updated_at?" · editado":""}</small><p>${esc(n.text)}</p><div class="pec">${curteHtml(m,n.k,"linha","comentário de "+autorDe(n))}${meu?`<button class="liga" type="button" data-en="${i}">Editar</button>`:""}</div><div class="cfi"></div></div>${tira?`<button class="xis" type="button" data-tc="${i}" aria-label="Apagar comentário de ${de}">✕</button>`:""}</li>`}).join("")}</ul>${ed&&!S.mems.some(q=>q.likes.some(l=>l.user_id===S.me))?`<p class="hint">Dois toques num comentário ou numa foto para curtir. Ou segure um pouquinho.</p>`:""}`:ed?"":`<p class="hint">Nenhum comentário.</p>`}
     ${ed?`<form class="comenta" id="fc"><textarea class="t" id="cx" rows="1" maxlength="10000" aria-label="Escrever um comentário" placeholder="Escreve um comentário"></textarea><button class="btn pri" type="submit">Mandar</button></form>`:""}
     ${tags.length?`<div class="tags">${tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:""}
     <div class="actions">${ed?`<button class="btn sun" type="button" id="ct">Compartilhar</button><button class="btn" type="button" id="cl">Copiar pra outra listinha</button>${media.some(temImg)?`<button class="btn" type="button" id="rq">Mudar capa</button>`:""}<button class="btn" type="button" id="ed">Editar</button>`:""}${it?`<button class="btn" type="button" id="vi">Ver a ideia</button>`:""}${possoApagar(m)?`<button class="btn danger" type="button" id="ap">Apagar</button>`:""}</div><div id="cf"></div>`;
@@ -255,7 +296,7 @@ function openMemory(id,de){
     const draw=telaViva(ov,html,pg=>{
       const m=acha(),on=(s,f)=>{const b=pg.querySelector(s);if(b)b.onclick=f},it=m.item_id&&S.items.find(i=>i.id===m.item_id),ns=conversa(m);
       on("#bk",close);on("#co",()=>{const c=colDe(m.collection_id);if(document.querySelector(`.full[data-col="${c.id}"]`))close();else{close();openColecao(c.id)}});
-      pg.querySelectorAll(".gal [data-v]").forEach(b=>b.onclick=()=>openViewer(m.media,+b.dataset.v,b));
+      pg.querySelectorAll(".gal [data-v]").forEach(b=>b.onclick=e=>openViewer(m.media,+b.dataset.v,b,e.detail?e.timeStamp:0));
       const mf=pg.querySelector("#mf");if(mf)mf.onchange=async ev=>{
         const fila=soFotos(ev.target.files),up=pg.querySelector("#up"),novas=[];ev.target.value="";if(!fila.length)return;mf.disabled=true;
         const {fail}=await sobeFotos(fila,t=>up.textContent=t,x=>novas.push(x));
@@ -268,7 +309,7 @@ function openMemory(id,de){
       const fc=pg.querySelector("#fc"),cx=pg.querySelector("#cx");if(fc){const cresce=()=>{cx.style.height="auto";cx.style.height=Math.min(cx.scrollHeight+3,220)+"px"};cx.oninput=cresce;
         fc.onsubmit=ev=>{ev.preventDefault();const t=cx.value.trim();if(!t)return;
         comBotao(fc.querySelector("button"),"…",async()=>{falhou((await sb.from("memory_comments").insert({id:uid(),memory_id:m.id,text:t})).error);cx.value="";cresce();setTimeout(loadAll,0)})}}
-      on("#rq",()=>openCrop(acha()));on("#ed",()=>openMemForm(it||null,acha()));on("#vi",()=>{fechaTudo();openItem(it.id)});on("#cl",()=>openCopiar(acha()));
+      on("#or",()=>openOrdemFotos(acha()));on("#rq",()=>openCrop(acha()));on("#ed",()=>openMemForm(it||null,acha()));on("#vi",()=>{fechaTudo();openItem(it.id)});on("#cl",()=>openCopiar(acha()));
       on("#ct",()=>{const x=acha();openCompartilhar({titulo:x.title,data:fmtDate(x.date),lugar:x.place_name,media:x.media,capa:capaMedia(x),frase:meuTexto(x)})});
       on("#ap",()=>{const cf=pg.querySelector("#cf");
         if(!souAdmin()&&[...m.media.map(x=>x.by),...m.notes.map(x=>x.created_by),...m.comments.map(x=>x.created_by)].some(x=>x!==S.me)){cf.innerHTML=`<div class="confirm"><p>Tem foto ou comentário de outra pessoa aqui dentro. Só um administrador pode apagar a memória inteira.</p></div>`;cf.scrollIntoView({block:"nearest"});return}
@@ -281,6 +322,55 @@ function openMemory(id,de){
     else entraPagina(ov);
     ov._sai=()=>{const h=um(),fora=[...document.querySelectorAll(`.corpo:not([hidden]) [data-mem="${CSS.escape(id)}"],.full [data-mem="${CSS.escape(id)}"]`)].filter(x=>!ov.contains(x)).map(cobre).filter(x=>naTela(x)&&x.querySelector("img")).at(-1);
       if(de&&fora&&h&&naTela(h)&&!reduced())voar(h,fora,{t:{duration:440}});tiraTela(ov)};
+  });
+}
+/* Mudar a ordem das fotos: segurar e arrastar (de lado, vai na hora). Rolar a página continua
+   funcionando. Cada foto solta já fica guardada, e a primeira vira a capa.
+   A posição muda por CSS (order): tirar do lugar a foto que está sob o dedo interrompe o toque no iPhone. */
+function openOrdemFotos(m){
+  let lista=[...m.media],fila=Promise.resolve(),ultima=0;const nome=x=>x.kind==="video"?"vídeo":"foto";
+  openFull(`<div class="pg"><button class="back" type="button" id="bk">${ic("Volta",8)}Voltar</button>
+  <div class="mh"><small>Ordem das fotos</small><h1>${esc(m.title)}</h1></div>
+  <p class="hint">Segure uma foto e arraste para o lugar que quiser. A primeira é a capa.</p>
+  <div class="ordemf" id="od">${lista.map((x,i)=>`<button type="button" data-o="${i}">${temImg(x)?`<img src="${esc(mediaThumb(x))}" alt="" draggable="false">`:""}<span class="cnt">Capa</span></button>`).join("")}</div>
+  <p class="sr" id="ds" role="status"></p><div class="actions"><button class="btn pri" type="button" id="ok">Pronto</button></div></div>`,(ov,close)=>{
+    const pg=ov.querySelector(".pg"),od=ov.querySelector("#od"),bs=[...od.children],foto=new Map(bs.map((b,i)=>[b,lista[i]])),ordem=[...bs];
+    const poeOrdem=()=>ordem.forEach((b,i)=>{b.style.order=i;b.classList.toggle("um",!i);b.setAttribute("aria-label",`${nome(foto.get(b))} ${i+1} de ${ordem.length}${i?"":", capa"}. Use as setas para mudar de lugar`)});poeOrdem();
+    const muda=(b,para)=>{
+      const antes=new Map(bs.map(x=>[x,x.getBoundingClientRect()]));ordem.splice(ordem.indexOf(b),1);ordem.splice(para,0,b);poeOrdem();
+      for(const x of bs)if(x!==b||!p?.vai){x.getAnimations().forEach(a=>a.cancel());const r=x.getBoundingClientRect(),a=antes.get(x),dx=a.left-r.left,dy=a.top-r.top;if(dx||dy)A(x,[{transform:TR(dx,dy)},{transform:"none"}],{duration:240})}};
+    const guarda=()=>{
+      const nova=ordem.map(b=>foto.get(b));if(nova.every((x,i)=>x===lista[i]))return;
+      lista=nova;const vez=++ultima;
+      fila=fila.then(async()=>{
+        try{
+          const v=S.mems.find(x=>x.id===m.id);if(!v)return;
+          // Só troca a capa quando a primeira foto é outra: o enquadramento escolhido continua valendo.
+          if(capaMedia(v)?.id!==nova[0].id){const cover={p:nova[0].id,x:50,y:50,z:1};falhou((await sb.from("memories").update({cover}).eq("id",m.id)).error);v.cover=cover}
+          const rs=await Promise.all(nova.map((x,i)=>[x,i]).filter(([x,i])=>x.row&&x.sort!==i).map(async([x,i])=>{const r=await sb.from("media").update({sort:i}).eq("id",x.row);if(!r.error)x.sort=i;return r}));rs.forEach(r=>falhou(r.error));
+          if(vez===ultima){const v=S.mems.find(x=>x.id===m.id);if(v){const lugar=new Map(nova.map((x,i)=>[x.row,i]));v.media=[...v.media].sort((a,b)=>(lugar.get(a.row)??1e6)-(lugar.get(b.row)??1e6));renderAll()}}
+        }catch(_){if(vez===ultima)toast("A ordem não foi guardada. Confere a internet e arrasta de novo.");lista=[]}
+        if(vez===ultima)scheduleLoad(50);
+      })};
+    // p = foto sob o dedo. vai = já está sendo arrastada.
+    let p=null,quadro=0;
+    const segue=()=>{const r=od.getBoundingClientRect();p.b.style.transform=TR(p.x-p.dx-r.left-p.b.offsetLeft,p.y-p.dy-r.top-p.b.offsetTop,1.06);
+      const x=p.x-r.left,y=p.y-r.top,alvo=bs.find(b=>b!==p.b&&x>=b.offsetLeft&&x<=b.offsetLeft+b.offsetWidth&&y>=b.offsetTop&&y<=b.offsetTop+b.offsetHeight);
+      if(alvo){muda(p.b,ordem.indexOf(alvo));p.b.style.transform=TR(p.x-p.dx-r.left-p.b.offsetLeft,p.y-p.dy-r.top-p.b.offsetTop,1.06)}};
+    // Perto da borda de cima ou de baixo, a página rola sozinha.
+    const rola=()=>{if(!p?.vai)return;const v=p.y<90?p.y-90:p.y>innerHeight-90?p.y-innerHeight+90:0;if(v){const y=pg.scrollTop;pg.scrollTop+=v/7;if(pg.scrollTop!==y)segue()}quadro=requestAnimationFrame(rola)};
+    const pega=()=>{clearTimeout(p.t);p.vai=true;p.b.getAnimations().forEach(a=>a.cancel());const r=p.b.getBoundingClientRect();p.dx=p.sx-r.left;p.dy=p.sy-r.top;p.b.classList.add("solta");od.setPointerCapture(p.id);navigator.vibrate?.(12);segue();quadro=requestAnimationFrame(rola)};
+    const solta=()=>{if(!p)return;const {b,vai,t}=p;clearTimeout(t);cancelAnimationFrame(quadro);p=null;if(!vai)return;const de=b.style.transform;b.style.transform="";b.classList.remove("solta");A(b,[{transform:de},{transform:"none"}],{duration:240});guarda()};
+    od.addEventListener("pointerdown",e=>{const b=e.target.closest("[data-o]");if(!b||p||e.button)return;p={b,id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,toque:e.pointerType!=="mouse"};if(p.toque)p.t=setTimeout(pega,170)});
+    od.addEventListener("pointermove",e=>{if(!p||e.pointerId!==p.id)return;p.x=e.clientX;p.y=e.clientY;if(p.vai){segue();return}
+      const ax=Math.abs(p.x-p.sx),ay=Math.abs(p.y-p.sy);if(p.toque?ax>8&&ax>ay:ax+ay>4)pega();else if(ay>10){clearTimeout(p.t);p=null}});
+    od.addEventListener("pointerup",e=>{if(p?.id===e.pointerId)solta()});od.addEventListener("pointercancel",e=>{if(p?.id===e.pointerId)solta()});
+    od.addEventListener("touchmove",e=>{if(p?.vai&&e.cancelable)e.preventDefault()},{passive:false});
+    od.addEventListener("contextmenu",e=>e.preventDefault());
+    od.addEventListener("keydown",e=>{const b=e.target.closest("[data-o]"),n=getComputedStyle(od).gridTemplateColumns.split(" ").length,d={ArrowLeft:-1,ArrowUp:-n,ArrowRight:1,ArrowDown:n}[e.key];if(!b||!d||p)return;e.preventDefault();
+      const i=ordem.indexOf(b),j=Math.max(0,Math.min(ordem.length-1,i+d));if(i===j)return;muda(b,j);guarda();ov.querySelector("#ds").textContent=`Agora em ${j+1} de ${ordem.length}${j?"":", capa"}`});
+    ov.querySelector("#bk").onclick=ov.querySelector("#ok").onclick=close;ov._onclose=()=>{solta()};
+    entraPagina(ov);
   });
 }
 const apagaTexto=async(m,n)=>{if(n.velho)falhou((await sb.from("memories").update({text:null}).eq("id",m.id)).error);else await del(n.tb,n.id)};

@@ -60,16 +60,27 @@ test("fases 2 e 3",{timeout:150000},async t=>{
   });
   await passo("3b. curtir foto e comentário, ver quem curtiu e tirar",async()=>{
     const mem=ok(await alice.from("memories").select("id").eq("title","Passeio pelo Caminito"))[0].id,curtidas=async()=>ok(await adm.from("likes").select("*").eq("memory_id",mem)).length,ate=async n=>{for(let i=0;i<40&&await curtidas()!==n;i++)await pa.waitForTimeout(100);A.equal(await curtidas(),n)};
-    await pl.locator(".curte.mini button").first().click();await pb.locator(".curte.mini button").first().click();const provas=p=>p.locator(".coms li",{hasText:"tenho provas"}).locator(".curte button");await provas(pl).click();await ate(3);
+    const visivel=async l=>{const c=await l.boundingBox();return !!c&&c.width>10},segura=async(p,l)=>{await l.scrollIntoViewIfNeeded();const c=await l.boundingBox();await p.mouse.move(c.x+c.width/3,c.y+c.height/2);await p.mouse.down();await p.locator(".balao").waitFor();await p.mouse.up()};
+    const dedo=async(p,l,n=2)=>{await l.scrollIntoViewIfNeeded();const c=await l.boundingBox();for(let i=0;i<n;i++)await p.touchscreen.tap(c.x+c.width/3,c.y+c.height/2)};
+    const com=p=>p.locator(".coms li",{hasText:"tenho provas"}),provas=p=>com(p).locator(".curte button");
+    // Antes da primeira curtida não há coração à vista
+    A.equal(await visivel(pl.locator(".curte.mini button").first()),false);A.equal(await visivel(provas(pl)),false);
+    // Dois toques na miniatura abrem a foto e curtem; de novo não tira
+    await dedo(pl,pl.locator('.gal [data-v="0"]'));await pl.locator(".vl",{hasText:"você"}).waitFor();await ate(1);await pl.waitForTimeout(700);await dedo(pl,pl.locator("#vb"));await pl.waitForTimeout(500);await ate(1);await pl.keyboard.press("Escape");
+    // Segurar abre o balãozinho, sem abrir a foto; tocar fora fecha sem curtir
+    await segura(pb,pb.locator('.gal [data-v="0"]'));A.equal(await pb.locator(".viewer").count(),0);await pb.touchscreen.tap(20,30);await pb.waitForTimeout(400);A.equal(await pb.locator(".balao,.viewer").count(),0);await ate(1);
+    await segura(pb,pb.locator('.gal [data-v="0"]'));await shot(pb,"07b-balao");await pb.locator(".balao button").click();await ate(2);A.equal(await pb.locator(".viewer").count(),0);
+    // Um toque só no comentário não faz nada; dois curtem
+    await dedo(pl,com(pl).locator("p"),1);await pl.waitForTimeout(500);await ate(2);await dedo(pl,com(pl).locator("p"));await ate(3);
     // Chega sozinho para quem está com a memória aberta
     await pa.locator(".coms li",{hasText:"tenho provas"}).getByText("Lucas").waitFor();await pa.waitForFunction(()=>document.querySelector(".curte.mini b")?.textContent==="2");
-    await provas(pa).click();await pa.getByText("Lucas e você").waitFor();await ate(4);
-    await pa.locator('.gal [data-v="0"]').click();await pa.locator(".vl .curte button").click();await pa.locator(".vl",{hasText:"Lucas, Bia e você"}).waitFor();await ate(5);await shot(pa,"08-foto-aberta");await pa.keyboard.press("Escape");A.equal(await pa.locator(".curte.mini b").first().innerText(),"3");
+    await segura(pa,com(pa).locator("p"));await shot(pa,"08c-balao-comentario");await pa.locator(".balao button").click();await pa.getByText("Lucas e você").waitFor();await ate(4);
+    await pa.locator('.gal [data-v="0"]').click();await pa.waitForTimeout(500);await segura(pa,pa.locator("#vb"));await pa.locator(".balao button").click();await pa.locator(".vl",{hasText:"Lucas, Bia e você"}).waitFor();await ate(5);await shot(pa,"08-foto-aberta");await pa.keyboard.press("Escape");A.equal(await pa.locator(".curte.mini b").first().innerText(),"3");
     await shot(pa,"07-memoria-com-gente");await shot(pa,"08-comentarios",pa.locator("#fc"));
     // Tocar várias vezes seguidas termina no último toque; tirar tira só a própria
-    for(let i=0;i<3;i++)await provas(pb).click();await ate(6);await provas(pb).click();await ate(5);
+    await dedo(pb,com(pb).locator("p"));await ate(6);for(let i=0;i<3;i++)await provas(pb).click({force:true});await ate(5);await dedo(pb,com(pb).locator("p"));await ate(6);await segura(pb,com(pb).locator("p"));await pb.locator(".balao button").click();await ate(5);
     // Sem internet, a curtida volta atrás e avisa
-    await pb.route(/rest\/v1\/likes/,r=>r.abort());await provas(pb).click();await pb.getByText("Sua curtida não foi").waitFor();A.equal(await provas(pb).getAttribute("aria-pressed"),"false");await pb.unroute(/rest\/v1\/likes/);
+    await pb.route(/rest\/v1\/likes/,r=>r.abort());await dedo(pb,com(pb).locator("p"));await pb.getByText("Sua curtida não foi").waitFor();A.equal(await provas(pb).getAttribute("aria-pressed"),"false");await pb.unroute(/rest\/v1\/likes/);
   });
   await passo("4. editar ao mesmo tempo não desfaz o outro",async()=>{
     await pa.locator(".full #ed").last().click();await pl.locator(".full #ed").last().click();await pa.fill("#mt","Caminito, primeiro dia");await pl.locator('[data-seg="ag"] button').first().click();
