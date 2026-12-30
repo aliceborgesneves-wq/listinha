@@ -80,4 +80,6 @@ async function adianta(){
   mosaicoDe(ms).forEach(({x})=>traz("m:"+chaveThumb(x)));
 }
 // As fotos grandes só vêm quando a pessoa abre a aba Retrô: são as primeiras da retrospectiva.
-function aqueceStories(ms){if(!poupa()&&!soLeitura())ms.map(fotoStory).filter(x=>x?.kind==="photo").slice(0,2).forEach(x=>traz(x.id))}
+function aqueceStories(ms){
+  letraCapa();if(!poupa()&&!soLeitura()&&S.g.cover_path)traz(S.g.cover_path,{gid:null});
+  if(!poupa()&&!soLeitura())ms.map(fotoStory).filter(x=>x?.kind==="photo").slice(0,2).forEach(x=>traz(x.id))}
