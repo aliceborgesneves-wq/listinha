@@ -26,7 +26,8 @@ for(const [ap,pede] of [["iPhone 13","reduce"],["Pixel 7","reduce"],["iPhone 13"
   await mexe("abrir-ideia",()=>p.locator(".it .itb").first().tap(),/sheet/);await fecha();
   for(const a of ["mapa","mem","retro"])await mexe("aba-"+a,()=>p.tap(`[data-tab="${a}"]`));
   await p.tap('[data-tab="mem"]');await mexe("abrir-memoria",()=>p.locator("#v-mem [data-mem]").first().tap(),/^pg/);await mexe("fechar-memoria",()=>p.tap("#bk"),/full/);
-  await p.waitForFunction(()=>!document.querySelector(".indo,.vfoto,.saindo"));await mexe("fechar-listinha",()=>p.tap("#btnVolta"),/^hf/);
+  await p.waitForFunction(()=>!document.querySelector(".indo,.vfoto,.saindo"));await mexe("fechar-direto",()=>p.tap("#btnVolta"),/^tela livro/);
+  await p.waitForFunction(()=>!fimAbre);await p.locator(".alb.meio [data-l]").tap();await p.waitForFunction(()=>!livro.hidden&&!fimAbre);await mexe("fechar-listinha",()=>p.tap("#btnVolta"),/^hf/);
   // Transições de estilo também valem
   A.notEqual(await p.evaluate(()=>getComputedStyle(document.querySelector(".incl")).transitionDuration),"0s");
   // Desligar no perfil para tudo, e continua assim depois de recarregar

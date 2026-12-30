@@ -66,7 +66,7 @@ const desdobra=(es,ini=0,passo=42,dur=560)=>[...es].filter((e,i)=>i<24&&e.getBou
 /* Escreve numa tela só quando mudou, sem perder a rolagem nem repetir animação. */
 function poe(el,html){
   if(el._h===html)return false;const y=el.scrollTop,x=el.querySelector(".chips")?.scrollLeft||0;
-  el._h=html;el.innerHTML=html;el.scrollTop=y;const c=el.querySelector(".chips");if(c)c.scrollLeft=x;return true;
+  el._h=html;el.innerHTML=html;hidrata(el);el.scrollTop=y;const c=el.querySelector(".chips");if(c)c.scrollLeft=x;return true;
 }
 
 /* ---------- folhas ---------- */
@@ -139,7 +139,7 @@ function rolou(){
 $("#topo").addEventListener("focusin",()=>{if(S.tab==="mem"||S.tab==="retro"){corpoDe(S.tab).scrollTop=0;rolou()}});
 let ultimoY=0;
 $("#livro").addEventListener("scroll",e=>{
-  const p=e.target;if(!p.classList?.contains("corpo")||p.classList.contains("saindo"))return;rolou();
+  const p=e.target;if(!p.classList?.contains("corpo")||p.classList.contains("saindo")||$("#livro").classList.contains("fechando"))return;rolou();
   const y=p.scrollTop;if(Math.abs(y-ultimoY)<7)return;
   $("#abas").classList.toggle("curta",y>ultimoY&&y>24&&y+p.clientHeight<p.scrollHeight-20);ultimoY=y;
 },{passive:true,capture:true});
@@ -165,8 +165,8 @@ async function vaiTab(t){
     const vai=t==="mapa",al=vai?n:o;al.style.zIndex=3;
     await A(al,[{transform:"translateY(100%)"},{transform:"none"}],{duration:vai?520:340,direction:vai?"normal":"reverse",easing:"cubic-bezier(.2,.75,.2,1)",fica:!vai,guarda:g});
   }else{
-    if(t==="mem")desdobra(n.querySelectorAll(".card,.gcard"),60);
-    await Promise.all([A(o,[{opacity:1,transform:"none"},{opacity:0,transform:`translateX(${-s*50}px)`}],{duration:200,fica:1,guarda:g}),A(n,[{opacity:0,transform:`translateX(${s*70}px)`},{opacity:1,transform:"none"}],{duration:440,guarda:g})]);
+    if(t==="mem")desdobra(n.querySelectorAll(".card,.gcard"),0,16,340);
+    await Promise.all([A(o,[{opacity:1,transform:"none"},{opacity:0,transform:`translateX(${-s*50}px)`}],{duration:200,fica:1,guarda:g}),A(n,[{opacity:0,transform:`translateX(${s*70}px)`},{opacity:1,transform:"none"}],{duration:320,guarda:g})]);
   }
   fim();
 }
@@ -186,6 +186,14 @@ let fimAbre=null;
 function caixaFoto(e){
   const b=e.getBoundingClientRect(),c=getComputedStyle(e),m=new DOMMatrix(c.transform==="none"?undefined:c.transform);
   return {cx:b.left+b.width/2,cy:b.top+b.height/2,w:e.offsetWidth,h:e.offsetHeight,bd:parseFloat(c.borderTopWidth)||0,rd:parseFloat(c.borderTopLeftRadius)||0,ang:Math.atan2(m.b,m.a)*180/Math.PI};
+}
+/* De qualquer aba que não seja a lista, a página vai direto para a tela inicial:
+   ela se afasta e some, e as listinhas chegam por baixo. */
+async function fechaDireto(){
+  fimAbre?.();const livro=$("#livro"),hub=$("#v-hub"),g=[],o={duration:380,easing:"cubic-bezier(.4,0,.2,1)",guarda:g,fica:1};
+  const fim=fimAbre=()=>{if(fimAbre!==fim)return;fimAbre=null;g.forEach(a=>a.cancel());livro.inert=false;livro.classList.remove("fechando");livro.hidden=true;hub.classList.toggle("fora",!!S.g)};
+  await Promise.all([A(livro,[{opacity:1,transform:"none"},{opacity:0,transform:"scale(.93)"}],o),A(hub,[{transform:"scale(1.05)"},{transform:"none"}],o)]);
+  fim();
 }
 async function cresce(abre,c){
   fimAbre?.();

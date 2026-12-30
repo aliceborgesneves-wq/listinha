@@ -71,7 +71,7 @@ function telaNovaSenha(){
     el.querySelector("#fs").onsubmit=ev=>{ev.preventDefault();const v=el.querySelector("#pw").value,er=el.querySelector("#er");if(v.length<8){er.textContent=ERROS["Password should"];return}
       comBotao(el.querySelector("#ir"),"Salvando…",async()=>{const {error}=await sb.auth.updateUser({password:v});if(error)throw error;toast("Senha trocada.");await entrou()},er)}});
 }
-async function logout(){try{localStorage.removeItem(HUBG+S.me);apagaDados();await caches.delete(CAPAS)}catch(_){}await sb.auth.signOut({scope:"local"});location.hash="";location.reload()}
+async function logout(){try{localStorage.removeItem(HUBG+S.me);apagaDados();await caches.delete(CAPAS);await apagaFotos()}catch(_){}await sb.auth.signOut({scope:"local"});location.hash="";location.reload()}
 
 /* ---------- perfil ---------- */
 async function fotoPequena(src,w,h,k){
@@ -127,7 +127,7 @@ async function loadHub(){
     const papel=new Map(ms.map(m=>[m.listinha_id,m.role]));
     S.lists=emOrdem(ls.map(({memberships:c,...l})=>({...l,n:c[0]?.count||1,ideias:ni.get(l.id)||0,mems:nm.get(l.id)||0,role:papel.get(l.id)})).filter(l=>l.role)).concat(ar.map(a=>({...a,arquivo:true})));S.convites=cv;S.failed=false;
     try{localStorage.setItem(HUBG+S.me,JSON.stringify(S.lists))}catch(_){}
-    preCarrega();
+    apagaFotos(S.lists.filter(l=>!l.arquivo&&!l.deleted_at).map(l=>l.id));preCarrega();
     if(!S.g){renderAll();const cs=S.lists.filter(l=>!l.deleted_at).map(l=>l.cover_path),a=await signMissing(cs),b=await encolhe(cs);if((a||b)&&!S.g)renderAll()}
   }catch(e){if(S.lists)toast("Sem internet agora. Mostrando o que já tinha carregado.");else{S.failed=true;if(!S.g)renderAll()}}
 }
@@ -142,19 +142,20 @@ function rota(){
   if((l?.id||null)===(S.g?.id||null)&&(l||!S.g)){rotou=true;if(!l)renderAll();return}
   fechaTudo();baloes(false);fimAba?.();fimAbre?.();
   // Só anima quando a pessoa estava mesmo vendo a tela de onde sai.
-  const era=S.g,vendo=rotou&&!document.getElementById("porta")&&!reduced(),livro=$("#livro");let c=null;
+  const era=S.g,vendo=rotou&&!document.getElementById("porta")&&!reduced(),livro=$("#livro"),direto=S.tab!=="lista";let c=null;
   if(!l&&era&&vendo&&!era.arquivo&&S.lists.some(x=>x.id===era.id&&!x.deleted_at)){
-    for(const t of ORDEM)corpoDe(t).hidden=t!=="lista";livro.dataset.tab="lista";corpoDe("lista").scrollTop=0;S.tab="lista";rolou();livro.classList.add("fechando");livro.inert=true}
+    if(!direto){corpoDe("lista").scrollTop=0;rolou()}
+    livro.classList.add("fechando");livro.inert=true}
   if(l&&!era&&vendo&&!l.arquivo&&!$("#v-hub").classList.contains("fora")){centra(l.id);c=capaNoHub(l.id)}
   if(!l&&era&&!era.arquivo)V_.em=era.id;
   S.g=l||null;
   Object.assign(S,{cats:[],items:[],mems:[],cols:[],votos:new Map(),meus:new Map(),memMode:"tudo",membros:[],ready:false,failed:false,tab:"lista",filter:"all",showDone:false,retroYear:null});
-  if(l&&!l.arquivo)dadosGuardados(l.id);
+  if(l&&!l.arquivo){leFotos(l.id).then(()=>{if(S.g?.id===l.id)hidrata(document)});if(dadosGuardados(l.id))signMissing(capasDe(S.mems)).then(()=>{if(S.g?.id===l.id)hidrata(document)}).catch(()=>{})}
   /* A lista sempre entra com as ideias se desdobrando, mesmo quando já vem do aparelho. */
   if(l){const cl=corpoDe("lista");cl._h=null;cl.innerHTML='<div class="loading"></div>'}
   if(l)for(const t of ORDEM)corpoDe(t).scrollTop=0;
   mapaSig="";renderAll();if(l)rolou();$("#abas").classList.remove("curta");
-  if(!l&&era){centra(V_.em);c=capaNoHub(V_.em||"");if(livro.classList.contains("fechando")){if(naTela(c))cresce(false,c);else{livro.classList.remove("fechando");livro.inert=false;livro.hidden=true}}c?.focus({preventScroll:true})}
+  if(!l&&era){centra(V_.em);c=capaNoHub(V_.em||"");if(livro.classList.contains("fechando")){if(direto)fechaDireto();else if(naTela(c))cresce(false,c);else{livro.classList.remove("fechando");livro.inert=false;livro.hidden=true}}c?.focus({preventScroll:true})}
   else if(naTela(c)){cresce(true,c);$("#btnVolta").focus({preventScroll:true})}
   rotou=true;scheduleLoad(0);
 }
