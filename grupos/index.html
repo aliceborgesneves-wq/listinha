@@ -206,7 +206,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-30-destaques-na-cor";
+const VERSAO="2026-12-30-destaques-na-cor-2";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -266,7 +266,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 /* ---------- render geral ---------- */
 $("#btnVolta").innerHTML=ic("Volta",8);$("#btnBusca").innerHTML=ic("Busca");$("#btnAjustes").innerHTML=ic("Ajustes");
 $("#fNew").innerHTML=ic("Ideia")+"Ideia";$("#fNewM").innerHTML=ic("Memorias")+"Memória";
-$("#abas").insertAdjacentHTML("beforeend",[["lista","Lista","Lista"],["mapa","Mapa","Mapa"],0,["mem","Memorias","Memórias"],["retro","Retro","Retrô"]].map(x=>x?`<button class="tb" data-tab="${x[0]}" type="button">${ic(x[1])}<span>${x[2]}</span></button>`:`<button class="mais" id="btnMais" type="button" aria-expanded="false" aria-controls="baloes" aria-label="Adicionar ideia ou memória"><span class="bola">${ic("Mais",9)}</span></button>`).join(""));
+$("#abas").insertAdjacentHTML("beforeend",[["lista","Lista","Lista"],["mapa","Mapa","Mapa"],0,["mem","Memorias","Memórias"],["retro","Retro","Retrô"]].map(x=>x?`<button class="tb" data-tab="${x[0]}" type="button">${traco(x[1])}<span>${x[2]}</span></button>`:`<button class="mais" id="btnMais" type="button" aria-expanded="false" aria-controls="baloes" aria-label="Adicionar ideia ou memória"><span class="bola">${ic("Mais",9)}</span></button>`).join(""));
 document.querySelectorAll(".tb").forEach(b=>b.addEventListener("click",()=>vaiTab(b.dataset.tab)));
 $("#btnMais").onclick=e=>{if(ready())baloes(!$("#livro").classList.contains("aberto"),!e.detail)};
 $("#veu").onclick=()=>baloes(false,true);
@@ -293,7 +293,7 @@ function renderAll(){
     for(const t of ["lista","mem","retro"])poe(corpoDe(t),html);fabs.innerHTML="";return;
   }
   if(soLeitura())fabs.innerHTML="";
-  else if(!fabs.firstChild){fabs.innerHTML=`<button class="btn sun" id="fSort" type="button">${ic("Sorteio")}Sortear uma</button>`;$("#fSort").onclick=openRaffle}
+  else if(!fabs.firstChild){fabs.innerHTML=`<button class="btn sun" id="fSort" type="button">${traco("Dado")}Sortear uma</button>`;$("#fSort").onclick=openRaffle}
   if(S.tab==="lista")renderLista();
   if(S.tab==="mem")renderMem();
   if(S.tab==="mapa")renderMapa();
@@ -875,7 +875,7 @@ function openRaffle(){
   <label class="f">Tempo disponível</label>${seg("time",[["","Tanto faz"],["rapido","Pouquinho"],["horas","Algumas horas"],["tarde","Uma tarde"],["dia","O dia todo"]],"")}
   <label class="f">Vontade</label>${seg("von",[["","Tanto faz"],["2","♥♥ ou mais"],["2.5","Quase ♥♥♥"]],"")}
   <label class="f">Incluir o que já foi feito e marcado “faria de novo”?</label>${seg("ag",[["sim","Sim"],["nao","Não"]],"nao")}
-  <div class="actions pe1"><button class="btn sun" type="button" id="go" style="flex:1">${ic("Sorteio")}Sortear</button></div>`;
+  <div class="actions pe1"><button class="btn sun" type="button" id="go" style="flex:1">${traco("Dado")}Sortear</button></div>`;
   openSheet("Sortear uma",html,(r,close)=>{
     bindSeg(r,"cat",v=>f.cat=v||null,false);bindSeg(r,"cost",v=>f.cost=v===""||v==null?null:+v,false);bindSeg(r,"time",v=>f.time=v||null,false);bindSeg(r,"ag",v=>f.again=v,false);bindSeg(r,"von",v=>f.von=+v||0,false);
     let spinning=false;
