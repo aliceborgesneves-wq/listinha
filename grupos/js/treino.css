@@ -1,0 +1,37 @@
+/* Só entra no treino (js/treino.js). Uma faixa embaixo guarda o "Pular tutorial"; o app sobe um pouco para nada ficar coberto. */
+html.tut{--tf:calc(62px + var(--borda,0px));--sab:0px}
+.app,.ov,.full{transition:bottom .4s var(--solta)}
+html.tut .app,html.tut .ov,html.tut .full{bottom:var(--tf)}
+html.tut .sheet{max-height:calc(92dvh - var(--tf))}
+html.tut .toast{display:none}
+.tt-t{position:fixed;inset:0;z-index:200;pointer-events:none;font:16px/1.45 var(--txt);color:var(--ink);--mel:#ffd666}
+.tt-t.fim{opacity:0;transition:opacity .3s}
+.tt-faixa{position:absolute;left:0;right:0;bottom:0;height:var(--tf);padding-bottom:var(--borda,0px);background:#2c2f3a;display:grid;place-items:center;pointer-events:auto;animation:tt-sobe .4s var(--solta)}
+.tt-pula{min-height:44px;padding:0 22px;border:0;border-radius:22px;background:#ffffff1f;color:#fff;font-size:15px;font-weight:500}
+.tt-pula:focus-visible,.tt-b button:focus-visible{outline:2.5px solid var(--mel);outline-offset:2px}
+.tt-cena{position:absolute;inset:0 0 var(--tf);overflow:hidden}
+.tt-furo{position:absolute;left:0;top:0;border-radius:20px;box-shadow:0 0 0 2000px #24252ca6;opacity:0;transition:opacity .25s}
+.tt-furo.liga{opacity:1}
+.tt-furo.leve{box-shadow:0 0 0 2000px #24252c73}
+.tt-furo:after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid var(--mel)}
+.tt-furo.toca:before{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid var(--mel);animation:tt-pulsa 1.5s ease-out infinite}
+.tt-b{position:absolute;left:0;top:0;width:min(316px,calc(100% - 28px));padding:16px 18px 16px;border-radius:22px;background:#fffefb;box-shadow:0 0 0 1px #2c2f3a17,0 18px 34px -12px #1b1c2299;pointer-events:auto;opacity:0;visibility:hidden}
+.tt-b.liga{opacity:1;visibility:visible}
+.tt-b h2{font:600 20px/1.25 var(--tit);margin:0 0 6px;text-wrap:balance}
+.tt-b h2 span{background:linear-gradient(transparent 52%,var(--mel) 52% 92%,transparent 92%) 0 0/100% 100% no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 2px;margin:0 -2px}
+.tt-b p{margin:0;text-wrap:pretty}
+.tt-b i.bico{position:absolute;width:18px;height:18px;margin-left:-9px;background:#fffefb;border-radius:4px;rotate:45deg}
+.tt-b.cima i.bico{bottom:-7px}.tt-b.baixo i.bico{top:-7px}.tt-b.meio i.bico{display:none}
+.tt-pe{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px;min-height:8px}
+.tt-partes{display:flex;gap:5px;flex:1;max-width:120px}.tt-partes u{flex:1;height:6px;border-radius:3px;background:#2c2f3a21;overflow:hidden;text-decoration:none}.tt-partes u:after{content:"";display:block;height:100%;width:var(--p);background:var(--ink);border-radius:3px}
+.tt-b .vai{min-height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--ink);color:#fff;font-size:15.5px;font-weight:500}
+.tt-b .vai:active,.tt-pula:active{transform:scale(.96)}
+.tt-b.meio{text-align:center;padding:26px 24px 22px}.tt-b.meio h2{font-size:25px;margin-bottom:9px}
+.tt-b.meio .tt-pe{flex-direction:column;gap:6px;margin-top:20px}.tt-b.meio .vai{width:100%;min-height:50px}
+.tt-b .so{min-height:44px;border:0;background:none;font-size:15px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+@keyframes tt-pulsa{from{transform:scale(1);opacity:.95}to{transform:scale(var(--px,1.12),var(--py,1.12));opacity:0}}
+@keyframes tt-sobe{from{transform:translateY(100%)}}
+@media(max-height:600px){.tt-b{font-size:15px;padding:12px 16px}.tt-pe{margin-top:9px}}
+.tt-furo.nada:after,.tt-furo.nada:before{display:none}
+.tt-b:focus,.tt-b:focus-visible{outline:0}
+.tt-b,.tt-b h2,.tt-b p{text-decoration:none}
