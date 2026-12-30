@@ -32,6 +32,7 @@ npm run test:ordem       # ordem das fotos com o dedo, capa em destaque e capas 
 npm run test:abrir       # abrir e fechar memória quadro a quadro, sem a foto sumir nem pular
 npm run test:rapidez      # rede lenta: memórias, mosaico e retrospectiva na hora, e a setinha direto para o início
 npm run test:link         # link do WhatsApp: criar, abrir sem conta, tentar furar e desligar
+npm run test:capa         # capa da retrospectiva: com foto, sem foto, nome comprido, celular e iPad
 npm run test:convivencia # site atual e grupos no mesmo banco, entrada das memórias e volta
 npm run test:migracao    # ida e volta da atualização sobre linhas antigas inventadas
 ```

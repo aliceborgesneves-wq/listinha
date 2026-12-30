@@ -484,7 +484,7 @@ function openColecao(id){
       const c=acha(),on=(s,f)=>{const b=pg.querySelector(s);if(b)b.onclick=f};
       on("#bk",close);on("#nm",()=>openMemForm(null,null,acha()));on("#jt",()=>openJuntar(acha()));on("#ed",()=>openColForm(acha()));on("#rq",()=>openCrop(comoMem(acha()),"collections"));
       pg.querySelectorAll("[data-mem]").forEach(b=>{b.onclick=()=>openMemory(b.dataset.mem,b);olho.observe(b)});
-      on("#as",()=>{const fs=filhas(acha());openStories({titulo:c.title,linha:[periodo(c),pl(fs.length,"memória","memórias")].filter(Boolean).join(" · "),ms:fs,fim:c.title,fimLinha:"Foi assim."})});
+      on("#as",()=>{const c=acha(),fs=filhas(c);openStories({nome:c.title,capa:fotoStory(comoMem(c))||null,linha:[periodo(c),pl(fs.length,"memória","memórias")].filter(Boolean).join(", "),ms:fs,fim:"Foi assim",fimLinha:c.title})});
       on("#ig",()=>{const m=comoMem(acha());openCompartilhar({titulo:c.title,data:periodo(c),lugar:"",media:m.media,capa:capaMedia(m),frase:c.description})});
       on("#ap",()=>confirma(pg.querySelector("#cf"),`Desfazer “${c.title}”? As ${filhas(c).length||""} memórias de dentro continuam guardadas, só ficam avulsas.`.replace("As 1 memórias de dentro continuam guardadas, só ficam avulsas","A memória de dentro continua guardada, só fica avulsa").replace("As  memórias","As memórias"),"Desfazer",async()=>{await del("collections",c.id);await loadAll();close();toast("Pronto. As memórias continuam guardadas.")}));
     });
