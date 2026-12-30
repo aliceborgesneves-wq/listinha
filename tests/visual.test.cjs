@@ -56,7 +56,7 @@ test("visual e movimentos",{timeout:100000},async t=>{
   await passo("botão de mais: ideia e memória",async()=>{
     await p.evaluate(()=>document.querySelector("#v-lista").scrollTop=0);await p.click("#btnMais");await shot("08-baloes");await p.keyboard.press("Escape");A.equal(await p.locator("#livro.aberto").count(),0);
     await p.click("#btnMais");await p.click("#fNewM");await p.locator("#ms").waitFor();if(FOTOS){await p.waitForTimeout(60);await p.screenshot({path:`${FOTOS}/08b-nascendo.png`})}await shot("09-nova-memoria");await b("Fechar").click();await vazio();
-    await p.click('[data-tab="mapa"]');await vazio();await p.click("#btnMais");await p.click("#fNew");await shot("10-nova-ideia");await p.fill("#ti","Jantar no telhado");await p.locator(".sheet #sv").click();
+    await p.click('[data-tab="mapa"]');await vazio();await p.click("#btnMais");await p.click("#fNew");await p.click("#uma");await shot("10-nova-ideia");await p.fill("#ti","Jantar no telhado");await p.locator(".sheet #sv").click();
     await p.locator("#v-lista .it",{hasText:"Jantar no telhado"}).waitFor();await vazio();await shot("11-ideia-entrou",600);A.equal(await p.locator('[data-tab="lista"][aria-current]').count(),1);
   });
   await passo("riscar abre a memória; desistir desfaz",async()=>{
