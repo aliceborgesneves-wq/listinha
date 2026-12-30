@@ -99,7 +99,9 @@ img{max-width:100%;-webkit-user-drag:none}i{font-style:normal}a{color:var(--ink)
 .chip[aria-pressed=true]{background-size:100% 100%;font-weight:600;box-shadow:0 0 0 1.5px var(--ink)}.chip:active{transform:scale(.95)}
 /* cada ideia escrita na pauta: as linhas rolam junto e não cortam o texto */
 .lst{flex:1 0 auto!important;margin:0 -26px 0 -16px;padding:0 26px 0 16px;background:repeating-linear-gradient(180deg,transparent 0 29px,var(--regra) 29px 30px)}
-.items{list-style:none;margin:0;padding:0}
+.items{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);position:relative}
+/* Segurar e arrastar muda a ordem */
+.it{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.it.solta{z-index:3;background:var(--liso);box-shadow:0 0 0 8px var(--liso),0 0 0 9px #2c2f3a1f,0 18px 26px -4px #32313b80;border-radius:4px}.items.mexendo{cursor:grabbing}.livro:has(.items.mexendo) .fabs{opacity:0;pointer-events:none}
 .it{display:flex;align-items:flex-start;gap:8px;height:60px;position:relative;isolation:isolate;border-radius:10px}
 .it:before{content:"";position:absolute;z-index:-1;inset:0 -8px 1px;border-radius:12px;background:var(--cl);opacity:0;transform:scaleX(.94);transition:.28s var(--solta)}.it:has(.itb:active):before{opacity:1;transform:none}
 .ck{width:44px;height:60px;margin-left:-10px;flex:none;display:grid;place-items:center;border:0;background:none;padding:0}.ck svg{width:24px;height:24px;border:1.6px solid var(--ink);border-radius:6px;background:var(--liso);transition:background .3s,transform .3s var(--solta);padding:1px}.ck:active svg{transform:scale(.85)}.ck path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .35s .08s;opacity:0}.done .ck path{stroke-dashoffset:0;opacity:1}.done .ck svg{background:var(--c)}
@@ -357,7 +359,7 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 }
 /* iPad deitado: as ideias em duas colunas e mais memórias por linha */
 @media(min-width:1000px){
-  .items{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:44px}
+  .items{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:44px}
   #v-mem .cards{grid-template-columns:repeat(4,1fr)}
   .dcard img{height:190px}
   .mosaic{grid-template-columns:repeat(6,1fr)}
