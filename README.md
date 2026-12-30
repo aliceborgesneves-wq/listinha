@@ -55,8 +55,8 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - Voto de 1 a 3 corações por pessoa. A média conta só quem votou e ainda participa. Os corações de antes aparecem apagados até o primeiro voto.
 - Cada voto pode ser sem nome, por escolha de quem vota. O servidor não devolve o autor desse voto a ninguém, nem a administradores.
 - Tudo que se escreve na memória é comentário: só o autor edita, e o autor ou um administrador apaga. Os relatos de antes (`memory_notes`) e o texto que já vinha na memória aparecem na mesma conversa, por data. O texto sem autoria registrada fica com um administrador.
-- Curtida em foto e em comentário: dois toques, ou segurar para abrir o balãozinho com o coração. Dois toques nunca tiram: isso é no balãozinho ou no coração que fica. Uma por pessoa, todo mundo que vê a memória vê quem curtiu, e cada um só tira a própria. Não vai junto na cópia para outra listinha nem na cópia guardada ao sair.
-- A foto da capa é sempre a primeira da memória. Qualquer integrante muda a ordem em "Mudar ordem", arrastando, e a que ficar em primeiro vira a capa. A ordem vale para todo mundo.
+- Curtida em foto e em comentário: dois toques, que nunca abrem a foto. No comentário também dá para segurar e abrir o balãozinho com o coração. Dois toques nunca tiram: isso é no coração que fica, ou no balãozinho. Uma por pessoa, todo mundo que vê a memória vê quem curtiu, e cada um só tira a própria. Não vai junto na cópia para outra listinha nem na cópia guardada ao sair.
+- A foto da capa é sempre a primeira da memória. Qualquer integrante muda a ordem segurando e arrastando a foto dentro da memória, ou em "Mudar ordem", e a que ficar em primeiro vira a capa. A ordem vale para todo mundo.
 - "Quem estava" aceita integrantes e nomes de fora. Marcar alguém não dá acesso a nada.
 - Memória maior tem um nível só. Qualquer integrante cria, edita e põe memórias dentro. Desfaz quem criou ou um administrador, e as memórias de dentro continuam.
 - Memória com foto ou comentário de outra pessoa só um administrador apaga inteira.

@@ -65,17 +65,19 @@ test("fases 2 e 3",{timeout:150000},async t=>{
     const com=p=>p.locator(".coms li",{hasText:"tenho provas"}),provas=p=>com(p).locator(".curte button");
     // Antes da primeira curtida não há coração à vista
     A.equal(await visivel(pl.locator(".curte.mini button").first()),false);A.equal(await visivel(provas(pl)),false);
-    // Dois toques na miniatura abrem a foto e curtem; de novo não tira
-    await dedo(pl,pl.locator('.gal [data-v="0"]'));await pl.locator(".vl",{hasText:"você"}).waitFor();await ate(1);await pl.waitForTimeout(700);await dedo(pl,pl.locator("#vb"));await pl.waitForTimeout(500);await ate(1);await pl.keyboard.press("Escape");
-    // Segurar abre o balãozinho, sem abrir a foto; tocar fora fecha sem curtir
-    await segura(pb,pb.locator('.gal [data-v="0"]'));A.equal(await pb.locator(".viewer").count(),0);await pb.touchscreen.tap(20,30);await pb.waitForTimeout(400);A.equal(await pb.locator(".balao,.viewer").count(),0);await ate(1);
-    await segura(pb,pb.locator('.gal [data-v="0"]'));await shot(pb,"07b-balao");await pb.locator(".balao button").click();await ate(2);A.equal(await pb.locator(".viewer").count(),0);
+    // Dois toques na miniatura curtem sem abrir a foto; de novo não tira. Um toque só abre, e lá dois toques também não tiram
+    const f0=p=>p.locator('.gal [data-v="0"]');
+    await dedo(pl,f0(pl));await ate(1);await pl.waitForTimeout(700);A.equal(await pl.locator(".viewer").count(),0);await dedo(pl,f0(pl));await pl.waitForTimeout(700);await ate(1);A.equal(await pl.locator(".viewer").count(),0);
+    await dedo(pl,f0(pl),1);await pl.locator(".vl",{hasText:"você"}).waitFor();await dedo(pl,pl.locator("#vb"));await pl.waitForTimeout(500);await ate(1);await pl.keyboard.press("Escape");
+    // Segurar a foto não curte nem abre
+    const seguraFoto=async(p,l)=>{await l.scrollIntoViewIfNeeded();const c=await l.boundingBox(),d=await p.context().newCDPSession(p);await d.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:c.x+c.width/3,y:c.y+c.height/2}]});await p.waitForTimeout(800);A.equal(await p.locator(".balao").count(),0);await d.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await p.waitForTimeout(600)};
+    await seguraFoto(pb,f0(pb));await ate(1);A.equal(await pb.locator(".balao,.viewer").count(),0);await dedo(pb,f0(pb));await ate(2);
     // Um toque só no comentário não faz nada; dois curtem
     await dedo(pl,com(pl).locator("p"),1);await pl.waitForTimeout(500);await ate(2);await dedo(pl,com(pl).locator("p"));await ate(3);
     // Chega sozinho para quem está com a memória aberta
     await pa.locator(".coms li",{hasText:"tenho provas"}).getByText("Lucas").waitFor();await pa.waitForFunction(()=>document.querySelector(".curte.mini b")?.textContent==="2");
     await segura(pa,com(pa).locator("p"));await shot(pa,"08c-balao-comentario");await pa.locator(".balao button").click();await pa.getByText("Lucas e você").waitFor();await ate(4);
-    await pa.locator('.gal [data-v="0"]').click();await pa.waitForTimeout(500);await segura(pa,pa.locator("#vb"));await pa.locator(".balao button").click();await pa.locator(".vl",{hasText:"Lucas, Bia e você"}).waitFor();await ate(5);await shot(pa,"08-foto-aberta");await pa.keyboard.press("Escape");A.equal(await pa.locator(".curte.mini b").first().innerText(),"3");
+    await pa.locator('.gal [data-v="0"]').click();await pa.waitForTimeout(500);await seguraFoto(pa,pa.locator("#vb"));await ate(4);await dedo(pa,pa.locator("#vb"));await pa.locator(".vl",{hasText:"Lucas, Bia e você"}).waitFor();await ate(5);await shot(pa,"08-foto-aberta");await pa.keyboard.press("Escape");A.equal(await pa.locator(".curte.mini b").first().innerText(),"3");
     await shot(pa,"07-memoria-com-gente");await shot(pa,"08-comentarios",pa.locator("#fc"));
     // Tocar várias vezes seguidas termina no último toque; tirar tira só a própria
     await dedo(pb,com(pb).locator("p"));await ate(6);for(let i=0;i<3;i++)await provas(pb).click({force:true});await ate(5);await dedo(pb,com(pb).locator("p"));await ate(6);await segura(pb,com(pb).locator("p"));await pb.locator(".balao button").click();await ate(5);

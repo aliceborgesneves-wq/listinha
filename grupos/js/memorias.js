@@ -38,7 +38,7 @@ const rostos=(g,max=4)=>g.length?`<span class="rostos" role="img" aria-label="${
 function telaViva(ov,html,liga){
   const pg=ov.querySelector(".pg");let ultimo=null;
   const draw=()=>{const h=html();if(h===null||h===ultimo)return;
-    if(ultimo!==null&&(pg.querySelector(".confirm")||[...pg.querySelectorAll("textarea,input")].some(i=>i.value&&i.value!==i.defaultValue)||pg.querySelector("button[disabled]")))return;
+    if(ultimo!==null&&(pg.querySelector(".confirm")||[...pg.querySelectorAll("textarea,input")].some(i=>i.value&&i.value!==i.defaultValue)||pg.querySelector("button[disabled],.mexendo")))return;
     ultimo=h;const y=pg.scrollTop;pg.innerHTML=h;pg.scrollTop=y;liga(pg)};
   // Quem já trocou um pedacinho na tela avisa, para ela não se redesenhar inteira à toa.
   draw.troca=()=>{const igual=html()===ultimo;return ()=>{if(igual)ultimo=html()}};
@@ -61,7 +61,7 @@ function curteHtml(m,k,tipo,oque){
   const c=curtidas(m,k),n=c.outros.length+(c.eu?1:0),quem=quemCurtiu(c);if(soLeitura())return "";
   return `<span class="curte ${tipo}${n?"":" nada"}" data-m="${esc(m.id)}" data-k="${esc(k)}" data-t="${tipo}" data-o="${esc(oque)}"><button type="button" aria-pressed="${c.eu}" aria-label="Curtir ${esc(oque)}${quem?". Curtido por "+esc(quem):""}">${coracao(' aria-hidden="true"')}${tipo==="mini"&&n?`<b>${n}</b>`:""}</button>${tipo==="linha"&&n?`<small>${esc(quem)}</small>`:""}</span>`;
 }
-// Marca o que se curte com dois toques ou segurando.
+// Marca o que se curte com dois toques. Segurar também curte, mas só nos comentários: nas fotos, arrasta.
 const toqueCurte=(m,k,oque)=>soLeitura()?"":` data-cu="${esc(k)}" data-m="${esc(m.id)}" data-o="${esc(oque)}"`;
 function redesenhaCurte(id,k){
   const m=S.mems.find(x=>x.id===id);if(!m)return;
@@ -103,24 +103,24 @@ function abreBalao(alvo,x,y){
   balao={el,fecha:fechaBalao};stack.push(fechaBalao);
   el.firstChild.onclick=()=>{fechaBalao();if(curtidas(m,k).eu===eu)curte(id,k)};
 }
-// Segurar parado abre o balãozinho. Mexer o dedo, rolar a página ou encostar outro dedo cancela.
+// Segurar um comentário, parado, abre o balãozinho. Mexer o dedo, rolar a página ou encostar outro dedo cancela.
 let segura=null,ultToque=null,engole=false;
 const alvoCurte=e=>{const a=e.target.closest?.("[data-cu]");return a&&!e.target.closest(".curte,.xis,.liga,.confirm,.organiza,video")?a:null};
 const soltaSegura=()=>{clearTimeout(segura?.t);segura=null};
 document.addEventListener("pointerdown",e=>{
   engole=false;if(balao&&!balao.el.contains(e.target)){fechaBalao();engole=true}
   const outro=segura;soltaSegura();if(outro&&!e.isPrimary||e.button)return;const a=alvoCurte(e);if(!a||engole)return;
-  const s=segura={a,x:e.clientX,y:e.clientY};s.t=setTimeout(()=>{if(segura!==s||!a.isConnected)return;s.foi=true;engole=true;ultToque=null;abreBalao(a,s.x,s.y)},420);
+  if(!a.matches("li"))return;const s=segura={a,x:e.clientX,y:e.clientY};s.t=setTimeout(()=>{if(segura!==s||!a.isConnected)return;s.foi=true;engole=true;ultToque=null;abreBalao(a,s.x,s.y)},420);
 },true);
 document.addEventListener("pointermove",e=>{if(segura&&!segura.foi&&Math.hypot(e.clientX-segura.x,e.clientY-segura.y)>9)soltaSegura()},true);
 document.addEventListener("pointercancel",()=>{soltaSegura();ultToque=null},true);
 document.addEventListener("pointerup",e=>{
-  const s=segura;soltaSegura();if(!s||s.foi||!s.a.matches("li"))return;
+  const s=segura;soltaSegura();if(!s||s.foi)return;
   if(ultToque&&ultToque.k===s.a.dataset.cu&&e.timeStamp-ultToque.t<340){ultToque=null;curteAqui(s.a.dataset.m,s.a.dataset.cu,e.clientX,e.clientY)}else ultToque={k:s.a.dataset.cu,t:e.timeStamp};
 },true);
 // O toque que abriu ou fechou o balãozinho não abre a foto junto.
 document.addEventListener("click",e=>{if(engole&&!e.target.closest?.(".balao")){engole=false;e.preventDefault();e.stopPropagation()}},true);
-document.addEventListener("contextmenu",e=>{const a=alvoCurte(e);if(!a)return;e.preventDefault();if(!balao&&e.pointerType!=="touch"){soltaSegura();abreBalao(a,e.clientX,e.clientY)}});
+document.addEventListener("contextmenu",e=>{const a=alvoCurte(e);if(!a)return;e.preventDefault();if(a.matches("li")&&!balao&&e.pointerType!=="touch"){soltaSegura();abreBalao(a,e.clientX,e.clientY)}});
 
 /* ---------- corações ---------- */
 const vontade=it=>{const v=S.votos.get(it.id);return v?+v.average:it.desire||0};
@@ -283,20 +283,21 @@ function openMemory(id,de){
     ${co?`<button class="dentro" type="button" id="co"><small>dentro de</small> <b>${esc(co.title)}</b> <span aria-hidden="true">›</span></button>`:""}
     <div class="mh"><small>${esc(fmtLong(m.date))}</small><h1>${esc(m.title)}</h1>${m.place_name?`<span class="lug">${ic("Mapa",8)}<a href="${esc(mapsUrl(m))}" target="_blank" rel="noopener">${esc(m.place_name)}</a></span>`:""}${m.created_by&&grupo()?`<small>${m.copied_at?"Copiada":"Guardada"} por ${esc(nomeDe(m.created_by))}</small>`:""}${m.copied_at?`<small>Cópia de outra listinha, feita em ${esc(fmtDate(m.copied_at.slice(0,10)))}. O que mudar lá não muda aqui.</small>`:""}</div>
     ${g.length?`<div class="quem">${rostos(g,6)}<span>${esc(junta(g.map(p=>p.name)))}</span></div>`:""}
-    ${media.length?`<div class="gal">${media.map((x,i)=>`<div class="ft"${x.row?toqueCurte(m,"media_id:"+x.row,(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}><button type="button" data-v="${i}" aria-label="Abrir ${x.kind==="video"?"vídeo":"foto"} ${i+1}">${temImg(x)?`<img src="${esc(i===0&&x.kind==="photo"?blob(x.id):mediaThumb(x))}" alt="" loading="lazy"${i===0?` style="${capaStyle(capaOf(m))}"`:""}>`:""}${x.kind==="video"?`<span class="th"><span class="play">▶</span></span>`:""}</button>${x.row?curteHtml(m,"media_id:"+x.row,"mini",(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}</div>`).join("")}</div>`:""}
+    ${media.length?`<div class="gal">${media.map((x,i)=>`<div class="ft${i?"":" um"}"${x.row?toqueCurte(m,"media_id:"+x.row,(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}><button type="button" data-v="${i}" aria-label="Abrir ${x.kind==="video"?"vídeo":"foto"} ${i+1}">${temImg(x)?`<img src="${esc(i===0&&x.kind==="photo"?blob(x.id):mediaThumb(x))}" alt="" draggable="false" loading="lazy"${i===0?` style="${capaStyle(capaOf(m))}"`:""}>`:""}${x.kind==="video"?`<span class="th"><span class="play">▶</span></span>`:""}</button>${x.row?curteHtml(m,"media_id:"+x.row,"mini",(x.kind==="video"?"vídeo ":"foto ")+(i+1)):""}</div>`).join("")}</div>`:""}
     ${ed?`<div class="row" style="margin-top:10px"><label class="btn botao">＋ Fotos<input class="sr" type="file" id="mf" accept="image/*" multiple></label>${media.length>1?`<button class="btn" type="button" id="or">Mudar ordem</button>`:""}${g.length||!grupo()?"":`<button class="btn" type="button" id="qm">Marcar quem estava</button>`}<span class="hint" id="up" role="status" style="margin:0"></span></div>`:""}
     <h2 class="sec">Comentários</h2>${ns.length?`<ul class="coms">${ns.map((n,i)=>{const meu=ed&&!n.author_name&&(n.created_by===S.me||n.velho&&!n.created_by&&souAdmin()),tira=ed&&(meu||!n.velho&&(souAdmin()||n.created_by===S.me)),de=esc(autorDe(n));
-      return `<li${toqueCurte(m,n.k,"comentário de "+autorDe(n))}>${av(n.author_name?{name:n.author_name}:membro(n.created_by)||{name:n.created_by?"?":"♥"})}<div><b>${de}</b> <small>${esc(new Date(quando(n)).toLocaleDateString("pt-BR",{day:"numeric",month:"short"}))}${n.updated_at?" · editado":""}</small><p>${esc(n.text)}</p><div class="pec">${curteHtml(m,n.k,"linha","comentário de "+autorDe(n))}${meu?`<button class="liga" type="button" data-en="${i}">Editar</button>`:""}</div><div class="cfi"></div></div>${tira?`<button class="xis" type="button" data-tc="${i}" aria-label="Apagar comentário de ${de}">✕</button>`:""}</li>`}).join("")}</ul>${ed&&!S.mems.some(q=>q.likes.some(l=>l.user_id===S.me))?`<p class="hint">Dois toques num comentário ou numa foto para curtir. Ou segure um pouquinho.</p>`:""}`:ed?"":`<p class="hint">Nenhum comentário.</p>`}
+      return `<li${toqueCurte(m,n.k,"comentário de "+autorDe(n))}>${av(n.author_name?{name:n.author_name}:membro(n.created_by)||{name:n.created_by?"?":"♥"})}<div><b>${de}</b> <small>${esc(new Date(quando(n)).toLocaleDateString("pt-BR",{day:"numeric",month:"short"}))}${n.updated_at?" · editado":""}</small><p>${esc(n.text)}</p><div class="pec">${curteHtml(m,n.k,"linha","comentário de "+autorDe(n))}${meu?`<button class="liga" type="button" data-en="${i}">Editar</button>`:""}</div><div class="cfi"></div></div>${tira?`<button class="xis" type="button" data-tc="${i}" aria-label="Apagar comentário de ${de}">✕</button>`:""}</li>`}).join("")}</ul>${ed&&!S.mems.some(q=>q.likes.some(l=>l.user_id===S.me))?`<p class="hint">Dois toques num comentário ou numa foto para curtir.${media.length>1?" Segure uma foto para arrastar.":""}</p>`:""}`:ed?"":`<p class="hint">Nenhum comentário.</p>`}
     ${ed?`<form class="comenta" id="fc"><textarea class="t" id="cx" rows="1" maxlength="10000" aria-label="Escrever um comentário" placeholder="Escreve um comentário"></textarea><button class="btn pri" type="submit">Mandar</button></form>`:""}
     ${tags.length?`<div class="tags">${tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:""}
     <div class="actions">${ed?`<button class="btn sun" type="button" id="ct">Compartilhar</button><button class="btn" type="button" id="cl">Copiar pra outra listinha</button>${media.some(temImg)?`<button class="btn" type="button" id="rq">Mudar capa</button>`:""}<button class="btn" type="button" id="ed">Editar</button>`:""}${it?`<button class="btn" type="button" id="vi">Ver a ideia</button>`:""}${possoApagar(m)?`<button class="btn danger" type="button" id="ap">Apagar</button>`:""}</div><div id="cf"></div>`;
   };
   openFull(`<div class="pg"></div>`,(ov,close)=>{
-    const fim=()=>{if(!acha())close()};S.telas.add(fim);
+    const fim=()=>{if(!acha())close()};S.telas.add(fim);let fotos=null;
     const draw=telaViva(ov,html,pg=>{
       const m=acha(),on=(s,f)=>{const b=pg.querySelector(s);if(b)b.onclick=f},it=m.item_id&&S.items.find(i=>i.id===m.item_id),ns=conversa(m);
       on("#bk",close);on("#co",()=>{const c=colDe(m.collection_id);if(document.querySelector(`.full[data-col="${c.id}"]`))close();else{close();openColecao(c.id)}});
-      pg.querySelectorAll(".gal [data-v]").forEach(b=>b.onclick=e=>openViewer(m.media,+b.dataset.v,b,e.detail?e.timeStamp:0));
+      fotos?.fecha();const gal=pg.querySelector(".gal");
+      fotos=gal&&ligaGaleria(gal,pg,m,(x,b)=>{const l=(acha()||m).media;openViewer(l,Math.max(0,l.findIndex(y=>y.id===x.id)),b)});
       const mf=pg.querySelector("#mf");if(mf)mf.onchange=async ev=>{
         const fila=soFotos(ev.target.files),up=pg.querySelector("#up"),novas=[];ev.target.value="";if(!fila.length)return;mf.disabled=true;
         const {fail}=await sobeFotos(fila,t=>up.textContent=t,x=>novas.push(x));
@@ -315,61 +316,103 @@ function openMemory(id,de){
         if(!souAdmin()&&[...m.media.map(x=>x.by),...m.notes.map(x=>x.created_by),...m.comments.map(x=>x.created_by)].some(x=>x!==S.me)){cf.innerHTML=`<div class="confirm"><p>Tem foto ou comentário de outra pessoa aqui dentro. Só um administrador pode apagar a memória inteira.</p></div>`;cf.scrollIntoView({block:"nearest"});return}
         confirma(cf,`Apagar esta memória, com as fotos e os comentários dela? Não dá pra desfazer.`,"Apagar de vez",async()=>{await del("memories",m.id);try{await removeFiles(m.media.flatMap(x=>[x.id,x.thumb]))}catch(_){}close();toast("Memória apagada.")})});
     });
-    ov._onclose=()=>{S.telas.delete(draw);S.telas.delete(fim)};
+    ov._onclose=()=>{fotos?.fecha();S.telas.delete(draw);S.telas.delete(fim)};
     // A foto cresce do cartão até a página e, ao voltar, encolhe para o mesmo lugar.
-    const cobre=b=>b?.querySelector(".cover")||b,um=()=>ov.querySelector('.gal [data-v="0"]'),d=cobre(de);
+    const cobre=b=>b?.querySelector(".cover")||b,um=()=>ov.querySelector('.gal .um [data-v]'),d=cobre(de);
     if(naTela(d)&&d.querySelector("img")&&um()&&naTela(um())){voar(d,um(),{r1:6});[...ov.querySelectorAll(".pg>*:not(.gal)")].forEach((e,k)=>A(e,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:380,delay:180+Math.min(k,8)*28}))}
     else entraPagina(ov);
     ov._sai=()=>{const h=um(),fora=[...document.querySelectorAll(`.corpo:not([hidden]) [data-mem="${CSS.escape(id)}"],.full [data-mem="${CSS.escape(id)}"]`)].filter(x=>!ov.contains(x)).map(cobre).filter(x=>naTela(x)&&x.querySelector("img")).at(-1);
       if(de&&fora&&h&&naTela(h)&&!reduced())voar(h,fora,{t:{duration:440}});tiraTela(ov)};
   });
 }
-/* Mudar a ordem das fotos: segurar e arrastar (de lado, vai na hora). Rolar a página continua
-   funcionando. Cada foto solta já fica guardada, e a primeira vira a capa.
+/* Mudar a ordem das fotos, na própria memória ou na página "Mudar ordem". Cada foto solta já fica
+   guardada, e a primeira vira a capa.
    A posição muda por CSS (order): tirar do lugar a foto que está sob o dedo interrompe o toque no iPhone. */
+// Guarda uma ordem por vez. fim(deu) só vem depois da última.
+function guardaOrdem(id,lista,fim){
+  let fila=Promise.resolve(),ultima=0;
+  return nova=>{
+    if(nova.every((x,i)=>x===lista[i]))return false;
+    lista=nova;const vez=++ultima;
+    fila=fila.then(async()=>{
+      let deu=false;
+      try{
+        const v=S.mems.find(x=>x.id===id);if(!v)return;
+        // Só troca a capa quando a primeira foto é outra: o enquadramento escolhido continua valendo.
+        if(capaMedia(v)?.id!==nova[0].id){const cover={p:nova[0].id,x:50,y:50,z:1};falhou((await sb.from("memories").update({cover}).eq("id",id)).error);v.cover=cover}
+        const rs=await Promise.all(nova.map((x,i)=>[x,i]).filter(([x,i])=>x.row&&x.sort!==i).map(async([x,i])=>{const r=await sb.from("media").update({sort:i}).eq("id",x.row);if(!r.error)x.sort=i;return r}));rs.forEach(r=>falhou(r.error));
+        if(vez===ultima){const v=S.mems.find(x=>x.id===id);if(v){const lugar=new Map(nova.map((x,i)=>[x.row,i]));v.media=[...v.media].sort((a,b)=>(lugar.get(a.row)??1e6)-(lugar.get(b.row)??1e6))}}
+        deu=true;
+      }catch(_){if(vez===ultima)toast("A ordem não foi guardada. Confere a internet e arrasta de novo.");lista=[]}
+      if(vez===ultima){fim?.(deu);renderAll();scheduleLoad(50)}
+    });
+    return true};
+}
+/* Arrastar com o dedo ou com o mouse. ordem = as fotos na ordem da tela, mudada aqui mesmo. espera = ms segurando
+   até a foto soltar. deLado = arrastar de lado vale na hora. */
+function arrastaFotos({od,pg,ordem,poeOrdem,espera,deLado,aoPegar,aoSoltar}){
+  const bs=[...ordem];
+  // p = foto sob o dedo. vai = já está sendo arrastada. w = largura desenhada, que vai até a de uma foto pequena.
+  let p=null,quadro=0;
+  const muda=(b,para)=>{
+    const antes=new Map(bs.map(x=>[x,x.getBoundingClientRect()]));ordem.splice(ordem.indexOf(b),1);ordem.splice(para,0,b);poeOrdem();
+    for(const x of bs)if(x!==b||!p?.vai){x.getAnimations().forEach(a=>a.cancel());const r=x.getBoundingClientRect(),a=antes.get(x),dx=a.left+a.width/2-r.left-r.width/2,dy=a.top+a.height/2-r.top-r.height/2;if(dx||dy)A(x,[{transform:TR(dx,dy,a.width/r.width)},{transform:"none"}],{duration:240})}};
+  const desenha=()=>{const r=od.getBoundingClientRect(),b=p.b,w=b.offsetWidth,h=b.offsetHeight,z=p.w/w;b.style.transform=TR(p.x-p.fx*p.w-r.left-b.offsetLeft-w/2,p.y-p.fy*h*z-r.top-b.offsetTop-h/2,z)};
+  const segue=()=>{const r=od.getBoundingClientRect(),x=p.x-r.left,y=p.y-r.top,alvo=bs.find(b=>b!==p.b&&x>=b.offsetLeft&&x<=b.offsetLeft+b.offsetWidth&&y>=b.offsetTop&&y<=b.offsetTop+b.offsetHeight);
+    if(alvo)muda(p.b,ordem.indexOf(alvo));desenha()};
+  // Perto da borda de cima ou de baixo, a página rola sozinha, depois que o dedo sai do lugar.
+  const rola=()=>{if(!p?.vai)return;p.andou||=Math.hypot(p.x-p.sx,p.y-p.sy)>12;const v=!p.andou?0:p.y<90?p.y-90:p.y>innerHeight-90?p.y-innerHeight+90:0,f=Math.min(...bs.map(b=>b.offsetWidth))*1.06,y=pg.scrollTop;if(v)pg.scrollTop+=v/7;
+    const cresce=Math.abs(f-p.w)>.5;p.w=cresce&&!reduced()?p.w+(f-p.w)*.25:f;if(pg.scrollTop!==y)segue();else if(cresce)desenha();quadro=requestAnimationFrame(rola)};
+  const pega=()=>{clearTimeout(p.t);p.vai=true;p.b.getAnimations().forEach(a=>a.cancel());const r=p.b.getBoundingClientRect();p.w=r.width;p.fx=(p.sx-r.left)/r.width-.5;p.fy=(p.sy-r.top)/r.height-.5;p.b.classList.add("solta");od.setPointerCapture(p.id);navigator.vibrate?.(12);aoPegar?.();segue();quadro=requestAnimationFrame(rola)};
+  const solta=()=>{if(!p)return;const {b,vai,t}=p;clearTimeout(t);cancelAnimationFrame(quadro);p=null;if(!vai)return;const de=b.style.transform;b.style.transform="";b.classList.remove("solta");A(b,[{transform:de},{transform:"none"}],{duration:240});aoSoltar()};
+  od.addEventListener("pointerdown",e=>{const b=bs.find(x=>x.contains(e.target));if(!b||p||e.button||e.target.closest(".curte"))return;p={b,id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,toque:e.pointerType!=="mouse"};if(p.toque)p.t=setTimeout(pega,espera)});
+  od.addEventListener("pointermove",e=>{if(!p||e.pointerId!==p.id)return;p.x=e.clientX;p.y=e.clientY;if(p.vai){segue();return}
+    const ax=Math.abs(p.x-p.sx),ay=Math.abs(p.y-p.sy);if(p.toque?deLado&&ax>8&&ax>ay:ax+ay>4)pega();else if(ay>10||ax>10){clearTimeout(p.t);p=null}});
+  od.addEventListener("pointerup",e=>{if(p?.id===e.pointerId)solta()});od.addEventListener("pointercancel",e=>{if(p?.id===e.pointerId)solta()});
+  od.addEventListener("touchmove",e=>{if(p?.vai&&e.cancelable)e.preventDefault()},{passive:false});
+  return {muda,solta,get vai(){return !!p?.vai},get p(){return p}};
+}
+/* As fotos dentro da memória: um toque abre, dois curtem, segurar arrasta.
+   O toque sozinho espera um instante antes de abrir, para saber se vem o segundo. */
+function ligaGaleria(gal,pg,m,abre){
+  const fotos=[...m.media],bs=[...gal.children],foto=new Map(bs.map((b,i)=>[b,fotos[i]])),so=soLeitura();
+  let toque=null,curtiu=false,guardando=false;
+  const larga=()=>{clearTimeout(toque?.t);toque=null};
+  bs.forEach(b=>b.querySelector("[data-v]").onclick=e=>{
+    if(curtiu){curtiu=false;return}const vai=()=>{toque=null;abre(foto.get(b),b)};
+    larga();if(!e.detail||so)vai();else toque={b,t:setTimeout(vai,300)}});
+  if(so)return {fecha:larga};
+  gal.addEventListener("pointerdown",e=>{curtiu=false;if(!toque)return;const b=toque.b;larga();if(e.isPrimary&&!e.button&&b.dataset.cu&&b.contains(e.target)&&!e.target.closest(".curte"))toque={b,dois:true}});
+  gal.addEventListener("pointerup",e=>{if(!toque?.dois)return;const {m:id,cu}=toque.b.dataset;larga();curtiu=true;curteAqui(id,cu,e.clientX,e.clientY)},true);
+  gal.addEventListener("pointercancel",larga);
+  if(bs.length<2)return {fecha:larga};
+  const estilo=bs[0].querySelector("img")?.getAttribute("style")||"",ordem=[...bs];
+  const poeOrdem=()=>ordem.forEach((b,i)=>{b.style.order=i;b.classList.toggle("um",!i);b.querySelector("img")?.setAttribute("style",!i&&b===bs[0]?estilo:"")});
+  // Enquanto arrasta ou guarda, a página não se redesenha por baixo do dedo.
+  const livre=()=>{if(!guardando&&!arr.vai)gal.classList.remove("mexendo")};
+  const guarda=guardaOrdem(m.id,fotos,deu=>{guardando=false;
+    if(!deu&&!arr.vai){const v=S.mems.find(x=>x.id===m.id),lugar=x=>v?v.media.findIndex(y=>y.row===foto.get(x).row):0;ordem.sort((a,b)=>lugar(a)-lugar(b));poeOrdem()}
+    livre()});
+  const arr=arrastaFotos({od:gal,pg,ordem,poeOrdem,espera:320,
+    aoPegar(){larga();engole=true;gal.classList.add("mexendo")},
+    aoSoltar(){setTimeout(()=>engole=false,350);const nova=ordem.map(b=>foto.get(b));if(temImg(nova[0]))new Image().src=blob(nova[0].id);if(guarda(nova))guardando=true;else if(!guardando){livre();renderAll()}}});
+  return {fecha(){larga();arr.solta()}};
+}
 function openOrdemFotos(m){
-  let lista=[...m.media],fila=Promise.resolve(),ultima=0;const nome=x=>x.kind==="video"?"vídeo":"foto";
+  const lista=[...m.media],nome=x=>x.kind==="video"?"vídeo":"foto";
   openFull(`<div class="pg"><button class="back" type="button" id="bk">${ic("Volta",8)}Voltar</button>
   <div class="mh"><small>Ordem das fotos</small><h1>${esc(m.title)}</h1></div>
   <p class="hint">Segure uma foto e arraste para o lugar que quiser. A primeira é a capa.</p>
   <div class="ordemf" id="od">${lista.map((x,i)=>`<button type="button" data-o="${i}">${temImg(x)?`<img src="${esc(mediaThumb(x))}" alt="" draggable="false">`:""}<span class="cnt">Capa</span></button>`).join("")}</div>
   <p class="sr" id="ds" role="status"></p><div class="actions"><button class="btn pri" type="button" id="ok">Pronto</button></div></div>`,(ov,close)=>{
-    const pg=ov.querySelector(".pg"),od=ov.querySelector("#od"),bs=[...od.children],foto=new Map(bs.map((b,i)=>[b,lista[i]])),ordem=[...bs];
+    const od=ov.querySelector("#od"),ordem=[...od.children],foto=new Map(ordem.map((b,i)=>[b,lista[i]]));
     const poeOrdem=()=>ordem.forEach((b,i)=>{b.style.order=i;b.classList.toggle("um",!i);b.setAttribute("aria-label",`${nome(foto.get(b))} ${i+1} de ${ordem.length}${i?"":", capa"}. Use as setas para mudar de lugar`)});poeOrdem();
-    const muda=(b,para)=>{
-      const antes=new Map(bs.map(x=>[x,x.getBoundingClientRect()]));ordem.splice(ordem.indexOf(b),1);ordem.splice(para,0,b);poeOrdem();
-      for(const x of bs)if(x!==b||!p?.vai){x.getAnimations().forEach(a=>a.cancel());const r=x.getBoundingClientRect(),a=antes.get(x),dx=a.left-r.left,dy=a.top-r.top;if(dx||dy)A(x,[{transform:TR(dx,dy)},{transform:"none"}],{duration:240})}};
-    const guarda=()=>{
-      const nova=ordem.map(b=>foto.get(b));if(nova.every((x,i)=>x===lista[i]))return;
-      lista=nova;const vez=++ultima;
-      fila=fila.then(async()=>{
-        try{
-          const v=S.mems.find(x=>x.id===m.id);if(!v)return;
-          // Só troca a capa quando a primeira foto é outra: o enquadramento escolhido continua valendo.
-          if(capaMedia(v)?.id!==nova[0].id){const cover={p:nova[0].id,x:50,y:50,z:1};falhou((await sb.from("memories").update({cover}).eq("id",m.id)).error);v.cover=cover}
-          const rs=await Promise.all(nova.map((x,i)=>[x,i]).filter(([x,i])=>x.row&&x.sort!==i).map(async([x,i])=>{const r=await sb.from("media").update({sort:i}).eq("id",x.row);if(!r.error)x.sort=i;return r}));rs.forEach(r=>falhou(r.error));
-          if(vez===ultima){const v=S.mems.find(x=>x.id===m.id);if(v){const lugar=new Map(nova.map((x,i)=>[x.row,i]));v.media=[...v.media].sort((a,b)=>(lugar.get(a.row)??1e6)-(lugar.get(b.row)??1e6));renderAll()}}
-        }catch(_){if(vez===ultima)toast("A ordem não foi guardada. Confere a internet e arrasta de novo.");lista=[]}
-        if(vez===ultima)scheduleLoad(50);
-      })};
-    // p = foto sob o dedo. vai = já está sendo arrastada.
-    let p=null,quadro=0;
-    const segue=()=>{const r=od.getBoundingClientRect();p.b.style.transform=TR(p.x-p.dx-r.left-p.b.offsetLeft,p.y-p.dy-r.top-p.b.offsetTop,1.06);
-      const x=p.x-r.left,y=p.y-r.top,alvo=bs.find(b=>b!==p.b&&x>=b.offsetLeft&&x<=b.offsetLeft+b.offsetWidth&&y>=b.offsetTop&&y<=b.offsetTop+b.offsetHeight);
-      if(alvo){muda(p.b,ordem.indexOf(alvo));p.b.style.transform=TR(p.x-p.dx-r.left-p.b.offsetLeft,p.y-p.dy-r.top-p.b.offsetTop,1.06)}};
-    // Perto da borda de cima ou de baixo, a página rola sozinha.
-    const rola=()=>{if(!p?.vai)return;const v=p.y<90?p.y-90:p.y>innerHeight-90?p.y-innerHeight+90:0;if(v){const y=pg.scrollTop;pg.scrollTop+=v/7;if(pg.scrollTop!==y)segue()}quadro=requestAnimationFrame(rola)};
-    const pega=()=>{clearTimeout(p.t);p.vai=true;p.b.getAnimations().forEach(a=>a.cancel());const r=p.b.getBoundingClientRect();p.dx=p.sx-r.left;p.dy=p.sy-r.top;p.b.classList.add("solta");od.setPointerCapture(p.id);navigator.vibrate?.(12);segue();quadro=requestAnimationFrame(rola)};
-    const solta=()=>{if(!p)return;const {b,vai,t}=p;clearTimeout(t);cancelAnimationFrame(quadro);p=null;if(!vai)return;const de=b.style.transform;b.style.transform="";b.classList.remove("solta");A(b,[{transform:de},{transform:"none"}],{duration:240});guarda()};
-    od.addEventListener("pointerdown",e=>{const b=e.target.closest("[data-o]");if(!b||p||e.button)return;p={b,id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,toque:e.pointerType!=="mouse"};if(p.toque)p.t=setTimeout(pega,170)});
-    od.addEventListener("pointermove",e=>{if(!p||e.pointerId!==p.id)return;p.x=e.clientX;p.y=e.clientY;if(p.vai){segue();return}
-      const ax=Math.abs(p.x-p.sx),ay=Math.abs(p.y-p.sy);if(p.toque?ax>8&&ax>ay:ax+ay>4)pega();else if(ay>10){clearTimeout(p.t);p=null}});
-    od.addEventListener("pointerup",e=>{if(p?.id===e.pointerId)solta()});od.addEventListener("pointercancel",e=>{if(p?.id===e.pointerId)solta()});
-    od.addEventListener("touchmove",e=>{if(p?.vai&&e.cancelable)e.preventDefault()},{passive:false});
+    const guarda=guardaOrdem(m.id,lista),salva=()=>guarda(ordem.map(b=>foto.get(b)));
+    const arr=arrastaFotos({od,pg:ov.querySelector(".pg"),ordem,poeOrdem,espera:170,deLado:true,aoSoltar:salva});
     od.addEventListener("contextmenu",e=>e.preventDefault());
-    od.addEventListener("keydown",e=>{const b=e.target.closest("[data-o]"),n=getComputedStyle(od).gridTemplateColumns.split(" ").length,d={ArrowLeft:-1,ArrowUp:-n,ArrowRight:1,ArrowDown:n}[e.key];if(!b||!d||p)return;e.preventDefault();
-      const i=ordem.indexOf(b),j=Math.max(0,Math.min(ordem.length-1,i+d));if(i===j)return;muda(b,j);guarda();ov.querySelector("#ds").textContent=`Agora em ${j+1} de ${ordem.length}${j?"":", capa"}`});
-    ov.querySelector("#bk").onclick=ov.querySelector("#ok").onclick=close;ov._onclose=()=>{solta()};
+    od.addEventListener("keydown",e=>{const b=e.target.closest("[data-o]"),n=getComputedStyle(od).gridTemplateColumns.split(" ").length,d={ArrowLeft:-1,ArrowUp:-n,ArrowRight:1,ArrowDown:n}[e.key];if(!b||!d||arr.p)return;e.preventDefault();
+      const i=ordem.indexOf(b),j=Math.max(0,Math.min(ordem.length-1,i+d));if(i===j)return;arr.muda(b,j);salva();ov.querySelector("#ds").textContent=`Agora em ${j+1} de ${ordem.length}${j?"":", capa"}`});
+    ov.querySelector("#bk").onclick=ov.querySelector("#ok").onclick=close;ov._onclose=()=>{arr.solta()};
     entraPagina(ov);
   });
 }
