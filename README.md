@@ -7,6 +7,9 @@ Caderno de ideias e memórias em listinhas privadas: do casal, da família, dos 
 - `grupos/js/grupos.js`: contas, perfil, hub, integrantes, papéis e convites
 - `grupos/js/memorias.js`: corações, memórias, comentários, curtidas, memórias maiores, busca, cópia e compartilhar
 - `grupos/js/capas.js`: as dez capas de cada lugar do Compartilhar (Stories, Post do Instagram, WhatsApp e TikTok), desenhadas num canvas
+- `m/`: página de quem recebe uma memória pelo WhatsApp, só para ver e sem conta
+- `supabase/functions/memoria`: abre o link pelo código. É o único caminho de quem não tem conta até uma foto
+- `cloudflare/worker.js`: entrega `m/` com a capa no cartão do WhatsApp. O endereço dele vai em `link`, no `grupos/config.js`; vazio, o link funciona, mas o cartão mostra só o ícone
 - `grupos/js/fotos.js`: fotos guardadas no aparelho, por listinha. Some ao sair da conta, ao sair da listinha e quando a foto é apagada
 - `grupos/config.js`: qual banco a versão em grupos usa.
 - `supabase/migrations`: tabelas, regras de acesso e funções. `supabase/voltar`: como desfazer
@@ -28,6 +31,7 @@ npm run test:memorias    # votos, viagem com memórias dentro, comentários, cur
 npm run test:ordem       # ordem das fotos com o dedo, capa em destaque e capas sem faixa
 npm run test:abrir       # abrir e fechar memória quadro a quadro, sem a foto sumir nem pular
 npm run test:rapidez      # rede lenta: memórias, mosaico e retrospectiva na hora, e a setinha direto para o início
+npm run test:link         # link do WhatsApp: criar, abrir sem conta, tentar furar e desligar
 npm run test:convivencia # site atual e grupos no mesmo banco, entrada das memórias e volta
 npm run test:migracao    # ida e volta da atualização sobre linhas antigas inventadas
 ```
@@ -40,6 +44,12 @@ npm run test:migracao    # ida e volta da atualização sobre linhas antigas inv
 4. `private.return_legacy(listinha, alice, lucas)` desfaz o passo 3, levando de volta também o que entrou depois.
 
 O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No teste, a confirmação de e-mail fica desligada e a recuperação de senha por e-mail não funciona. Antes de convidar amigos é preciso ligar um serviço de envio.
+
+## Link do WhatsApp
+
+- Mostra só título, data, lugar (se ligado), nome de quem mandou e as fotos escolhidas na hora. Foto apagada sai; foto nova não entra.
+- Qualquer integrante que vê a memória pode criar. Desliga quem criou ou um administrador. Para de abrir se quem criou sair da listinha.
+- Para publicar, nesta ordem: migração `20261230000000_links.sql`, função `memoria` (com `verify_jwt` desligado, porque quem abre não tem conta), Worker, endereço do Worker em `grupos/config.js` e só então o site.
 
 ## Regras da Fase 1
 

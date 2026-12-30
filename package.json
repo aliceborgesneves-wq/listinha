@@ -13,7 +13,8 @@
     "test:memorias": "node --test tests/memorias.test.cjs",
     "test:ordem": "node --test tests/ordem.test.cjs",
     "test:abrir": "node --test tests/abrir.test.cjs",
-    "test:rapidez": "node --test tests/rapidez.test.cjs"
+    "test:rapidez": "node --test tests/rapidez.test.cjs",
+    "test:link": "node --test tests/link.test.cjs"
   },
   "devDependencies": { "supabase": "3.8.0", "playwright": "1.63.0", "@supabase/supabase-js": "2.45.4" }
 }
