@@ -215,7 +215,7 @@ h2.sec{font-family:var(--tit);font-weight:600;font-size:22.7px;line-height:1.2;m
 .convite{border:1.5px solid var(--ink);border-left:9px solid var(--k);border-radius:10px;background:var(--liso);padding:12px;margin-top:12px}.convite p{margin:0 0 10px;overflow-wrap:anywhere}.convite>b{font-family:var(--tit)}
 .cartao{display:block;--r:.5625;width:min(74vw,300px,calc(46vh*var(--r)));aspect-ratio:var(--r);margin:10px auto 0;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper)}
 /* a foto que viaja de um lugar para outro */
-.vfoto{position:fixed;z-index:60;overflow:hidden;pointer-events:none;background:#fffefb}.vfoto img{width:100%;height:100%;object-fit:cover;display:block}
+.vfoto{position:fixed;z-index:60;overflow:hidden;pointer-events:none;background:#fffefb}.vfoto img{width:100%;height:100%;object-fit:cover;display:block}.vfoto.viaja,.vfoto.viaja img{transform-origin:0 0;will-change:transform}.vfoto.viaja img{position:absolute;left:0;top:0;max-width:none}.gal .alta{position:absolute;inset:0}
 
 /* ---- mapa: ocupa a aba toda, o resto flutua ---- */
 #v-mapa{padding:0;overflow:hidden;background:#f4eddd}

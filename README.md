@@ -24,6 +24,7 @@ npm run test:permissoes  # tenta furar as regras chamando o servidor direto
 npm run test:telas       # roteiro da Alice e do Lucas em telas de celular
 npm run test:memorias    # votos, viagem com memórias dentro, comentários, curtidas, cópia, busca, compartilhar e saída
 npm run test:ordem       # ordem das fotos com o dedo, capa em destaque e capas sem faixa
+npm run test:abrir       # abrir e fechar memória quadro a quadro, sem a foto sumir nem pular
 npm run test:convivencia # site atual e grupos no mesmo banco, entrada das memórias e volta
 npm run test:migracao    # ida e volta da atualização sobre linhas antigas inventadas
 ```
