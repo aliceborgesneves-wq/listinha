@@ -66,7 +66,7 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - Sempre sobra um administrador. Se a conta do último for apagada, o integrante mais antigo assume.
 - Quem foi removido não volta por um link antigo. Convites de quem deixa de administrar são cancelados.
 - Todos os integrantes editam ideias e memórias. Apagar: quem criou ou um administrador. Memória com foto de outra pessoa, só administrador.
-- Listinha excluída pode ser recuperada por 30 dias. O apagamento definitivo depois disso ainda não é automático.
+- Excluir uma listinha é para sempre e só administrador exclui: em Ajustes ou segurando o caderninho no início (quem só participa vê "Sair da listinha"). As linhas saem do banco na hora (`delete_listinha_forever`). Os arquivos entram em `private.trash` e o aparelho de quem excluiu apaga em seguida; se parar no meio, continua na próxima abertura (`limpaLixo`). Quem estava recebe um aviso no início (`goodbyes`). Desfaz com `supabase/voltar/20270102000000_excluir_de_vez.sql`, que não traz nada de volta.
 - Endereços de foto valem 1 hora. Só fotos, sem vídeo.
 
 ## Regras das Fases 2 e 3

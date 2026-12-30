@@ -82,10 +82,10 @@ test("roteiro completo",{timeout:100000},async t=>{
     await caio.goto("about:blank");await caio.goto(link);await caio.getByText("Esse convite foi cancelado").waitFor();
     const p=await abrir();await p.goto(link);await p.getByText("Esse convite foi cancelado").waitFor();await p.context().close();
   });
-  await passo("9. sair, excluir, recuperar e trocar a senha",async()=>{
+  await passo("9. sair, excluir para sempre e trocar a senha",async()=>{
     await ajustes(alice);await b(alice,"Sair da listinha").click();await b(alice,"Sair sem cópia").click();await alice.getByText("Você saiu").waitFor();A.equal(await alice.locator("[data-l]").count(),1);
     await alice.locator("[data-l]").click();await alice.locator("#v-lista .empty").waitFor();await ajustes(alice);A.equal(await b(alice,"Sair da listinha").count(),0);await b(alice,"Excluir listinha").click();await alice.locator(".confirm .full").click();
-    await alice.click("#btnGuard");await b(alice,"Recuperar").click();await alice.locator("[data-l]").waitFor();
+    await alice.getByText("Crie a primeira.").waitFor();A.equal(await alice.locator("#btnGuard,[data-l]").count(),0);await alice.evaluate(()=>rpc("create_listinha",{p_name:"Outra"}).then(loadHub));await alice.locator("[data-l]").waitFor();
     await alice.click("#btnEu");await b(alice,"Sair deste celular").click();await b(alice,"Esqueci a senha").click();const e=`alice-${id}@exemplo.test`;await fetch(`${MAIL}/api/v1/messages`,{method:"DELETE"});
     await alice.fill("#em",e);await b(alice,"Mandar link por e-mail").click();await alice.getByText("Olhe seu e-mail").waitFor();await alice.goto(await linkDoEmail(e));await alice.fill("#pw","outra-senha-boa");await b(alice,"Salvar e entrar").click();await alice.locator("[data-l]").waitFor();
   });

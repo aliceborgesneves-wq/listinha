@@ -14,6 +14,7 @@ async function capaGuardada(p){
   if(!p||mini.get(p))return !!p;
   try{const r=await (await caches.open(CAPAS)).match(chaveCapa(p));if(!r)return false;mini.set(p,URL.createObjectURL(await r.blob()));return true}catch(_){return false}
 }
+async function tiraCapas(fica){try{const c=await caches.open(CAPAS),ok=new Set(fica.filter(Boolean).map(p=>new URL(chaveCapa(p),location.origin).href));for(const r of await c.keys())if(!ok.has(r.url))await c.delete(r)}catch(_){}}
 async function encolhe(ps){
   let mudou=false;
   for(const p of [...new Set(ps)].filter(p=>p&&!mini.has(p))){
@@ -29,7 +30,6 @@ const fotoDe=l=>l.cover_path&&capaDe(l.cover_path)?`<img src="${esc(capaDe(l.cov
 const genteN=l=>l.n===1?"só você":pl(l.n,"pessoa","pessoas");
 const miolo=(l,vazia)=>`<span class="foto"><span class="fi">${vazia?"":fotoDe(l)}</span></span><span class="ct"><b class="${tamNome(l.name)}">${esc(l.name)}</b><small>${genteN(l)}</small></span><i class="luz"></i>`;
 const minhas=()=>(S.lists||[]).filter(l=>!l.deleted_at&&!l.arquivo);
-const DIA=864e5,restam=l=>Math.ceil(30-(Date.now()-new Date(l.deleted_at))/DIA);
 
 /* ---------- a ordem é só de quem escolheu: fica na conta da pessoa ---------- */
 const curto=id=>id.slice(0,8),chaveOrdem=()=>"listinha-ordem-"+S.me;
@@ -60,11 +60,9 @@ function openOrdem(){
   });
 }
 function openGuardadas(){
-  const arqs=S.lists.filter(l=>l.arquivo),fora=S.lists.filter(l=>l.deleted_at&&restam(l)>0);
-  openSheet("Guardadas",`${arqs.length?`<h3 class="mon">Cópias que guardei ao sair</h3><ul class="pess">${arqs.map(l=>`<li class="arq ${cor(l.color)}"><button class="itb" type="button" data-arq="${esc(l.id)}"><span class="tx"><b>${esc(l.name)}</b><small>até ${esc(fmtShort(l.created_at.slice(0,10)))} ${esc(l.created_at.slice(0,4))}, só leitura</small></span><span aria-hidden="true">›</span></button></li>`).join("")}</ul>`:""}
-  ${fora.length?`<h3 class="mon" style="margin-top:18px">Excluídas</h3><ul class="pess">${fora.map(l=>`<li><span class="tx"><b>${esc(l.name)}</b><small>${pl(restam(l),"dia","dias")} para recuperar</small></span><button class="btn" type="button" data-volta="${esc(l.id)}">Recuperar</button></li>`).join("")}</ul>`:""}`,(r,close)=>{
+  const arqs=S.lists.filter(l=>l.arquivo);
+  openSheet("Guardadas",`<h3 class="mon">Cópias que guardei ao sair</h3><ul class="pess">${arqs.map(l=>`<li class="arq ${cor(l.color)}"><button class="itb" type="button" data-arq="${esc(l.id)}"><span class="tx"><b>${esc(l.name)}</b><small>até ${esc(fmtShort(l.created_at.slice(0,10)))} ${esc(l.created_at.slice(0,4))}, só leitura</small></span><span aria-hidden="true">›</span></button></li>`).join("")}</ul>`,(r,close)=>{
     r.querySelectorAll("[data-arq]").forEach(b=>b.onclick=()=>{close();irPara(b.dataset.arq)});
-    r.querySelectorAll("[data-volta]").forEach(b=>b.onclick=()=>comBotao(b,"Recuperando…",async()=>{await rpc("restore_listinha",{p_listinha:b.dataset.volta});V_.em=b.dataset.volta;close();await loadHub();toast("Listinha recuperada.")}));
   });
 }
 
@@ -76,10 +74,10 @@ function renderHub(){
   const topo=`<header class="htop">${minhas().length>1?`<button class="ord" id="btnOrdem" type="button" aria-label="Mudar a ordem das listinhas">${ic("Ordem",8)}Ordem</button>`:""}<div class="logo${V_.estreou?"":S.lists?" desenha":" espera"}">${LOGO}<small class="arroba">${S.perfil?"@"+esc(S.perfil.username):"&nbsp;"}</small></div>${S.perfil?`<button class="eu" id="btnEu" type="button" aria-label="Meu perfil">${av(S.perfil)}</button>`:""}</header>`;
   const liga=()=>{const e=el.querySelector("#btnEu");if(e)e.onclick=openPerfil;const o=el.querySelector("#btnOrdem");if(o)o.onclick=openOrdem};
   if(!S.lists){V_.pal=null;if(poe(el,topo+(S.failed?`<div class="notice"><b>Não consegui abrir suas listinhas</b>Confere a internet e recarrega a página.</div>`:`<div class="loading">Abrindo suas listinhas…</div>`)))liga();return}
-  const ls=minhas(),arqs=S.lists.filter(l=>l.arquivo).length,fora=S.lists.filter(l=>l.deleted_at&&restam(l)>0).length;
-  const corpo=S.convites.map(c=>`<div class="chega">${av({name:c.by_name,avatar:c.by_avatar})}<span><b>${esc(c.name)}</b><br>${esc(c.by_name||"Alguém")} convidou você. ${c.full_history?"Você vai ver tudo o que já está guardado.":"Você vai ver o que for guardado depois da sua entrada."}</span><button class="btn pri" type="button" data-sim="${esc(c.id)}">Entrar</button><button class="btn" type="button" data-nao="${esc(c.id)}">Recusar</button></div>`).join("")+
+  const ls=minhas(),arqs=S.lists.filter(l=>l.arquivo).length;
+  const corpo=avisosHtml()+S.convites.map(c=>`<div class="chega">${av({name:c.by_name,avatar:c.by_avatar})}<span><b>${esc(c.name)}</b><br>${esc(c.by_name||"Alguém")} convidou você. ${c.full_history?"Você vai ver tudo o que já está guardado.":"Você vai ver o que for guardado depois da sua entrada."}</span><button class="btn pri" type="button" data-sim="${esc(c.id)}">Entrar</button><button class="btn" type="button" data-nao="${esc(c.id)}">Recusar</button></div>`).join("")+
   `<div class="tit"><h1>Minhas listinhas</h1></div><div class="pal" tabindex="0" role="group" aria-label="Suas listinhas, deslize para o lado"><div class="tri"><div class="palco">${ls.map(l=>`<div class="alb ${cor(l.color)}"><div class="incl"><i class="cc"></i><i class="pgs1"></i><button class="capa" type="button" data-l="${esc(l.id)}" aria-label="Abrir ${esc(l.name)}, ${genteN(l)}">${miolo(l,true)}</button></div></div>`).join("")}<div class="alb novo"><button class="capa" type="button" id="nova"><span>${ic("Mais")}Nova listinha</span></button></div></div>${"<i></i>".repeat(ls.length+1)}</div></div>
-  <div class="pe"><div class="pts" aria-hidden="true">${"<i></i>".repeat(ls.length+1)}</div><p aria-live="polite"></p><div class="bts"></div>${arqs||fora?`<button class="liga" type="button" id="btnGuard">${junta([arqs&&pl(arqs,"cópia guardada","cópias guardadas"),fora&&pl(fora,"excluída","excluídas")].filter(Boolean))}</button>`:""}</div>`;
+  <div class="pe"><div class="pts" aria-hidden="true">${"<i></i>".repeat(ls.length+1)}</div><p aria-live="polite"></p><div class="bts"></div>${arqs?`<button class="liga" type="button" id="btnGuard">${pl(arqs,"cópia guardada","cópias guardadas")}</button>`:""}</div>`;
   const chave=corpo+topo.replace(" desenha","")+JSON.stringify(ls.map(l=>[l.ideias,l.mems,l.created_by,l.role]));
   // As fotos entram no lugar sem refazer a tela: quem está passando os caderninhos não é interrompido.
   const fotos=()=>ls.forEach((l,i)=>poe(V_.albs[i].querySelector(".fi"),fotoDe(l)));

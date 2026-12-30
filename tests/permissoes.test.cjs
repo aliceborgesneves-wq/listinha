@@ -55,7 +55,7 @@ t.test("listinha só minha, várias listinhas e isolamento total entre grupos",a
 }),
 t.test("sem login não lê nada nem executa ações",async()=>{
   const x=anon();
-  for(const tb of ["profiles","listinhas","memberships","items","memories","media","categories","settings","idea_votes","collections","memory_notes","memory_comments","memory_people","archives","likes"])err(await x.from(tb).select("*"),"42501");
+  for(const tb of ["profiles","listinhas","memberships","items","memories","media","categories","settings","idea_votes","collections","memory_notes","memory_comments","memory_people","archives","likes","goodbyes"])err(await x.from(tb).select("*"),"42501");
   err(await x.rpc("create_listinha",{p_name:"x"}),"42501");err(await x.rpc("find_profile",{p_username:"x"}),"42501");
 }),
 t.test("membro comum não administra nem por chamada direta",async()=>{
@@ -64,7 +64,7 @@ t.test("membro comum não administra nem por chamada direta",async()=>{
   err(await b.rpc("create_invite_link",{p_listinha:l,p_full_history:true}),"SEM_PERMISSAO");
   err(await b.rpc("invite_by_username",{p_listinha:l,p_username:c.arroba,p_full_history:true}),"SEM_PERMISSAO");
   err(await b.rpc("remove_member",{p_listinha:l,p_user:c.uid}),"SEM_PERMISSAO");err(await b.rpc("set_role",{p_listinha:l,p_user:b.uid,p_role:"admin"}),"SEM_PERMISSAO");
-  err(await b.rpc("revoke_invite",{p_invite:k.id}),"SEM_PERMISSAO");err(await b.rpc("delete_listinha",{p_listinha:l}),"SEM_PERMISSAO");
+  err(await b.rpc("revoke_invite",{p_invite:k.id}),"SEM_PERMISSAO");err(await b.rpc("delete_listinha_forever",{p_listinha:l}),"SEM_PERMISSAO");
   A.equal(ok(await b.from("listinhas").update({name:"x"}).eq("id",l).select()).length,0);
   A.equal(ok(await b.from("invites").select("id")).length,0);
   err(await b.from("memberships").update({role:"admin"}).eq("user_id",b.uid),"42501");err(await b.from("memberships").insert({listinha_id:l,user_id:b.uid,role:"admin"}),"42501");
@@ -142,11 +142,36 @@ t.test("sempre sobra um administrador",async()=>{
   const resta=rs[0].error?a:b;ok(await adm.auth.admin.deleteUser(resta.uid));
   A.equal(sql(`select user_id||role||coalesce(history_from::text,'') from memberships where listinha_id='${l}'`),c.uid+"admin");
 }),
-t.test("excluir e recuperar em 30 dias",async()=>{
-  const [a,b]=await Promise.all([pessoa("ana"),pessoa("bia")]);const l=await nova(a);const k=await link(a,l);ok(await entra(b,k.token));const {p}=await memoria(a,l,"x");
-  ok(await a.rpc("delete_listinha",{p_listinha:l}));A.equal(ok(await b.from("listinhas").select("*")).length,0);A.equal(ok(await a.from("memories").select("*")).length,0);
-  A.ok((await a.storage.from("media").download(p)).error);A.equal(ok(await a.from("listinhas").select("deleted_at")).length,1);
-  err(await b.rpc("restore_listinha",{p_listinha:l}),"SEM_PERMISSAO");ok(await a.rpc("restore_listinha",{p_listinha:l}));A.equal(ok(await b.from("memories").select("*")).length,1);
+t.test("excluir é para sempre, só daquela listinha, com os arquivos",async()=>{
+  const [a,b,c]=await Promise.all([pessoa("ana"),pessoa("bia"),pessoa("caio")]);const l=await nova(a,"Some"),l2=await nova(a,"Fica");const k=await link(a,l);ok(await entra(b,k.token));ok(await entra(b,(await link(a,l2)).token));
+  const x=await memoria(a,l,"x"),y=await memoria(b,l,"y"),z=await memoria(a,l2,"z"),cats=ok(await a.from("categories").select("id").eq("listinha_id",l));
+  const maior=uuid(),dentro=uuid(),col=uuid(),capa=`${l}/capa.jpg`;ok(await a.from("items").insert({id:maior,listinha_id:l,title:"Viagem",is_list:true,category_id:cats[0].id}));ok(await a.from("items").insert({id:dentro,listinha_id:l,title:"Praia",parent_id:maior,category_id:cats[1].id}));
+  ok(await b.from("idea_votes").upsert({item_id:dentro,hearts:3}));ok(await a.from("collections").insert({id:col,listinha_id:l,title:"Maior"}));ok(await a.from("memories").update({collection_id:col,item_id:dentro,category_id:cats[0].id}).eq("id",x.m));
+  ok(await b.from("memory_comments").insert({memory_id:x.m,text:"oi"}));ok(await b.from("memory_people").insert({memory_id:x.m,user_id:b.uid}));
+  ok(await a.storage.from("media").upload(capa,JPG,{contentType:"image/jpeg"}));ok(await a.from("listinhas").update({cover_path:capa}).eq("id",l));
+  const foto=ok(await a.from("media").select("id").eq("memory_id",x.m))[0].id,kl=uuid();ok(await a.from("memory_links").insert({id:kl,memory_id:x.m,title:"x",photos:[foto]}));ok(await a.storage.from("links").upload(kl+".jpg",JPG,{contentType:"image/jpeg"}));
+  // Foto antiga, em pasta de ano e mês, e arquivos de fora que não podem ser tocados
+  const velha=`2026/${uuid()}.jpg`,solta=`2026/${uuid()}.jpg`;for(const n of [velha,solta])ok(await adm.storage.from("media").upload(n,JPG,{contentType:"image/jpeg"}));sql(`insert into private.adopted_files values ('${velha}','${l}')`);
+  const fora=()=>sql(`select string_agg(bucket_id||name,',' order by bucket_id,name) from storage.objects where not (bucket_id='media' and (name like '${l}/%' or name='${velha}')) and name<>'${kl}.jpg' and (name like '${l2}/%' or name='${solta}')`),antes=fora();
+
+  for(const p of [b,c])err(await p.rpc("delete_listinha_forever",{p_listinha:l}),"SEM_PERMISSAO");err(await anon().rpc("delete_listinha_forever",{p_listinha:l}),"42501");err(await anon().rpc("my_trash"),"42501");
+  err(await a.rpc("delete_listinha",{p_listinha:l}),"VERSAO_ANTIGA");A.equal(sql(`select count(*) from memories where listinha_id='${l}'`),"2");
+  ok(await a.rpc("delete_listinha_forever",{p_listinha:l}));
+  for(const tb of ["categories","items","memories","collections","memberships","invites","private.adopted_files"])A.equal(sql(`select count(*) from ${tb} where listinha_id='${l}'`),"0",tb);
+  A.equal(sql(`select count(*) from listinhas where id='${l}'`),"0");A.equal(sql(`select count(*) from media where memory_id in ('${x.m}','${y.m}')`),"0");
+  err(await a.rpc("restore_listinha",{p_listinha:l}),"SEM_PERMISSAO");A.equal(ok(await anon().rpc("preview_invite",{p_token:k.token})).state,"invalido");
+  // Só quem excluiu vê e apaga os arquivos que sobraram, e só eles
+  const lixo=ok(await a.rpc("my_trash"));A.deepEqual(lixo.map(t=>t.bucket+t.name).sort(),["links"+kl+".jpg",...[capa,x.p,y.p,velha].map(n=>"media"+n)].sort());A.equal(ok(await b.rpc("my_trash")).length,0);
+  await b.storage.from("media").remove([y.p,x.p]);A.equal(ok(await a.rpc("my_trash")).length,5,"a Bia não apaga");
+  await a.storage.from("media").remove([solta]);
+  for(const n of ["media","links"])ok(await a.storage.from(n).remove(lixo.filter(t=>t.bucket===n).map(t=>t.name)));
+  A.equal(ok(await a.rpc("my_trash")).length,0);A.equal(sql(`select count(*) from storage.objects where name like '${l}/%' or name in ('${velha}','${kl}.jpg')`),"0");A.equal(sql(`select count(*) from private.trash where owner='${a.uid}'`),"0");
+  // O resto continua igual
+  A.equal(fora(),antes);ok(await b.storage.from("media").download(z.p));A.deepEqual(ok(await b.from("memories").select("title")).map(m=>m.title),["z"]);
+  // Aviso só para quem estava, e cada um só mexe no seu
+  A.equal(ok(await a.from("goodbyes").select("*")).length,0);A.equal(ok(await c.from("goodbyes").select("*")).length,0);const g=ok(await b.from("goodbyes").select("*"));A.equal(g.length,1);A.equal(g[0].name+g[0].by_name,"Someana");
+  ok(await a.from("goodbyes").delete().eq("id",g[0].id));A.equal(ok(await b.from("goodbyes").select("*")).length,1);err(await a.from("goodbyes").insert({user_id:b.uid,name:"x",by_name:"x"}),"42501");
+  ok(await b.from("goodbyes").delete().eq("id",g[0].id));A.equal(ok(await b.from("goodbyes").select("*")).length,0);
 }),
 t.test("perfil: @ único e só eu edito o meu",async()=>{
   const [a,b]=await Promise.all([pessoa("ana"),pessoa("bia")]);
