@@ -12,6 +12,7 @@
     "test:telas": "node --test tests/telas.test.cjs",
     "test:memorias": "node --test tests/memorias.test.cjs",
     "test:ordem": "node --test tests/ordem.test.cjs",
+    "test:ideias": "node --test tests/ordem-ideias.test.cjs",
     "test:abrir": "node --test tests/abrir.test.cjs",
     "test:rapidez": "node --test tests/rapidez.test.cjs",
     "test:mosaico": "node --test tests/mosaico.test.cjs",

@@ -206,7 +206,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-30-retro-novo";
+const VERSAO="2026-12-30-ordem-ideias";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -304,8 +304,9 @@ function renderAll(){
 
 /* ---------- lista ---------- */
 function sortedItems(){
-  return [...S.items].sort((a,b)=>{const da=isDone(a),dbb=isDone(b);if(da!==dbb)return da?1:-1;if(vontade(b)!==vontade(a))return vontade(b)-vontade(a);return (b.created_at||"").localeCompare(a.created_at||"")});
+  return [...S.items].sort((a,b)=>{const da=isDone(a),dbb=isDone(b);if(da!==dbb)return da?1:-1;if(!da){const l=lugarIdeia(a)-lugarIdeia(b);if(l)return l}if(vontade(b)!==vontade(a))return vontade(b)-vontade(a);return (b.created_at||"").localeCompare(a.created_at||"")});
 }
+const ideiasAbertas=()=>sortedItems().filter(i=>!isDone(i));
 function itemMeta(it){
   const c=cat(it.category_id);const parts=[];
   if(it.planned_on&&!isDone(it))parts.push("dia "+fmtShort(it.planned_on));
@@ -317,6 +318,8 @@ function itemMeta(it){
 }
 function renderLista(){
   const el=$("#v-lista");
+  // Com uma ideia sob o dedo, a lista não se redesenha.
+  if(el.querySelector(".items.mexendo"))return;
   const usedCats=S.cats.filter(c=>S.items.some(i=>i.category_id===c.id&&(!isDone(i)||S.showDone)));
   if(S.filter!=="all"&&!usedCats.some(c=>c.id===S.filter))S.filter="all";
   const nDone=S.items.filter(isDone).length;
@@ -329,6 +332,7 @@ function renderLista(){
   else body=`<ul class="items">${list.map(it=>{const d=isDone(it);return `<li class="it cl${d?" done":""}"><button class="ck" type="button" data-ck="${esc(it.id)}" aria-label="${d?"Feita":"Marcar como feita"}: ${esc(it.title)}"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="${ICONES.Visto}"/></svg></button><button class="itb" type="button" data-open="${esc(it.id)}"><span class="tx"><b><span class="gr">${esc(it.title)}</span></b><small>${esc(itemMeta(it))||"&nbsp;"}</small></span>${d?"":coraLinha(it)}</button></li>`}).join("")}</ul>`;
   const primeira=el.querySelector(".loading");
   if(!poe(el,chips+`<div class="lst">${body}</div>`)){brilha(el);return}
+  ligaIdeias(el);
   /* As ideias entram uma depois da outra, com calma. */
   if(primeira&&!fimAba)desdobra(el.querySelectorAll(".it"),fimAbre?260:0,95,720);
   const filtra=f=>{f();renderLista();el.querySelectorAll(".it").forEach((e,i)=>{if(i<12)A(e,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:380,delay:i*28})})};
@@ -908,6 +912,7 @@ function openRaffle(){
 <script src="js/movimento.js"></script>
 <script src="js/capas.js"></script>
 <script src="js/memorias.js"></script>
+<script src="js/ordem-ideias.js"></script>
 <script src="js/vitrine.js"></script>
 <script src="js/grupos.js"></script>
 </body></html>
