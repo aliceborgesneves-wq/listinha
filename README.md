@@ -6,7 +6,7 @@ Caderno de ideias e memórias em listinhas privadas: do casal, da família, dos 
 - `grupos/index.html`: versão em grupos, com visual Planner, ideias, sorteio, memórias, mapa e retrospectiva de uma listinha
 - `grupos/js/grupos.js`: contas, perfil, hub, integrantes, papéis e convites
 - `grupos/js/memorias.js`: corações, memórias, comentários, curtidas, memórias maiores, busca, cópia e compartilhar
-- `grupos/js/capas.js`: as dez capas de cada lugar do Compartilhar (Stories, Post do Instagram, WhatsApp e TikTok), desenhadas num canvas
+- `grupos/js/capas.js`: as capas de cada lugar do Compartilhar (Stories, Post do Instagram, WhatsApp e TikTok), desenhadas num canvas
 - `m/`: página de quem recebe uma memória pelo WhatsApp, só para ver e sem conta
 - `supabase/functions/memoria`: abre o link pelo código. É o único caminho de quem não tem conta até uma foto
 - `cloudflare/worker.js`: entrega `m/` com a capa no cartão do WhatsApp. O endereço dele vai em `link`, no `grupos/config.js`; vazio, o link funciona, mas o cartão mostra só o ícone
@@ -77,7 +77,7 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - Memória com foto ou comentário de outra pessoa só um administrador apaga inteira.
 - Cópia para outra listinha: vai o que é seu, o de quem também está no destino e o de quem liberou em Ajustes. O resto fica de fora. As fotos são duplicadas, então uma cópia não depende da outra, e a origem não aparece.
 - Ao sair dá para guardar uma cópia só de leitura do que se via. Foto apagada no original some dela. Quem é removido por um administrador não ganha cópia.
-- Compartilhar monta uma imagem no celular, no tamanho de Stories, Post do Instagram, conversa do WhatsApp ou TikTok, com dez capas para cada um, e abre o menu de compartilhar do aparelho. Ela só sai de lá se a pessoa mandar.
+- Compartilhar monta uma imagem no celular, no tamanho de Stories, Post do Instagram, conversa do WhatsApp ou TikTok, com três ou quatro capas para cada um, e abre o menu de compartilhar do aparelho. Ela só sai de lá se a pessoa mandar.
 - Para desfazer: `supabase/voltar/20261229000000_curtidas.sql` (só as curtidas) e depois `supabase/voltar/20261228000000_memorias.sql`, antes de `private.return_legacy` ou da volta da Fase 1.
 
 Ficam para depois: foto de capa em ideia, copiar uma memória maior inteira, IA, notificações, "nesse dia" e widgets (Fase 4), cobrança (Fase 5), entrar com Google ou Apple.
