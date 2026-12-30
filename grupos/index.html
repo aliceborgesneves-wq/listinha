@@ -731,25 +731,43 @@ function renderRetro(){
   el.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>openMemory(b.dataset.mem,b));
   const pend=S.items.filter(i=>!isDone(i)).length;
   aqueceStories(R.ms);
-  el.querySelector("#play").onclick=()=>openStories({titulo:String(y),linha:`${pl(R.ms.length,"memória","memórias")} em ${S.g.name}`,ms:R.ms,fim:"Que venham mais",fimLinha:pend?pl(pend,"ideia ainda espera","ideias ainda esperam")+" na lista.":"A lista está zerada. Hora de sonhar mais."});
+  el.querySelector("#play").onclick=()=>openStories({nome:S.g.name,linha:`${pl(R.ms.length,"memória","memórias")} de ${y}`,capa:capaListinha(R.ms),ms:R.ms,fim:"Que venham mais",fimLinha:pend?pl(pend,"ideia ainda espera","ideias ainda esperam")+" na lista.":"A lista está zerada. Hora de sonhar mais."});
+}
+/* Abertura e fim: a foto da listinha na tela toda, o nome escrito por cima e o grifo da logo.
+   Nome comprido vira duas ou três linhas parecidas, e a letra diminui até caber. */
+function capaListinha(ms){
+  const p=S.g.cover_path,pequena="c:"+p;
+  if(p&&(foto(p)||capaDe(p))){if(capaDe(p))locais.set(pequena,capaDe(p));return {kind:"photo",id:p,thumb:pequena,corte:S.g.cover_crop}}
+  return fotoStory(ms.findLast(fotoStory)||{media:[]})||null;
+}
+const letraCapa=()=>document.fonts.load('60px "Letra da Listinha Forte"').catch(()=>{});
+const GRIFO='<svg viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true"><path d="M6 24C70 12 210 8 294 17" pathLength="1"/></svg>';
+function linhasDe(nome){
+  const ps=nome.trim().split(/\s+/),n=Math.min(ps.length,nome.length<=14?1:nome.length<=28?2:3),maior=ls=>Math.max(...ls.map(l=>l.length));
+  const corta=(ps,k)=>{if(k===1)return [ps.join(" ")];let m=null;for(let i=1;i<=ps.length-k+1;i++){const l=[ps.slice(0,i).join(" "),...corta(ps.slice(i),k-1)];if(!m||maior(l)<maior(m))m=l}return m};
+  return corta(ps,n);
+}
+const capaTexto=(nome,linha)=>{const ls=linhasDe(nome);return `<div class="cpa"><h2>${ls.map((l,i)=>`<span style="--i:${i}">${esc(l)}${i===ls.length-1?GRIFO:""}</span>`).join(" ")}</h2><p style="--i:${ls.length-1}">${esc(linha)}</p></div>`};
+function ajustaCapa(st){
+  const h=st.querySelector(".cpa h2");if(!h)return;const cabe=h.clientWidth;let f=Math.min(st.clientWidth*.176,st.clientHeight*.11,120);
+  h.style.fontSize=f+"px";const maior=Math.max(...[...h.children].map(x=>x.offsetWidth));if(maior>cabe)h.style.fontSize=Math.max(26,f*cabe/maior)+"px";
 }
 /* Cada foto entra por cima da anterior, já aberta: primeiro a miniatura, que está no aparelho,
    e a nítida por cima dela. As duas próximas são trazidas antes da hora, e o tempo de cada
    uma só começa a contar quando ela aparece. A foto fica parada, sem aproximar. */
-function openStories({titulo,linha,ms,fim,fimLinha}){
-  const grande=titulo.length>8?' style="font-size:44px"':"";
-  const slides=[{big:`<h2${grande}>${esc(titulo)}</h2><p>${esc(linha)}</p>`,bg:"#2c2f3a"},
+function openStories({nome,linha,capa,ms,fim,fimLinha}){
+  const slides=[{capa:capaTexto(nome,linha),f:capa,bg:"#f8f2e6"},
     ...ms.map(m=>({m,f:fotoStory(m)||null,bg:TINTV[catIdx(m.category_id)%4]})),
-    {big:`<h2 style="font-size:44px">${esc(fim)}</h2><p>${esc(fimLinha)}</p>`,bg:"#e2655d"}];
+    {capa:capaTexto(fim,fimLinha),f:capa,bg:"#f8f2e6"}];
   const DURA=3800;let i=-1,t=null,vez=0,atual=null;
   openFull(`<div class="st" id="st"><div class="palco"></div><div class="prog">${slides.map(()=>"<i><b></b></i>").join("")}</div><button class="sx" type="button" aria-label="Fechar">${ic("Fecha",8)}</button><button class="tapl" type="button" aria-label="Voltar"></button><button class="tapr" type="button" aria-label="Avançar"></button><div class="txt"></div></div>`,(ov,close)=>{
     const st=ov.querySelector("#st"),palco=st.querySelector(".palco"),txt=st.querySelector(".txt"),bars=[...st.querySelectorAll(".prog b")],camadas=new Map();
-    const abreImg=async k=>{await traz(k,{frente:true});const u=foto(k);if(!u)throw 0;const im=new Image();im.alt="";im.decoding="sync";im.src=u;await im.decode();return im};
+    const abreImg=async(k,corte)=>{await traz(k,{frente:true});const u=foto(k);if(!u)throw 0;const im=new Image();im.alt="";im.decoding="sync";im.src=u;await im.decode();if(corte)im.style.objectPosition=`${+corte.x||50}% ${+corte.y||50}%`;return im};
     const camada=n=>{
       const f=slides[n]?.f;if(!f)return null;let c=camadas.get(n);if(c)return c;
-      const el=document.createElement("span");el.className="qd";c={el,ok:false};camadas.set(n,c);
-      const nitida=f.kind==="photo"&&f.thumb?abreImg(f.id).then(im=>{c.nitida=true;if(c.ok&&el.isConnected){const antes=[...el.children];el.append(im);A(im,[{opacity:0},{opacity:1}],{duration:200,easing:"linear"}).then(()=>antes.forEach(x=>x.remove()))}else el.replaceChildren(im);c.ok=true}):Promise.reject();
-      const leve=abreImg(chaveThumb(f)).then(im=>{if(!c.nitida)el.replaceChildren(im);c.ok=true});
+      const el=document.createElement("span");el.className="qd"+(slides[n].capa?" cp":"");c={el,ok:false};camadas.set(n,c);
+      const nitida=f.kind==="photo"&&f.thumb?abreImg(f.id,f.corte).then(im=>{c.nitida=true;if(c.ok&&el.isConnected){const antes=[...el.children];el.append(im);A(im,[{opacity:0},{opacity:1}],{duration:200,easing:"linear"}).then(()=>antes.forEach(x=>x.remove()))}else el.replaceChildren(im);c.ok=true}):Promise.reject();
+      const leve=abreImg(chaveThumb(f),f.corte).then(im=>{if(!c.nitida)el.replaceChildren(im);c.ok=true});
       c.pronta=Promise.any([leve,nitida]).catch(()=>{});nitida.catch(()=>{});return c};
     const vai=async n=>{
       if(n<0)return;if(n>=slides.length){close();return}
@@ -757,10 +775,11 @@ function openStories({titulo,linha,ms,fim,fimLinha}){
       if(c&&!c.ok)await Promise.race([c.pronta,espera(2500)]);
       if(eu!==vez||!ov.isConnected||ov.classList.contains("indo"))return;
       const s=slides[n],k=s.m&&cat(s.m.category_id),sai=atual,el=c?.el||null;atual=el;
-      st.style.backgroundColor=s.bg;st.className="st"+(s.f?" img":" plain");
+      st.style.backgroundColor=s.bg;const temFoto=!!(s.f&&(!s.capa||c.ok));st.className="st"+(temFoto?" img":" plain")+(s.capa&&!temFoto?" claro":"");
       if(el){palco.append(el);A(el,[{opacity:0,transform:`translateX(${volta?-6:6}%)`},{opacity:1,transform:"none"}],{duration:380}).then(()=>{if(atual===el)[...palco.children].forEach(x=>x!==el&&x.remove())})}
       else if(sai)A(sai,[{opacity:1},{opacity:0}],{duration:300,fica:1}).then(()=>{if(atual!==sai)sai.remove();sai.getAnimations().forEach(a=>a.cancel())});
-      txt.innerHTML=s.big?`<div class="big">${s.big}</div>`:`${!s.f?`<div class="big" style="justify-content:flex-start;padding-top:90px;font-size:90px;color:var(--ink)" aria-hidden="true">${k?esc(k.emoji):ic("Memorias",4)}</div>`:""}<div class="cap" style="${s.f?"":"color:var(--ink)"}"><small>${esc(fmtDate(s.m.date))}${s.m.place_name?", "+esc(s.m.place_name):""}</small><h2>${esc(s.m.title)}</h2>${resumo(s.m)?`<p>${esc(resumo(s.m).length>160?resumo(s.m).slice(0,157)+"…":resumo(s.m))}</p>`:""}</div>`;
+      txt.innerHTML=s.capa||`${!s.f?`<div class="big" style="justify-content:flex-start;padding-top:90px;font-size:90px;color:var(--ink)" aria-hidden="true">${k?esc(k.emoji):ic("Memorias",4)}</div>`:""}<div class="cap" style="${s.f?"":"color:var(--ink)"}"><small>${esc(fmtDate(s.m.date))}${s.m.place_name?", "+esc(s.m.place_name):""}</small><h2>${esc(s.m.title)}</h2>${resumo(s.m)?`<p>${esc(resumo(s.m).length>160?resumo(s.m).slice(0,157)+"…":resumo(s.m))}</p>`:""}</div>`;
+      if(s.capa)ajustaCapa(st);
       bars.forEach((b,q)=>{b.getAnimations().forEach(a=>a.cancel());b.style.transform=q<n||q===n&&reduced()?"none":""});
       A(bars[n],[{transform:"scaleX(0)"},{transform:"none"}],{duration:DURA,easing:"linear",fica:1});
       t=setTimeout(()=>vai(n+1),DURA);
@@ -769,7 +788,9 @@ function openStories({titulo,linha,ms,fim,fimLinha}){
       camada(n+1);if(!poupa())for(const q of [n+2,n+3]){const f=slides[q]?.f;if(f){traz(chaveThumb(f));if(f.kind==="photo")traz(f.id)}}
     };
     st.querySelector(".sx").onclick=close;st.querySelector(".tapl").onclick=()=>vai(i-1);st.querySelector(".tapr").onclick=()=>vai(i+1);
-    ov._onclose=()=>{vez++;clearTimeout(t)};vai(0);
+    ov._onclose=()=>{vez++;clearTimeout(t);removeEventListener("resize",gira)};
+    const gira=()=>ajustaCapa(st);addEventListener("resize",gira);
+    Promise.race([letraCapa(),espera(1200)]).then(()=>{if(ov.isConnected)vai(0)});
   },"stories");
 }
 
