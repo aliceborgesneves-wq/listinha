@@ -35,6 +35,10 @@ test("aba Retrô",{timeout:150000,concurrency:4},async t=>{
     A.equal(await p.locator(".sobe:not(.v)").count(),0,"cartão ficou escondido");A.equal(await p.locator(".dcard").count(),6);A.equal(await p.locator(".mosaic button").count(),25);
     const srcs=await p.locator(".dcard img").evaluateAll(es=>es.map(e=>e.dataset.f));A.equal(new Set(srcs).size,6,"foto repetida nos destaques");
     await p.locator(".dcard",{hasText:"Primeira do ano"}).click();await p.getByRole("heading",{name:"Praia no fim da tarde"}).first().waitFor();await p.waitForTimeout(700);await p.keyboard.press("Escape");await p.waitForTimeout(900);
+    // Todos os destaques na cor da listinha, seja ela qual for.
+    for(const [cor,rgb] of [["coral","rgb(253, 226, 224)"],["sun","rgb(255, 240, 194)"],["sky","rgb(227, 235, 252)"],["mint","rgb(223, 242, 231)"]]){
+      await p.evaluate(c=>{for(const e of [document.body,...document.querySelectorAll("[class*=cor-]")])if(e.contains(document.querySelector("#v-retro")))e.className=e.className.replace(/cor-\w+/,"cor-"+c)},cor);await p.locator(".tgr").nth(1).evaluate(e=>e.closest("#v-retro").scrollTop+=e.getBoundingClientRect().top-90);await p.waitForTimeout(500);
+      A.deepEqual(await p.locator(".dcard").evaluateAll(es=>[...new Set(es.map(e=>getComputedStyle(e).backgroundColor))]),[rgb]);await foto("cor-"+cor)}
     // Ano com uma memória só, sem lugar e sem foto; e ano com duas.
     for(const [a,cartoes,mosaico] of [[2025,2,0],[2024,6,1]]){await el.evaluate(e=>e.scrollTop=0);await p.locator(`[data-y="${a}"]`).click();await p.waitForTimeout(2300);await foto(String(a));A.equal(await p.locator(".dcard").count(),cartoes);A.equal(await p.locator(".mosaic button").count(),mosaico);A.ok(await largura()<=0);for(let y=300;y<2400;y+=300){await el.evaluate((e,y)=>e.scrollTop=y,y);await p.waitForTimeout(60)}await p.waitForTimeout(1300);await foto(a+"-fim");A.equal(await p.locator(".sobe:not(.v)").count(),0);A.equal(await p.locator(".tgr").last().evaluate(e=>e.classList.contains("v")),true)}
     await x.close();
