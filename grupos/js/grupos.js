@@ -122,8 +122,8 @@ async function loadHub(){
     lsP.then(async ls=>{const cs=ls.filter(l=>!l.deleted_at).map(l=>l.cover_path);if(await signMissing(cs)&&S.lists&&!S.g)renderAll();if(await encolhe(cs)&&S.lists&&!S.g)renderAll()}).catch(()=>{});
     const [ls,ms,cv,ar,it,me]=await Promise.all([lsP,
       todas(()=>sb.from("memberships").select("listinha_id,role").eq("user_id",S.me).order("listinha_id")),rpc("my_invites"),todas(()=>sb.from("archives").select("id,name,color,created_at").order("created_at",{ascending:false}).order("id")),
-      todas(()=>sb.from("items").select("id,listinha_id").order("id")),todas(()=>sb.from("memories").select("id,listinha_id,item_id").order("id"))]);
-    const feitas=new Set(me.map(m=>m.item_id)),conta=(a,f)=>{const r=new Map();for(const x of a)if(f(x))r.set(x.listinha_id,(r.get(x.listinha_id)||0)+1);return r},ni=conta(it,x=>!feitas.has(x.id)),nm=conta(me,()=>true);
+      todas(()=>sb.from("items").select("id,listinha_id,is_list").order("id")),todas(()=>sb.from("memories").select("id,listinha_id,item_id").order("id"))]);
+    const feitas=new Set(me.map(m=>m.item_id)),conta=(a,f)=>{const r=new Map();for(const x of a)if(f(x))r.set(x.listinha_id,(r.get(x.listinha_id)||0)+1);return r},ni=conta(it,x=>!x.is_list&&!feitas.has(x.id)),nm=conta(me,()=>true);
     const papel=new Map(ms.map(m=>[m.listinha_id,m.role]));
     S.lists=emOrdem(ls.map(({memberships:c,...l})=>({...l,n:c[0]?.count||1,ideias:ni.get(l.id)||0,mems:nm.get(l.id)||0,role:papel.get(l.id)})).filter(l=>l.role)).concat(ar.map(a=>({...a,arquivo:true})));S.convites=cv;S.failed=false;
     try{localStorage.setItem(HUBG+S.me,JSON.stringify(S.lists))}catch(_){}
@@ -137,18 +137,18 @@ function sairDaTela(msg){fechaTudo();if(msg)toast(msg);irPara(null)}
 let rotou=false;
 function rota(){
   if(!S.me||!S.perfil||!S.lists)return;
-  const id=(location.hash.match(/^#\/l\/([0-9a-f-]{36})$/)||[])[1],l=id&&S.lists.find(x=>x.id===id&&!x.deleted_at);
+  const [,id,dentro=null]=location.hash.match(/^#\/l\/([0-9a-f-]{36})(?:\/([0-9a-f-]{36}))?$/)||[],l=id&&S.lists.find(x=>x.id===id&&!x.deleted_at);
   if(id&&!l){toast("Você não participa dessa listinha.");irPara(null);return}
-  if((l?.id||null)===(S.g?.id||null)&&(l||!S.g)){rotou=true;if(!l)renderAll();return}
+  if((l?.id||null)===(S.g?.id||null)&&(l||!S.g)){rotou=true;if(!l)renderAll();else if(dentro!==alvo)mudaDentro(dentro);return}
   fechaTudo();baloes(false);fimAba?.();fimAbre?.();
   // Só anima quando a pessoa estava mesmo vendo a tela de onde sai.
-  const era=S.g,vendo=rotou&&!document.getElementById("porta")&&!reduced(),livro=$("#livro"),direto=S.tab!=="lista";let c=null;
+  const era=S.g,vendo=rotou&&!document.getElementById("porta")&&!reduced(),livro=$("#livro"),direto=S.tab!=="lista"||!!S.dentro;let c=null;
   if(!l&&era&&vendo&&!era.arquivo&&S.lists.some(x=>x.id===era.id&&!x.deleted_at)){
     if(!direto){corpoDe("lista").scrollTop=0;rolou()}
     livro.classList.add("fechando");livro.inert=true}
-  if(l&&!era&&vendo&&!l.arquivo&&!$("#v-hub").classList.contains("fora")){centra(l.id);c=capaNoHub(l.id)}
+  if(l&&!dentro&&!era&&vendo&&!l.arquivo&&!$("#v-hub").classList.contains("fora")){centra(l.id);c=capaNoHub(l.id)}
   if(!l&&era&&!era.arquivo)V_.em=era.id;
-  S.g=l||null;
+  S.g=l||null;zeraDentro(l?dentro:null);
   Object.assign(S,{cats:[],items:[],mems:[],cols:[],votos:new Map(),meus:new Map(),memMode:"tudo",membros:[],ready:false,failed:false,tab:"lista",filter:"all",showDone:false,retroYear:null});
   if(l&&!l.arquivo){leFotos(l.id).then(()=>{if(S.g?.id===l.id)hidrata(document)});if(dadosGuardados(l.id))signMissing(capasDe(S.mems)).then(()=>{if(S.g?.id===l.id)hidrata(document)}).catch(()=>{})}
   /* A lista sempre entra com as ideias se desdobrando, mesmo quando já vem do aparelho. */
@@ -160,8 +160,8 @@ function rota(){
   rotou=true;scheduleLoad(0);
 }
 window.addEventListener("hashchange",()=>{if(!pegaConvite())rota();else entrou()});
-$("#btnVolta").onclick=()=>irPara(null);
-$("#btnAjustes").onclick=()=>{if(S.g)openGrupo()};
+$("#btnVolta").onclick=()=>S.tab==="lista"&&S.dentro?voltaLista():irPara(null);
+$("#btnAjustes").onclick=()=>{if(S.g)S.tab==="lista"&&maiorAberta()?openAjustesMaior():openGrupo()};
 
 /* ---------- ajustes da listinha ---------- */
 function openGrupo(){
