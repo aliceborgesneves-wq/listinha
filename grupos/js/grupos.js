@@ -1,7 +1,8 @@
 "use strict";
 /* Contas, hub, listinhas, integrantes e convites. Usa as utilidades de index.html.
    Aqui só se escondem botões: quem decide o que cada pessoa pode é o banco (supabase/migrations). */
-const CORES=[["coral","Coral"],["sun","Amarelo"],["mint","Verde"],["sky","Azul"]];
+const CORES=[["coral","Coral"],["sun","Amarelo"],["mint","Verde"],["sky","Azul"],
+  ["rosa","Rosa"],["laranja","Laranja"],["pessego","Pêssego"],["pistache","Pistache"],["verdinho","Verde claro"],["ceu","Azul claro"],["lilas","Lilás"],["cinza","Cinza"]];
 const ERROS={ULTIMO_ADMIN:"Você é a única pessoa que administra. Escolha outro administrador antes.",SOZINHO:"Só tem você aqui. Se não quiser mais, exclua a listinha.",
   SEM_PERMISSAO:"Só administradores podem fazer isso.",NAO_E_MEMBRO:"Essa pessoa não está mais na listinha.",JA_E_MEMBRO:"Essa pessoa já está na listinha.",NAO_ACHEI:"Não achei ninguém com esse @.",
   MUITAS_TENTATIVAS:"Muitas tentativas seguidas. Espere alguns minutos.",CONVITE_VENCIDO:"Esse convite venceu. Peça um novo.",CONVITE_CANCELADO:"Esse convite foi cancelado. Peça um novo.",
