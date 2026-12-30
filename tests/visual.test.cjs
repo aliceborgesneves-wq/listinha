@@ -35,6 +35,12 @@ test("visual e movimentos",{timeout:100000},async t=>{
     const q=await p.locator(".alb.meio .capa").boundingBox(),fora=[];for(const fx of [.04,.3,.5,.7,.96])for(const fy of [.04,.35,.65,.8,.96]){const x=q.x+q.width*fx,y=q.y+q.height*fy;await p.mouse.move(x,y);await p.waitForTimeout(90);if(!await p.evaluate(([x,y])=>!!document.elementFromPoint(x,y)?.closest(".alb.meio .capa"),[x,y]))fora.push([fx,fy])}
     A.deepEqual(fora,[],"pontos do caderno que não abrem");
   });
+  await passo("início: passando para o lado, cada caderninho para no meio, inteiro",async()=>{
+    const n=await p.locator(".alb").count();A.equal(n,4);await p.locator(".pal").focus();
+    for(const i of [1,2,3,0]){await p.keyboard.press(i?"ArrowRight":"Home");await shot("01-inicio-"+i,800);
+      const v=await p.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),c=r(".alb.meio .capa"),k=r(".palco");return {i:V_.perto,torto:Math.abs((c.left+c.right)/2-innerWidth/2),palco:[Math.round(k.left),Math.round(k.right)],W:innerWidth}});
+      A.equal(v.i,i);A.ok(v.torto<3,`caderninho ${i+1} fora do meio: ${Math.round(v.torto)} px`);A.deepEqual(v.palco,[0,v.W],"caderninhos cortados");}
+  });
   await passo("abrir, rolar e trocar de aba",async()=>{
     {const q=await p.locator(".alb.meio .capa").boundingBox();await p.mouse.click(q.x+q.width*.5,q.y+q.height*.9)}await shot("02-abrindo",260);await p.locator("#v-lista .it").nth(8).waitFor();await vazio();await shot("03-lista");A.equal(await p.evaluate(()=>getComputedStyle(document.querySelector("#v-hub")).opacity),"0");
     await p.evaluate(()=>document.querySelector("#v-lista").scrollTop=130);await shot("04-lista-rolada");
