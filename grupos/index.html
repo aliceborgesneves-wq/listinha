@@ -205,7 +205,7 @@ function startRealtime(){
 
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-29-curtidas-2";
+const VERSAO="2026-12-30-ordem-1";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -601,7 +601,7 @@ function openCrop(m,tabela="memories"){
       const r=n=>Math.round(n*100)/100;
       try{const cover={p:f.id,x:r(k.x),y:r(k.y),z:r(k.z)};
         const {error}=await sb.from(tabela).update({cover}).eq("id",m.id);if(error)throw error;
-        const vivo=(tabela==="memories"?S.mems:S.cols).find(x=>x.id===m.id);if(vivo)vivo.cover=cover;renderAll();scheduleLoad(50);close();toast("Capa atualizada.")}
+        const vivo=(tabela==="memories"?S.mems:S.cols).find(x=>x.id===m.id);if(vivo){vivo.cover=cover;if(tabela==="memories")capaPrimeiro(vivo)}renderAll();scheduleLoad(50);close();toast("Capa atualizada.")}
       catch(_){busy=false;b.disabled=false;b.textContent="Salvar capa";toast("Não consegui salvar. Confere a internet e tenta de novo.")}};
   });
 }

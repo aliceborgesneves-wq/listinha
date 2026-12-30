@@ -180,7 +180,8 @@ dl.det{margin:8px 0 2px;display:grid;grid-template-columns:31px 1fr}dl.det>*{bor
 /* ---- memórias: o desenho de hoje, com movimento ---- */
 h2.sec{font-family:var(--tit);font-weight:600;font-size:22.7px;line-height:1.2;margin:18px 0 6px}h3.mon{font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 0 6px;font-weight:400}h3.mon b{color:var(--ink)}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.card{background:var(--paper);border:1.5px solid var(--ink);border-radius:8px;padding:0;overflow:hidden;text-align:left;display:block;width:100%;min-width:0;transition:transform .3s var(--solta),box-shadow .3s}.card:active,.gcard:active,.menor:active{transform:scale(.98)}
+/* Em coluna, a capa fica encostada no topo. Sem isso, o botão centraliza o conteúdo e sobra uma faixa branca em cima quando o cartão ao lado é mais alto. */
+.card{background:var(--paper);border:1.5px solid var(--ink);border-radius:8px;padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;min-width:0;transition:transform .3s var(--solta),box-shadow .3s}.card:active,.gcard:active,.menor:active{transform:scale(.98)}
 .cover{aspect-ratio:4/3;background:var(--t-sun);display:grid;place-items:center;font-size:34px;position:relative;overflow:hidden;max-width:100%}.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .cnt{position:absolute;left:6px;bottom:6px;background:#2c2f3ad1;color:#fff;font-size:12px;line-height:1.45;border-radius:4px;padding:1px 7px}
 .card .ct{display:block;padding:6px 9px 8px;min-width:0}.card b{display:block;font-family:var(--tit);font-size:16.2px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card small{font-size:12.5px;color:var(--muted)}.card small.ex{display:block}
@@ -331,3 +332,12 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 .desenha .tr[style*="--i:2"]{animation-duration:.32s;animation-delay:1.4s}
 .desenha .tr[style*="--i:3"]{animation-duration:.24s;animation-delay:1.74s}
 .desenha .gf{animation-delay:calc(var(--i)*.14s + 1.95s)}
+
+/* Mudar a ordem das fotos */
+.card>*{flex:none}
+.ordem{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.ordem>button{position:relative;aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:6px;overflow:hidden;background:var(--t-sky);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ordem img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.ordem .cnt{display:none}.ordem .um .cnt{display:block}
+.ordem .solta{z-index:2;cursor:grabbing;box-shadow:0 10px 24px #2c2f3a55}
+@media(min-width:700px){.ordem{grid-template-columns:repeat(5,1fr)}}
