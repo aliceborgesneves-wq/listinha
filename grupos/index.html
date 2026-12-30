@@ -86,10 +86,10 @@ const CFG=window.LISTINHA||{};
 const sb=CFG.url&&CFG.key?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"listinha-conta"}}):null;
 const S={cats:[],items:[],mems:[],cols:[],votos:new Map(),meus:new Map(),telas:new Set(),memMode:"tudo",arquivos:[],ready:false,failed:false,urls:{},
   me:null,perfil:null,ordem:[],lists:null,convites:[],g:null,membros:[],
-  tab:"lista",filter:"all",showDone:false,mapMode:"fomos",retroYear:null};
+  tab:"lista",filter:"all",showDone:false,mapMode:"fomos",retroYear:null,dentro:null,fora:null};
 const cat=id=>S.cats.find(c=>c.id===id);
 const catIdx=id=>Math.max(0,S.cats.findIndex(c=>c.id===id));
-const isDone=it=>S.mems.some(m=>m.item_id===it.id);
+const isDone=it=>!it.is_list&&S.mems.some(m=>m.item_id===it.id);
 const memsOf=it=>S.mems.filter(m=>m.item_id===it.id).sort((a,b)=>b.date.localeCompare(a.date));
 const membro=id=>S.membros.find(m=>m.id===id);
 const nomeDe=id=>!id?"":membro(id)?.name||"ex-integrante";
@@ -100,7 +100,7 @@ const soLeitura=()=>!!S.g?.arquivo;
 const possoApagar=o=>!soLeitura()&&(souAdmin()||o.created_by===S.me);
 const ready=()=>S.ready;
 const COLS={categories:["id","listinha_id","name","emoji","sort","created_at"],
-  items:["id","listinha_id","title","category_id","suggested_by","suggested_ids","place_name","lat","lng","link","cost","duration","notes","planned_on","created_at"],
+  items:["id","listinha_id","title","category_id","suggested_by","suggested_ids","place_name","lat","lng","link","cost","duration","notes","planned_on","parent_id","is_list","list_cats","created_at"],
   memories:["id","listinha_id","item_id","category_id","collection_id","title","date","place_name","lat","lng","again","guests","created_at"],
   collections:["id","listinha_id","title","description","starts_on","ends_on","created_at"]};
 const pick=(col,o)=>{const r={};for(const k of COLS[col])if(o[k]!==undefined)r[k]=o[k]===""&&k!=="title"&&k!=="name"?null:o[k];return r};
@@ -270,21 +270,25 @@ $("#abas").insertAdjacentHTML("beforeend",[["lista","Lista","Lista"],["mapa","Ma
 document.querySelectorAll(".tb").forEach(b=>b.addEventListener("click",()=>vaiTab(b.dataset.tab)));
 $("#btnMais").onclick=e=>{if(ready())baloes(!$("#livro").classList.contains("aberto"),!e.detail)};
 $("#veu").onclick=()=>baloes(false,true);
-$("#fNew").onclick=e=>{nasce=e.currentTarget.getBoundingClientRect();nasce.el=$("#btnMais");baloes(false);openItemForm()};$("#fNewM").onclick=e=>{nasce=e.currentTarget.getBoundingClientRect();nasce.el=$("#btnMais");baloes(false);openMemForm(null,null)};
+$("#fNew").onclick=e=>{nasce=e.currentTarget.getBoundingClientRect();nasce.el=$("#btnMais");baloes(false);S.tab==="lista"&&maiorAberta()?openItemForm():openTipo()};$("#fNewM").onclick=e=>{nasce=e.currentTarget.getBoundingClientRect();nasce.el=$("#btnMais");baloes(false);openMemForm(null,null)};
 
 function renderAll(){
   const hub=!S.g,livro=$("#livro"),vh=$("#v-hub");
   vh.inert=!hub;if(!fimAbre)vh.classList.toggle("fora",!hub);
   if(hub){document.body.className="";if(!livro.classList.contains("fechando"))livro.hidden=true;renderHub();return}
-  document.body.className=cor(S.g.color);livro.hidden=false;livro.dataset.tab=S.tab;livro.className="tela livro "+cor(S.g.color)+(livro.classList.contains("aberto")?" aberto":"")+(soLeitura()?" leitura":"");
-  $("#btnBusca").hidden=!ready();$("#titulo").textContent=S.g.name;$("#titulo").className=tamNome(S.g.name);
+  if(ready()&&S.dentro&&!maiorAberta())soltaDentro();
+  // Dentro de uma ideia maior a página é a mesma, só com o nome no lugar da capa.
+  const g=S.tab==="lista"?maiorAberta():null;
+  document.body.className=cor(S.g.color);livro.hidden=false;livro.dataset.tab=g?"dentro":S.tab;livro.className="tela livro "+cor(S.g.color)+(livro.classList.contains("aberto")?" aberto":"")+(soLeitura()?" leitura":"");
+  $("#btnBusca").hidden=!ready()||!!g;$("#titulo").textContent=g?g.title:S.g.name;$("#titulo").className=g?"":tamNome(S.g.name);
+  $("#btnVolta").setAttribute("aria-label",g?"Voltar para a lista":"Voltar para as minhas listinhas");$("#btnAjustes").setAttribute("aria-label",g?`Ajustes de ${g.title}`:"Ajustes da listinha");$("#btnAjustes").hidden=!!g&&soLeitura();
   const foto=S.g.arquivo?`<span class="semfoto">${ic("Memorias",4)}</span>`:fotoDe(S.g);poe($("#hfoto"),foto);
-  const ideias=S.items.filter(i=>!isDone(i)).length;
+  const ideias=S.items.filter(i=>!i.is_list&&!isDone(i)).length,feitas=g?dentroDe(g).filter(isDone).length:0;
   /* Enquanto os dados chegam, usa as contagens que a tela inicial já tinha: o texto
      embaixo do título não troca no meio da abertura. Se mudar depois, troca suave. */
   {const doHub=S.lists?.find(x=>x.id===S.g.id),r=$("#resumo");
-   const txt=ready()?`${pl(ideias,"ideia","ideias")}, ${pl(S.mems.length,"memória","memórias")}`:S.failed?"caderno fechado":doHub&&doHub.ideias!=null?`${pl(doHub.ideias,"ideia","ideias")}, ${pl(doHub.mems||0,"memória","memórias")}`:"abrindo o caderno…";
-   if(r.textContent!==txt){const tinha=r.textContent;r.textContent=txt;if(tinha&&!fimAbre)A(r,[{opacity:0},{opacity:1}],{duration:260})}}
+   const txt=g?pl(dentroDe(g).length,"ideia","ideias")+(feitas?`, ${pl(feitas,"feita","feitas")}`:""):ready()?`${pl(ideias,"ideia","ideias")}, ${pl(S.mems.length,"memória","memórias")}`:S.failed?"caderno fechado":doHub&&doHub.ideias!=null?`${pl(doHub.ideias,"ideia","ideias")}, ${pl(doHub.mems||0,"memória","memórias")}`:"abrindo o caderno…";
+   if(r.textContent!==txt){const tinha=r.textContent;r.textContent=txt;if(tinha&&!fimAbre&&!g)A(r,[{opacity:0},{opacity:1}],{duration:260})}}
   document.querySelectorAll(".tb").forEach(b=>{if(b.dataset.tab===S.tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});marcaAba();
   for(const t of ORDEM)corpoDe(t).hidden=S.tab!==t;
   const fabs=$("#fabs");
@@ -294,6 +298,7 @@ function renderAll(){
   }
   if(soLeitura())fabs.innerHTML="";
   else if(!fabs.firstChild){fabs.innerHTML=`<button class="btn sun" id="fSort" type="button">${traco("Dado")}Sortear uma</button>`;$("#fSort").onclick=openRaffle}
+  if(g)livro.style.setProperty("--alto",$("#topo").offsetHeight+"px");
   if(S.tab==="lista")renderLista();
   if(S.tab==="mem")renderMem();
   if(S.tab==="mapa")renderMapa();
@@ -303,10 +308,12 @@ function renderAll(){
 }
 
 /* ---------- lista ---------- */
+// A ideia maior nunca conta como feita. Arrastada, ela fica onde a pessoa pôs, como as outras.
+const feitaIdeia=it=>!it.is_list&&isDone(it);
+const ideiasAbertas=()=>{const g=maiorAberta();return sortedItems().filter(i=>!feitaIdeia(i)&&paiDe(i)===g)};
 function sortedItems(){
-  return [...S.items].sort((a,b)=>{const da=isDone(a),dbb=isDone(b);if(da!==dbb)return da?1:-1;if(!da){const l=lugarIdeia(a)-lugarIdeia(b);if(l)return l}if(vontade(b)!==vontade(a))return vontade(b)-vontade(a);return (b.created_at||"").localeCompare(a.created_at||"")});
+  return [...S.items].sort((a,b)=>{const da=feitaIdeia(a),dbb=feitaIdeia(b);if(da!==dbb)return da?1:-1;if(!da){const l=lugarIdeia(a)-lugarIdeia(b);if(l)return l}if(!a.is_list!==!b.is_list)return a.is_list?-1:1;if(vontade(b)!==vontade(a))return vontade(b)-vontade(a);return (b.created_at||"").localeCompare(a.created_at||"")});
 }
-const ideiasAbertas=()=>sortedItems().filter(i=>!isDone(i));
 function itemMeta(it){
   const c=cat(it.category_id);const parts=[];
   if(it.planned_on&&!isDone(it))parts.push("dia "+fmtShort(it.planned_on));
@@ -317,19 +324,20 @@ function itemMeta(it){
   return parts.join(" · ");
 }
 function renderLista(){
-  const el=$("#v-lista");
   // Com uma ideia sob o dedo, a lista não se redesenha.
-  if(el.querySelector(".items.mexendo"))return;
-  const usedCats=S.cats.filter(c=>S.items.some(i=>i.category_id===c.id&&(!isDone(i)||S.showDone)));
+  if($("#v-lista .items.mexendo"))return;
+  const el=$("#v-lista"),g=maiorAberta(),aqui=S.items.filter(i=>paiDe(i)===g);
+  const usedCats=g?catsDe(g):S.cats.filter(c=>aqui.some(i=>i.category_id===c.id&&(!isDone(i)||S.showDone)));
   if(S.filter!=="all"&&!usedCats.some(c=>c.id===S.filter))S.filter="all";
-  const nDone=S.items.filter(isDone).length;
-  let list=sortedItems().filter(i=>S.showDone||!isDone(i));
+  const nDone=aqui.filter(isDone).length;
+  let list=sortedItems().filter(i=>aqui.includes(i)).filter(i=>S.showDone||!isDone(i));
   if(S.filter!=="all")list=list.filter(i=>i.category_id===S.filter);
-  const chips=`<div class="chips" role="toolbar" aria-label="Filtrar"><button class="chip cl" type="button" data-f="all" aria-pressed="${S.filter==="all"}">Tudo</button>${usedCats.map(c=>`<button class="chip cl" type="button" data-f="${esc(c.id)}" aria-pressed="${S.filter===c.id}">${esc(c.emoji)} ${esc(c.name)}</button>`).join("")}${nDone?`<button class="chip cl" type="button" data-done aria-pressed="${S.showDone}">✓ Feitas (${nDone})</button>`:""}</div>`;
+  const chips=`<div class="chips" role="toolbar" aria-label="Filtrar"><button class="chip cl" type="button" data-f="all" aria-pressed="${S.filter==="all"}">Tudo</button>${usedCats.map(c=>`<button class="chip cl" type="button" data-f="${esc(c.id)}" aria-pressed="${S.filter===c.id}">${esc(c.emoji)} ${esc(c.name)}</button>`).join("")}${g&&!soLeitura()?`<button class="chip cl" type="button" data-nc>＋ Categoria</button>`:""}${nDone?`<button class="chip cl" type="button" data-done aria-pressed="${S.showDone}">✓ Feitas (${nDone})</button>`:""}</div>`;
   let body;
   if(!S.items.length) body=`<div class="empty"><b>A primeira página está em branco</b>${soLeitura()?"":"Toque no botão de mais, ali embaixo, e coloque a primeira coisa para fazer algum dia. Só o nome já basta."}</div>`;
+  else if(g&&!list.length&&!aqui.some(i=>isDone(i)&&(S.filter==="all"||i.category_id===S.filter))) body=`<div class="empty"><b>Nada por aqui ainda</b>${soLeitura()?"":"Toque no botão de mais para escrever a primeira."}</div>`;
   else if(!list.length) body=`<div class="empty"><b>Nada por aqui</b>${S.showDone?"Nenhuma ideia nesse filtro.":"Tudo desse filtro já virou memória. Toque em “✓ Feitas” pra ver."}</div>`;
-  else body=`<ul class="items">${list.map(it=>{const d=isDone(it);return `<li class="it cl${d?" done":""}"><button class="ck" type="button" data-ck="${esc(it.id)}" aria-label="${d?"Feita":"Marcar como feita"}: ${esc(it.title)}"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="${ICONES.Visto}"/></svg></button><button class="itb" type="button" data-open="${esc(it.id)}"><span class="tx"><b><span class="gr">${esc(it.title)}</span></b><small>${esc(itemMeta(it))||"&nbsp;"}</small></span>${d?"":coraLinha(it)}</button></li>`}).join("")}</ul>`;
+  else body=`<ul class="items">${list.map(it=>{if(it.is_list)return linhaMaior(it);const d=isDone(it);return `<li class="it cl${d?" done":""}"><button class="ck" type="button" data-ck="${esc(it.id)}" aria-label="${d?"Feita":"Marcar como feita"}: ${esc(it.title)}"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="${ICONES.Visto}"/></svg></button><button class="itb" type="button" data-open="${esc(it.id)}"><span class="tx"><b><span class="gr">${esc(it.title)}</span></b><small>${esc(itemMeta(it))||"&nbsp;"}</small></span>${d?"":coraLinha(it)}</button></li>`}).join("")}</ul>`;
   const primeira=el.querySelector(".loading");
   if(!poe(el,chips+`<div class="lst">${body}</div>`)){brilha(el);return}
   ligaIdeias(el);
@@ -339,6 +347,7 @@ function renderLista(){
   el.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{const v=b.dataset.f;if(v===S.filter)return;filtra(()=>S.filter=v);
     const n=el.querySelector(`[data-f="${CSS.escape(S.filter)}"]`),p=n?.parentNode;if(n){n.focus({preventScroll:true});marcaTexto(n);p.scrollTo({left:n.offsetLeft-p.clientWidth/2+n.offsetWidth/2,behavior:reduced()?"auto":"smooth"})}});
   const dd=el.querySelector("[data-done]");if(dd)dd.onclick=()=>{filtra(()=>S.showDone=!S.showDone);const n=el.querySelector("[data-done]");n?.focus({preventScroll:true});if(S.showDone)marcaTexto(n)};
+  const nc=el.querySelector("[data-nc]");if(nc)nc.onclick=openCatDentro;
   el.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openItem(b.dataset.open));
   el.querySelectorAll("[data-ck]").forEach(b=>b.onclick=()=>{const it=S.items.find(i=>i.id===b.dataset.ck);if(!it)return;if(isDone(it)||soLeitura())openItem(it.id);else risca(b,it)});
   brilha(el);
@@ -457,7 +466,7 @@ function bindPlace(root,p){
 }
 
 /* ---------- escolher ou criar categoria ---------- */
-function catPickHtml(sel){return `<div class="catgrid" data-seg="cat">${S.cats.map(c=>`<button type="button" data-v="${esc(c.id)}" aria-pressed="${sel===c.id}">${esc(c.emoji)} ${esc(c.name)}</button>`).join("")}<button type="button" class="catnew" id="catNew">＋ Nova categoria</button></div><div class="catadd" id="catAdd" hidden><input class="t em" id="caE" maxlength="4" placeholder="✨" aria-label="Emoji"><input class="t" id="caN" maxlength="40" placeholder="Nome da categoria" autocomplete="off"><button class="btn pri" type="button" id="caOk">Criar</button></div>`}
+function catPickHtml(sel,cs=S.cats){return `<div class="catgrid" data-seg="cat">${cs.map(c=>`<button type="button" data-v="${esc(c.id)}" aria-pressed="${sel===c.id}">${esc(c.emoji)} ${esc(c.name)}</button>`).join("")}<button type="button" class="catnew" id="catNew">＋ Nova categoria</button></div><div class="catadd" id="catAdd" hidden><input class="t em" id="caE" maxlength="4" placeholder="✨" aria-label="Emoji"><input class="t" id="caN" maxlength="40" placeholder="Nome da categoria" autocomplete="off"><button class="btn pri" type="button" id="caOk">Criar</button></div>`}
 function bindCatPick(r,cb){
   bindSeg(r,"cat",cb);
   const box=r.querySelector("#catAdd"),nI=r.querySelector("#caN"),eI=r.querySelector("#caE"),okB=r.querySelector("#caOk"),nb=r.querySelector("#catNew");
@@ -479,12 +488,14 @@ function bindCatPick(r,cb){
 
 /* ---------- nova ideia / editar ---------- */
 function openItemForm(it){
-  const e=it?{...it}:{id:uid(),title:"",category_id:S.filter!=="all"?S.filter:null,suggested_by:null,suggested_ids:[],place_name:"",lat:null,lng:null,link:"",cost:null,duration:null,planned_on:null,notes:"",created_at:new Date().toISOString()};
+  const g=!it&&S.tab==="lista"?maiorAberta():null,gs=it?maiores():[];
+  const e=it?{...it}:{id:uid(),title:"",category_id:S.filter!=="all"&&(g||!S.dentro)?S.filter:null,parent_id:g?.id||null,suggested_by:null,suggested_ids:[],place_name:"",lat:null,lng:null,link:"",cost:null,duration:null,planned_on:null,notes:"",created_at:new Date().toISOString()};
   const outro=/^outro:/.test(e.suggested_by||"")?e.suggested_by.slice(6):"";
   const por=new Set(e.suggested_ids||[]);
   const quem=[...S.membros.map(m=>[m.id,m.name]),...[...por].filter(i=>!membro(i)).map(i=>[i,nomeDe(i)])];
   const html=`<label class="f" for="ti">O que entra na lista?</label><input class="t" id="ti" value="${esc(e.title)}" maxlength="140" autofocus placeholder="Ex.: Comer no japonês da Liberdade">
-  <label class="f">Categoria</label>${catPickHtml(e.category_id)}
+  <label class="f">Categoria</label>${catPickHtml(e.category_id,g?catsDe(g):S.cats)}
+  ${gs.length?`<label class="f">Onde fica</label>${seg("pai",[["","Na lista"],...gs.map(x=>[x.id,x.title])],paiDe(e)?.id||"")}`:""}
   ${it?"":`<label class="f">Sua vontade</label><div class="hearts row" id="hearts"></div>`}
   <label class="f">Quem sugeriu</label><div class="seg" id="by" role="group">${quem.map(([i,n])=>`<button type="button" data-q="${esc(i)}" aria-pressed="${por.has(i)}">${esc(n)}</button>`).join("")}<button type="button" data-q="outro" aria-pressed="${!!outro}">Outra pessoa</button></div><input class="t" id="byo" value="${esc(outro)}" maxlength="60" placeholder="Quem foi?" aria-label="Nome de quem sugeriu" autocomplete="off" style="margin-top:6px${outro?"":";display:none"}">
   ${placeHtml(e)}
@@ -494,28 +505,28 @@ function openItemForm(it){
   <label class="f" for="dp">Tem data marcada?</label><input class="t" type="date" id="dp" value="${esc(e.planned_on||"")}"><p class="hint">Só pra show, festa, coisa com dia certo. Pode deixar vazio.</p>
   <label class="f" for="no">Observação</label><textarea class="t" id="no" placeholder="Só abre de quinta a domingo, levar canga…">${esc(e.notes)}</textarea>
   <div class="actions pe1"><button class="btn pri" type="button" id="sv">${it?"Salvar":"Pôr na lista"}</button></div>`;
-  openSheet(it?"Editar ideia":"Nova ideia",html,(r,close)=>{
+  openSheet(it?"Editar ideia":g?`Nova ideia em “${g.title}”`:"Nova ideia",html,(r,close)=>{
     let voto=null;const hearts=r.querySelector("#hearts");if(hearts)bindCora(hearts,()=>voto,h=>voto=h);
     bindCatPick(r,v=>e.category_id=v);
     const byo=r.querySelector("#byo");
     let temOutro=!!outro;
     r.querySelectorAll("#by [data-q]").forEach(b=>b.onclick=()=>{const q=b.dataset.q,on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));
       if(q==="outro"){temOutro=on;byo.style.display=on?"":"none";if(on)byo.focus()}else on?por.add(q):por.delete(q)});
-    bindSeg(r,"cost",v=>e.cost=v==null?null:+v);bindSeg(r,"dur",v=>e.duration=v);
+    bindSeg(r,"cost",v=>e.cost=v==null?null:+v);bindSeg(r,"dur",v=>e.duration=v);bindSeg(r,"pai",v=>e.parent_id=v||null,false);
     bindPlace(r,e);
     r.querySelector("#sv").onclick=async()=>{
       e.title=r.querySelector("#ti").value.trim();if(!e.title){toast("Dá um nome pra ideia.");r.querySelector("#ti").focus();treme(r.querySelector("#ti"));return}
       e.link=normLink(r.querySelector("#li").value);e.notes=r.querySelector("#no").value.trim();e.place_name=r.querySelector("#pl").value.trim();e.planned_on=r.querySelector("#dp").value||null;
       e.suggested_ids=[...por];
       if(temOutro){const q=byo.value.trim();if(!q){toast("Escreve quem sugeriu.");byo.focus();return}e.suggested_by="outro:"+q.slice(0,60)}else if(outro)e.suggested_by=null;
-      try{await save("items",e,it);if(voto){const {error}=await sb.from("idea_votes").upsert({item_id:e.id,hearts:voto});if(error)toast("A ideia entrou, mas seu voto não. Abre a ideia e vota de novo.");scheduleLoad(50)}close();toast(it?"Ideia atualizada.":"Ideia na lista!");if(!it){S.nova=e.id;S.filter="all";if(S.tab!=="lista")vaiTab("lista")}}catch(_){}
+      try{await save("items",e,it);if(voto){const {error}=await sb.from("idea_votes").upsert({item_id:e.id,hearts:voto});if(error)toast("A ideia entrou, mas seu voto não. Abre a ideia e vota de novo.");scheduleLoad(50)}close();toast(it?"Ideia atualizada.":"Ideia na lista!");if(!it){if(S.dentro&&!g)soltaDentro();S.nova=e.id;S.filter="all";if(S.tab!=="lista")vaiTab("lista")}}catch(_){}
     };
   });
 }
 
 /* ---------- detalhe da ideia ---------- */
 function openItem(id){
-  const it=S.items.find(i=>i.id===id);if(!it)return;
+  const it=S.items.find(i=>i.id===id);if(!it)return;if(it.is_list){abreMaior(id);return}
   const c=cat(it.category_id),ms=memsOf(it);
   const rows=[];
   if(c)rows.push([esc(c.emoji),esc(c.name)]);
@@ -719,7 +730,7 @@ function retroData(y){
   const topMonth=months.indexOf(Math.max(...months));
   const topPlace=[...places.values()].sort((a,b)=>b.n-a.n)[0];
   const mostPics=[...ms].sort((a,b)=>(b.media||[]).length-(a.media||[]).length)[0];
-  const newIdeas=S.items.filter(i=>(i.created_at||"").slice(0,4)===String(y)).length;
+  const newIdeas=S.items.filter(i=>!i.is_list&&(i.created_at||"").slice(0,4)===String(y)).length;
   return {ms,photos:media.filter(x=>x.kind==="photo"),places:places.size,months,topCat,topMonth,topPlace,mostPics,newIdeas};
 }
 const Mes=i=>MESES[i][0].toUpperCase()+MESES[i].slice(1),diaMes=s=>{const d=parseD(s);return d.getDate()+" de "+MESES[d.getMonth()]};
@@ -765,7 +776,7 @@ function renderRetro(){
     el.querySelectorAll("[data-n]").forEach(b=>{if(!b.matches(".stat b"))return;const v=+b.dataset.n,t0=performance.now()+150,f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/800));b.textContent=Math.round(v*(1-Math.pow(1-k,3)));if(k<1&&b.isConnected)requestAnimationFrame(f)};b.textContent=0;requestAnimationFrame(f)})}
   el.querySelectorAll("[data-y]").forEach(b=>b.onclick=()=>{S.retroYear=+b.dataset.y;renderRetro();el.querySelector(`[data-y="${S.retroYear}"]`)?.focus({preventScroll:true})});
   el.querySelectorAll("[data-mem]").forEach(b=>b.onclick=()=>openMemory(b.dataset.mem,b));
-  const pend=S.items.filter(i=>!isDone(i)).length;
+  const pend=S.items.filter(i=>!i.is_list&&!isDone(i)).length;
   aqueceStories(R.ms);
   el.querySelector("#play").onclick=()=>openStories({nome:S.g.name,linha:`${pl(R.ms.length,"memória","memórias")} de ${y}`,capa:capaListinha(R.ms),ms:R.ms,fim:"Que venham mais",fimLinha:pend?pl(pend,"ideia ainda espera","ideias ainda esperam")+" na lista.":"A lista está zerada. Hora de sonhar mais."});
 }
@@ -874,7 +885,7 @@ function openStories({nome,linha,capa,ms,fim,fimLinha}){
 function openRaffle(){
   const f={cat:null,cost:null,time:null,again:"nao",von:0};
   const html=`<div class="roleta nada" id="rl" aria-live="polite"><div><b>?</b><small>As ideias estão no pote</small></div></div><div id="rr"></div>
-  <label class="f">Categoria</label><div class="catgrid" data-seg="cat"><button type="button" data-v="" aria-pressed="true">Tanto faz</button>${S.cats.filter(c=>S.items.some(i=>i.category_id===c.id)).map(c=>`<button type="button" data-v="${esc(c.id)}" aria-pressed="false">${esc(c.emoji)} ${esc(c.name)}</button>`).join("")}</div>
+  <label class="f">Categoria</label><div class="catgrid" data-seg="cat"><button type="button" data-v="" aria-pressed="true">Tanto faz</button>${S.cats.filter(c=>S.items.some(i=>!i.is_list&&i.category_id===c.id)).map(c=>`<button type="button" data-v="${esc(c.id)}" aria-pressed="false">${esc(c.emoji)} ${esc(c.name)}</button>`).join("")}</div>
   <label class="f">Gastar no máximo</label>${seg("cost",[["","Tanto faz"],["0","Nada"],["1","$"],["2","$$"]],"")}
   <label class="f">Tempo disponível</label>${seg("time",[["","Tanto faz"],["rapido","Pouquinho"],["horas","Algumas horas"],["tarde","Uma tarde"],["dia","O dia todo"]],"")}
   <label class="f">Vontade</label>${seg("von",[["","Tanto faz"],["2","♥♥ ou mais"],["2.5","Quase ♥♥♥"]],"")}
@@ -887,6 +898,7 @@ function openRaffle(){
       if(spinning)return;r.scrollTo({top:0,behavior:reduced()?"auto":"smooth"});
       const RK={rapido:0,horas:1,tarde:2,dia:3,viagem:4};const fits=t=>!f.time?true:!t?RK[f.time]>=2:RK[t]<=RK[f.time];
       const pool=S.items.filter(it=>{
+        if(it.is_list)return false;
         const d=isDone(it);
         if(d&&!(f.again==="sim"&&S.mems.some(m=>m.item_id===it.id&&m.again===true)))return false;
         if(f.cat&&it.category_id!==f.cat)return false;
@@ -912,6 +924,7 @@ function openRaffle(){
 <script src="js/movimento.js"></script>
 <script src="js/capas.js"></script>
 <script src="js/memorias.js"></script>
+<script src="js/ideias-maiores.js"></script>
 <script src="js/ordem-ideias.js"></script>
 <script src="js/vitrine.js"></script>
 <script src="js/grupos.js"></script>

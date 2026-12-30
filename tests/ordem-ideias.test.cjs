@@ -2,7 +2,7 @@
 const test=require("node:test"),A=require("node:assert/strict"),fs=require("node:fs"),{randomUUID:uuid}=require("node:crypto");
 const {chromium,devices}=require("playwright"),{createClient}=require("@supabase/supabase-js");
 const {URL_,PUB,SECRET}=require("./local.cjs"),servidor=require("./servidor.cjs");
-const PORTA=3017,SITE=`http://127.0.0.1:${PORTA}/grupos/`,FOTOS=process.env.FOTOS,id=Date.now().toString(36),SENHA="senha-de-teste";
+const PORTA=3037,SITE=`http://127.0.0.1:${PORTA}/grupos/`,FOTOS=process.env.FOTOS,id=Date.now().toString(36),SENHA="senha-de-teste";
 const cli=k=>createClient(URL_,k,{auth:{persistSession:false}}),adm=cli(SECRET),ok=r=>{A.equal(r.error,null,r.error&&r.error.message);return r.data};
 async function conta(nome){const email=`${nome}-${id}@exemplo.test`.toLowerCase();const u=ok(await adm.auth.admin.createUser({email,password:SENHA,email_confirm:true})).user,c=cli(PUB);
   ok(await c.auth.signInWithPassword({email,password:SENHA}));ok(await c.from("profiles").insert({id:u.id,name:nome,username:(nome+"_"+id).toLowerCase()}));c.uid=u.id;c.email=email;return c}
@@ -69,6 +69,14 @@ test("ordem das ideias",{timeout:180000},async t=>{
   });
   await passo("a outra pessoa vê a mesma ordem e também muda, no iPad em duas colunas",async()=>{
     const pr=await abrir(rui,"iPad Pro 11 landscape");await pr.quer("GMDCAFHIJKLE");await pr.leva("Gelato","Doces","05-ipad");await pr.quer("MDGCAFHIJKLE");await pa.evaluate(()=>loadAll());await pa.quer("MDGCAFHIJKLE");
+  });
+  await passo("ideia maior também sai do lugar, e as de dentro têm a própria ordem",async()=>{
+    const v=uuid();ok(await ana.from("items").insert({id:v,listinha_id:l,title:"Viagem",is_list:true}));for(const n of ["Zoológico","Yoga","Xadrez"])ok(await ana.from("items").insert({listinha_id:l,title:n,parent_id:v}));
+    await pa.evaluate(()=>loadAll());await pa.quer("VMDGCAFHIJKLE");await pa.leva("Viagem","Doces","06-ideia-maior");await nadaAbriu();await pa.quer("MDVGCAFHIJKLE");
+    // Sem esperar a primeira ordem ser guardada, muda a de dentro: valem as duas
+    await pa.route(/rpc\/order_items/,async r=>{await new Promise(z=>setTimeout(z,1500));await r.continue()});await pa.leva("Viagem","Museu");await pa.waitForTimeout(500);
+    await pa.locator(".it.maior .itb").click();await pa.quer("XYZ");await pa.waitForTimeout(600);await pa.leva("Zoológico","Xadrez");await pa.quer("ZXY");await pa.waitForTimeout(3800);await pa.unroute(/rpc\/order_items/);await pa.evaluate(()=>loadAll());await pa.quer("ZXY");
+    A.deepEqual(ok(await adm.from("items").select("title").eq("parent_id",v).order("sort")).map(x=>x.title[0]).join(""),"ZXY");await pa.locator("#btnVolta").click();await pa.quer("VMDGCAFHIJKLE");
   });
   await passo("quem não é da listinha não muda nada",async()=>{
     const antes=await banco();await eva.rpc("order_items",{p_ids:[ids.L,ids.K]});A.equal(await banco(),antes);A.ok((await cli(PUB).rpc("order_items",{p_ids:[ids.L]})).error);A.deepEqual(erros,[]);

@@ -1,19 +1,19 @@
 "use strict";
 /* Mudar a ordem das ideias: segurar uma linha e arrastar, como nas fotos. No teclado, as setas para cima e para baixo.
    A ordem vale para todo mundo da listinha. Ideia que ninguém arrastou fica antes, na regra dos corações. */
-const OI={nova:null,arr:null,foca:null,vez:0,fila:Promise.resolve()};
+const OI={pend:new Map(),arr:null,foca:null,fila:Promise.resolve()};
 // O lugar de cada ideia. Enquanto a ordem nova está sendo guardada, vale a da tela.
-const lugarIdeia=it=>{const i=OI.nova?OI.nova.indexOf(it.id):-1;return i<0?it.sort??-1:i+1};
+const lugarIdeia=it=>{for(const ids of OI.pend.values()){const i=ids.indexOf(it.id);if(i>=0)return i+1}return it.sort??-1};
+// Cada lista (a de fora e a de cada ideia maior) espera a sua vez: uma ordem mais nova da mesma lista dispensa a anterior.
 function guardaIdeias(ids){
-  const gid=S.g.id,vez=++OI.vez;OI.nova=ids;
+  const gid=S.g.id,qual=gid+"/"+(maiorAberta()?.id||""),vale=()=>OI.pend.get(qual)===ids;OI.pend.set(qual,ids);
   OI.fila=OI.fila.then(async()=>{
-    // Se já veio outra ordem mais nova, só a última precisa ir.
-    if(vez!==OI.vez)return;
+    if(!vale())return;
     let deu=false;
     try{const {error}=await sb.rpc("order_items",{p_ids:ids});if(error)throw error;deu=true}catch(_){}
     if(deu&&S.g?.id===gid){ids.forEach((id,i)=>{const it=S.items.find(x=>x.id===id);if(it)it.sort=i+1});await loadAll()}
-    if(vez!==OI.vez)return;
-    OI.nova=null;
+    if(!vale())return;
+    OI.pend.delete(qual);
     if(!deu){toast("A ordem não foi guardada. Confere a internet e arrasta de novo.");renderAll()}
   });
 }
