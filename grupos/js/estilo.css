@@ -365,9 +365,3 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 
 /* Mudar a ordem das fotos */
 .card>*{flex:none}
-.ordemf{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.ordemf>button{position:relative;aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:6px;overflow:hidden;background:var(--t-sky);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.ordemf img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.ordemf .cnt{display:none}.ordemf .um .cnt{display:block}
-.ordemf .solta{z-index:2;cursor:grabbing;box-shadow:0 10px 24px #2c2f3a55}
-@media(min-width:700px){.ordemf{grid-template-columns:repeat(5,1fr)}}
