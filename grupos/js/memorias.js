@@ -565,7 +565,7 @@ function openCopiar(m){
 }
 
 /* ---------- compartilhar ---------- */
-// Cada lugar tem o seu tamanho e as suas cinco capas, desenhadas em capas.js.
+// Cada lugar tem o seu tamanho e as suas capas, desenhadas em capas.js.
 const FORMATOS={stories:{n:"Stories",dica:"Em pé. Serve também para o Status do WhatsApp.",H:1920},post:{n:"Post do Instagram",dica:"Para o feed, sozinho ou abrindo um carrossel.",H:1350},
   whats:{n:"WhatsApp",dica:"Quadrado, para mandar numa conversa.",H:1080},tiktok:{n:"TikTok",dica:"Em pé, com o texto longe dos botões do TikTok.",H:1920}};
 function openCompartilhar({id,titulo,data,iso,lugar,media,capa,frase}){
