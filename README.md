@@ -38,6 +38,7 @@ npm run test:ideias      # ideia maior: criar, entrar, categorias, desfazer, reg
 npm run test:pilha        # mapa: memórias do mesmo lugar numa bolinha só, com a lista
 npm run test:capa         # capa da retrospectiva: com foto, sem foto, nome comprido, celular e iPad
 npm run test:tutorial    # tutorial: conta nova, convite, pular, rever e nada no banco
+npm run test:selecao     # segurar não marca texto de azul; escrever e copiar seguem funcionando
 npm run test:convivencia # site atual e grupos no mesmo banco, entrada das memórias e volta
 npm run test:migracao    # ida e volta da atualização sobre linhas antigas inventadas
 ```
