@@ -403,6 +403,22 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 .abrindo{position:absolute;inset:0;z-index:6;background:var(--desk);pointer-events:none}
 .tipos{display:grid;grid-template-columns:1fr 1fr;gap:9px}.btn.tipo{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:58px;padding:8px 14px;text-align:left}.tipo .ic{flex:none;width:23px;height:23px}.tipo b{font-size:16px;font-weight:600}.tipo small{font-weight:400}.tipos .tipo{background:var(--kl)}
 @media(min-width:700px){[data-tab=dentro] .topo{padding-left:var(--lado);padding-right:var(--lado)}}
+
+/* ---- excluir: segurar um caderninho, ele sai da estante e o balão aparece embaixo ---- */
+.capa{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.capa img{pointer-events:none}
+.alb.aperta .incl{transform:scale(.955);transition:transform .45s cubic-bezier(.3,.6,.4,1)}
+.exv{position:fixed;inset:0;z-index:60;background:#1e1e246b;animation:fade .24s;touch-action:none;overflow:hidden}
+.exv .solto{position:absolute;transform-origin:50% 0;transition:transform .42s var(--solta);pointer-events:none}
+.exv .solto .incl{transform:none}
+.exb{position:absolute;left:50%;translate:-50% 0;width:max-content;max-width:min(340px,calc(100% - 32px));background:var(--liso);border-radius:22px;box-shadow:0 0 0 1px #2c2f3a17,0 18px 30px -12px #1e1e2499;transform-origin:50% -8px}
+.exb:before{content:"";position:absolute;left:50%;top:-6px;width:16px;height:16px;margin-left:-8px;border-radius:4px 0 0 0;background:inherit;transform:rotate(45deg)}
+.exb .um{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:0 24px 0 20px;border:0;border-radius:22px;background:none;font-size:16.5px;font-weight:500;color:var(--erro);white-space:nowrap}
+.exb .um:active{background:#fbe9e6}.exb .um .ic{width:22px;height:22px}
+.exc{position:relative;width:min(340px,calc(100vw - 32px));padding:18px 18px 16px;text-align:center}
+.exc b{display:block;font:600 20px/1.25 var(--tit);overflow-wrap:anywhere;text-wrap:balance}
+.exc p{margin:8px 0 16px;font-size:15.5px;line-height:1.42;text-wrap:pretty}
+.exc .btn{width:100%;min-height:48px}.exc .btn+.btn{margin-top:8px;border-color:transparent;background:none}
+
 /* Tutorial: moldura por cima de tudo, com o app de exemplo dentro. */
 #tutorial{position:fixed;inset:0;z-index:90;background:var(--desk)}html.ios-alto #tutorial{position:absolute;bottom:auto;height:var(--alto)}
 #tutorial p{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--muted)}#tutorial.abriu p{display:none}

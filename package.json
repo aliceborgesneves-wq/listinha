@@ -13,6 +13,7 @@
     "test:memorias": "node --test tests/memorias.test.cjs",
     "test:ordem": "node --test tests/ordem.test.cjs",
     "test:arrastar": "node --test tests/ordem-ideias.test.cjs",
+    "test:excluir": "node --test tests/excluir.test.cjs",
     "test:abrir": "node --test tests/abrir.test.cjs",
     "test:rapidez": "node --test tests/rapidez.test.cjs",
     "test:mosaico": "node --test tests/mosaico.test.cjs",

@@ -139,7 +139,7 @@ const DADOS="listinha-dados:";
 function poeDados(d){S.g={...S.g,...d.g};S.membros=d.membros;S.cats=d.cats;S.items=d.items;S.mems=d.mems.map(mapMem);S.cols=d.cols;S.votos=new Map(d.vt.map(v=>[v.item_id,v]));S.meus=new Map(d.mv.map(v=>[v.item_id,v]))}
 function guardaDados(gid,d){try{localStorage.setItem(DADOS+gid,JSON.stringify(d))}catch(_){}}
 function dadosGuardados(gid){try{const d=JSON.parse(localStorage.getItem(DADOS+gid)||"null");if(!d?.g||d.g.id!==gid)return false;poeDados(d);S.ready=true;S.failed=false;return true}catch(_){return false}}
-function apagaDados(){try{Object.keys(localStorage).filter(k=>k.startsWith(DADOS)).forEach(k=>localStorage.removeItem(k))}catch(_){}}
+function apagaDados(fica=[]){try{Object.keys(localStorage).filter(k=>k.startsWith(DADOS)&&!fica.includes(k.slice(DADOS.length))).forEach(k=>localStorage.removeItem(k))}catch(_){}}
 function scheduleLoad(ms=400){clearTimeout(loadTimer);loadTimer=setTimeout(loadAll,ms)}
 async function todas(q){
   const out=[];for(let i=0;;i+=1000){const {data,error}=await q().range(i,i+999);if(error)throw error;out.push(...data);if(data.length<1000)return out}
@@ -207,7 +207,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-31-tutorial";
+const VERSAO="2026-12-31-excluir";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -930,5 +930,6 @@ function openRaffle(){
 <script src="js/ideias-maiores.js"></script>
 <script src="js/ordem-ideias.js"></script>
 <script src="js/vitrine.js"></script>
+<script src="js/excluir.js"></script>
 <script src="js/grupos.js"></script>
 </body></html>

@@ -6,7 +6,7 @@ const CORES=[["coral","Coral"],["sun","Amarelo"],["mint","Verde"],["sky","Azul"]
 const ERROS={ULTIMO_ADMIN:"Você é a única pessoa que administra. Escolha outro administrador antes.",SOZINHO:"Só tem você aqui. Se não quiser mais, exclua a listinha.",
   SEM_PERMISSAO:"Só administradores podem fazer isso.",NAO_E_MEMBRO:"Essa pessoa não está mais na listinha.",JA_E_MEMBRO:"Essa pessoa já está na listinha.",NAO_ACHEI:"Não achei ninguém com esse @.",
   MUITAS_TENTATIVAS:"Muitas tentativas seguidas. Espere alguns minutos.",CONVITE_VENCIDO:"Esse convite venceu. Peça um novo.",CONVITE_CANCELADO:"Esse convite foi cancelado. Peça um novo.",
-  CONVITE_REMOVIDO:"Esse convite não vale mais para você. Peça um novo a um administrador.",CONVITE_INVALIDO:"Esse convite não existe mais.",SEM_AUTORIZACAO:"Alguma coisa que você escolheu não pode mais ser copiada. Feche e tente de novo.",PRAZO_ENCERRADO:"Passaram os 30 dias para recuperar.",
+  CONVITE_REMOVIDO:"Esse convite não vale mais para você. Peça um novo a um administrador.",CONVITE_INVALIDO:"Esse convite não existe mais.",SEM_AUTORIZACAO:"Alguma coisa que você escolheu não pode mais ser copiada. Feche e tente de novo.",
   "Invalid login credentials":"E-mail ou senha não conferem.","Email not confirmed":"Confirme seu e-mail pelo link que mandamos.","already registered":"Esse e-mail já tem conta. Toque em “Já tenho conta”.",
   "Password should":"A senha precisa de pelo menos 8 caracteres.","different from the old":"Escolha uma senha diferente da atual.","not authorized":"O envio de e-mails ainda não funciona. Fale com a Alice para trocar a senha.","rate limit":"Muitos pedidos seguidos. Espere alguns minutos."};
 const msgErro=e=>{const t=String(e?.message||e);const k=Object.keys(ERROS).find(k=>t.includes(k));return k?ERROS[k]:"Não deu certo. Confere a internet e tenta de novo."};
@@ -147,14 +147,15 @@ async function loadHub(){
        as contagens de ideias e memórias: na primeira abertura do app a foto aparece antes. */
     const lsP=todas(()=>sb.from("listinhas").select("*, memberships(count)").order("created_at").order("id"));
     lsP.then(async ls=>{const cs=ls.filter(l=>!l.deleted_at).map(l=>l.cover_path);if(await signMissing(cs)&&S.lists&&!S.g)renderAll();if(await encolhe(cs)&&S.lists&&!S.g)renderAll()}).catch(()=>{});
-    const [ls,ms,cv,ar,it,me]=await Promise.all([lsP,
+    const [ls,ms,cv,ar,it,me,gb]=await Promise.all([lsP,
       todas(()=>sb.from("memberships").select("listinha_id,role").eq("user_id",S.me).order("listinha_id")),rpc("my_invites"),todas(()=>sb.from("archives").select("id,name,color,created_at").order("created_at",{ascending:false}).order("id")),
-      todas(()=>sb.from("items").select("id,listinha_id,is_list").order("id")),todas(()=>sb.from("memories").select("id,listinha_id,item_id").order("id"))]);
+      todas(()=>sb.from("items").select("id,listinha_id,is_list").order("id")),todas(()=>sb.from("memories").select("id,listinha_id,item_id").order("id")),todas(()=>sb.from("goodbyes").select("id,name,by_name").order("created_at").order("id"))]);
     const feitas=new Set(me.map(m=>m.item_id)),conta=(a,f)=>{const r=new Map();for(const x of a)if(f(x))r.set(x.listinha_id,(r.get(x.listinha_id)||0)+1);return r},ni=conta(it,x=>!x.is_list&&!feitas.has(x.id)),nm=conta(me,()=>true);
     const papel=new Map(ms.map(m=>[m.listinha_id,m.role]));
-    S.lists=emOrdem(ls.map(({memberships:c,...l})=>({...l,n:c[0]?.count||1,ideias:ni.get(l.id)||0,mems:nm.get(l.id)||0,role:papel.get(l.id)})).filter(l=>l.role)).concat(ar.map(a=>({...a,arquivo:true})));S.convites=cv;S.failed=false;
+    S.lists=emOrdem(ls.map(({memberships:c,...l})=>({...l,n:c[0]?.count||1,ideias:ni.get(l.id)||0,mems:nm.get(l.id)||0,role:papel.get(l.id)})).filter(l=>l.role)).concat(ar.map(a=>({...a,arquivo:true})));S.convites=cv;S.avisos=gb;S.failed=false;
     try{localStorage.setItem(HUBG+S.me,JSON.stringify(S.lists))}catch(_){}
-    apagaFotos(S.lists.filter(l=>!l.arquivo&&!l.deleted_at).map(l=>l.id));preCarrega();
+    // O que foi excluído, ou de onde a pessoa saiu, some do aparelho também.
+    apagaFotos(minhas().map(l=>l.id));apagaDados(minhas().map(l=>l.id));tiraCapas(minhas().map(l=>l.cover_path));preCarrega();
     if(!S.g){renderAll();const cs=S.lists.filter(l=>!l.deleted_at).map(l=>l.cover_path),a=await signMissing(cs),b=await encolhe(cs);if((a||b)&&!S.g)renderAll()}
   }catch(e){if(S.lists)toast("Sem internet agora. Mostrando o que já tinha carregado.");else{S.failed=true;if(!S.g)renderAll()}}
 }
@@ -213,7 +214,7 @@ function openGrupo(){
       const [c1,c2,c3]=cf.querySelectorAll("button");c3.onclick=()=>cf.innerHTML="";cf.scrollIntoView({block:"nearest"});
       c1.onclick=()=>comBotao(c1,"Guardando…",async()=>{await rpc("archive_and_leave",{p_listinha:S.g.id});await loadHub();sairDaTela("Você saiu. A cópia está no pé de Minhas listinhas.")});
       c2.onclick=()=>comBotao(c2,"Saindo…",async()=>{await rpc("leave_listinha",{p_listinha:S.g.id});await loadHub();sairDaTela("Você saiu da listinha.")})});
-    on("#ex",()=>confirma(cf,`Excluir “${S.g.name}” ${so?"":"para todo mundo"}? Dá para recuperar por 30 dias, no pé de Minhas listinhas.`,"Excluir",async()=>{await rpc("delete_listinha",{p_listinha:S.g.id});await loadHub();sairDaTela("Listinha excluída.")}));
+    on("#ex",()=>confirma(cf,`Excluir “${S.g.name}” para sempre? ${oQueSome({ideias:S.items.filter(i=>!i.is_list&&!isDone(i)).length,mems:S.mems.length,n:S.membros.length})}`,"Excluir para sempre",async()=>{await excluiDeVez(S.g.id);await loadHub();sairDaTela("Listinha excluída para sempre.")}));
   });
 }
 function openPessoa(m){
@@ -322,7 +323,7 @@ async function hubGuardado(){
   await Promise.all(ls.filter(l=>!l.deleted_at).map(l=>capaGuardada(l.cover_path)));
   if(S.lists||S.g)return;S.lists=ls;S.convites=S.convites||[];renderAll();fechaPorta();
 }
-async function abre(){S.g=null;renderAll();await hubGuardado();await loadHub();fechaPorta();rota();if(verTutorial)abreTutorial();
+async function abre(){S.g=null;renderAll();await hubGuardado();await loadHub();fechaPorta();rota();limpaLixo();if(verTutorial)abreTutorial();
   // A ordem pode ter mudado em outro aparelho.
   sb.auth.getUser().then(({data})=>{if(!data?.user)return;const o=S.ordem.join();pegaOrdem(data.user);if(o!==S.ordem.join()&&S.lists){S.lists=[...emOrdem(minhas()),...S.lists.filter(l=>l.deleted_at||l.arquivo)];if(!S.g)renderHub()}}).catch(()=>{});
   if(!aoVivo){aoVivo=true;startRealtime()}}
