@@ -107,8 +107,9 @@ function telaPerfilNovo(){
     const salvar=bindPerfil(el,{},true);el.querySelector("#fp").onsubmit=ev=>{ev.preventDefault();comBotao(el.querySelector("#ir"),"Salvando…",async()=>{if(await salvar()){await sb.auth.updateUser({data:{tutorial:"ver"}}).catch(()=>{});await entrou()}},el.querySelector("#er"))}});
 }
 function openPerfil(){
-  openSheet("Meu perfil",`${perfilForm(S.perfil)}<label class="marca"><input type="checkbox" id="mv" ${reduced()?"":"checked"}><span>Movimento na Listinha. Vale só neste aparelho.</span></label><div class="actions"><button class="btn pri" type="button" id="sv">Salvar</button><button class="btn" type="button" id="tu">Ver o tutorial</button><button class="btn" type="button" id="out">Sair deste celular</button></div>`,(r,close)=>{
+  openSheet("Meu perfil",`${perfilForm(S.perfil)}<label class="f">Aparência</label><div class="seg apar" id="ap" role="group" aria-label="Aparência">${[["claro","Claro"],["escuro","Escuro"],["celular","Igual ao celular"]].map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${aparencia===v}">${t}</button>`).join("")}</div><p class="hint">Vale só neste aparelho.</p><label class="marca"><input type="checkbox" id="mv" ${reduced()?"":"checked"}><span>Movimento na Listinha. Vale só neste aparelho.</span></label><div class="actions"><button class="btn pri" type="button" id="sv">Salvar</button><button class="btn" type="button" id="tu">Ver o tutorial</button><button class="btn" type="button" id="out">Sair deste celular</button></div>`,(r,close)=>{
     const salvar=bindPerfil(r,S.perfil,false);
+    r.querySelectorAll("#ap button").forEach(b=>b.onclick=()=>{mudaAparencia(b.dataset.v);r.querySelectorAll("#ap button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
     r.querySelector("#mv").onchange=ev=>mudaMovimento(ev.target.checked);
     r.querySelector("#sv").onclick=ev=>comBotao(ev.currentTarget,"Salvando…",async()=>{if(await salvar()){close();renderAll();toast("Perfil salvo.")}},r.querySelector("#er"));
     r.querySelector("#tu").onclick=()=>{close();abreTutorial()};

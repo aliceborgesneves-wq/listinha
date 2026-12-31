@@ -10,8 +10,10 @@ const Mapa=(()=>{
   let gl=null,estado="",palco,tira,todosB,pins=[],sel=null,cartas=[],atual=-1,toque=false,todos=false,rodando=0,ultT=0,zc=0,marcas="";
 
   /* ---------- o desenho do mapa ---------- */
-  const C={terra:"#f8f1e3",agua:"#cbe1ee",mata:"#dbe8cf",verde:"#dce9cd",areia:"#fbe6bd",gelo:"#fbfaf6",predio:"#f2e8d5",r:["#ffffff","#ffffff","#ffffff","#fffdf8","#fffdf8"],b:["#ecdcbf","#eee1c8","#efe5d1","#efe7d6","#f1eadb"],longe:"#fffdf8",txt:"#6b6457",rua:"#8d8677",mar:"#6d98b4",halo:"#fbf6ecee",divisa:"#dccfb8"};
+  const CLARO={terra:"#f8f1e3",agua:"#cbe1ee",mata:"#dbe8cf",verde:"#dce9cd",areia:"#fbe6bd",gelo:"#fbfaf6",predio:"#f2e8d5",r:["#ffffff","#ffffff","#ffffff","#fffdf8","#fffdf8"],b:["#ecdcbf","#eee1c8","#efe5d1","#efe7d6","#f1eadb"],longe:"#fffdf8",txt:"#6b6457",rua:"#8d8677",mar:"#6d98b4",halo:"#fbf6ecee",divisa:"#dccfb8"};
+  const ESCURO={terra:"#0b0b0b",agua:"#0b1c28",mata:"#0d1710",verde:"#101a13",areia:"#2a2415",gelo:"#1c1f21",predio:"#161616",r:["#474747","#3c3c3c","#323232","#282828","#202020"],b:["#0b0b0b","#0b0b0b","#0b0b0b","#0b0b0b","#0b0b0b"],longe:"#3c3c3c",txt:"#cfcac0",rua:"#8f8b84",mar:"#6f9bb8",halo:"#000000e6",divisa:"#4a463f"};
   function estilo(){
+    const C=escuro()?ESCURO:CLARO;
     const L=[],lz=(...z)=>["interpolate",["exponential",1.55],["zoom"],...z],aos=(...z)=>["interpolate",["linear"],["zoom"],...z],classe=(...c)=>["in",["get","class"],["literal",c]];
     const camada=(id,type,src,o)=>L.push({id,type,source:"mundo","source-layer":src,...o});
     const area=(id,src,cor,o={})=>camada(id,"fill",src,{...o,paint:{"fill-color":cor,...o.paint}}),linha=(id,src,paint,o={})=>camada(id,"line",src,{layout:{"line-cap":"round","line-join":"round"},paint,...o});
@@ -165,6 +167,9 @@ const Mapa=(()=>{
     // Entra a tira inteira: mexer em cada cartão tiraria o encaixe do lugar.
     A(tira,[{opacity:0,transform:"translateX(120px)"},{opacity:1,transform:"none"}],{duration:720,delay:300,easing:mola});
   }
+
+  // Trocar entre claro e escuro redesenha o fundo; as fotos ficam onde estão.
+  let tom=escuro();addEventListener("aparencia",()=>{if(tom===escuro())return;tom=escuro();if(gl){gl.setStyle(estilo());marcas="";gl.once("idle",()=>{marcas="";junta()})}});
 
   /* ---------- carregar ---------- */
   const poeCss=()=>new Promise((ok,no)=>{const l=document.createElement("link");l.rel="stylesheet";l.href="../vendor/maplibre-gl.css";l.onload=ok;l.onerror=no;document.head.prepend(l)});

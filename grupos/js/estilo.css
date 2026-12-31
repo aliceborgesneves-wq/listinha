@@ -455,3 +455,6 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 #tutorial{position:fixed;inset:0;z-index:90;background:var(--desk)}html.ios-alto #tutorial{position:absolute;bottom:auto;height:var(--alto)}
 #tutorial p{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--muted)}#tutorial.abriu p{display:none}
 #tutorial iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .3s}#tutorial.abriu iframe{opacity:1}
+
+/* escolha da aparência, em Meu perfil */
+.apar{display:grid;grid-template-columns:1fr 1fr 1.5fr}.apar button{text-align:center;padding:0 4px}.apar+.hint{margin-top:6px}

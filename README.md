@@ -13,6 +13,7 @@ Caderno de ideias e memórias em listinhas privadas: do casal, da família, dos 
 - `grupos/js/mapa.js`: a aba Mapa, com fotos e cartões. O fundo é desenhado pelo MapLibre com dados do OpenFreeMap (`tiles.openfreemap.org`), gratuito, sem conta e sem garantia de funcionamento. Aparelho sem WebGL 2 fica no mapa simples, com o Leaflet, em `index.html`
 - `grupos/js/fotos.js`: fotos guardadas no aparelho, por listinha. Some ao sair da conta, ao sair da listinha e quando a foto é apagada
 - `grupos/js/treino.js`, `treino.css` e `grupos/treino/`: o tutorial da primeira vez. É o próprio app numa moldura (`?treino`), com banco de exemplo só na memória. Abre sozinho para conta nova (`tutorial` nos dados da conta: `ver` ou `visto`) e fica em Meu perfil. Mudou uma tela que aparece nele, rode `test:tutorial`
+- `grupos/js/escuro.css`: o modo escuro. A escolha (Claro, Escuro ou Igual ao celular) fica em Meu perfil, vale só no aparelho e começa em Claro. Cor nova no `estilo.css` ou no `treino.css` pede a versão escura aqui; as do mapa ficam em `mapa.js`
 - `grupos/config.js`: qual banco a versão em grupos usa.
 - `supabase/migrations`: tabelas, regras de acesso e funções. `supabase/voltar`: como desfazer
 - `icons/`, `vendor/`: ícones e bibliotecas, usados pelas duas
@@ -40,6 +41,7 @@ npm run test:mapa        # mapa: cartões com o dedo, fotos que se juntam, dado 
 npm run test:pilha       # mapa simples, sem WebGL 2: memórias do mesmo lugar numa bolinha só, com a lista
 npm run test:capa         # capa da retrospectiva: com foto, sem foto, nome comprido, celular e iPad
 npm run test:tutorial    # tutorial: conta nova, convite, pular, rever e nada no banco
+npm run test:escuro      # modo escuro: escolher, reabrir sem piscar claro, seguir o celular e contraste das telas
 npm run test:selecao     # segurar não marca texto de azul; escrever e copiar seguem funcionando
 npm run test:convivencia # site atual e grupos no mesmo banco, entrada das memórias e volta
 npm run test:migracao    # ida e volta da atualização sobre linhas antigas inventadas
