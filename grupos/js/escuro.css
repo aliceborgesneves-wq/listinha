@@ -1,0 +1,89 @@
+/* Modo escuro: fundo preto, e o grifo vira uma linha fina. Só vale com data-escuro no html (index.html decide, pela
+   escolha em Meu perfil). Cor nova no estilo.css ou em treino.css pede a versão escura aqui. */
+html[data-escuro]{color-scheme:dark;--desk:#000;--liso:#101010;--paper:#121212;--alto:#1a1a1a;--campo:#000;--ink:#fffaf0;--muted:#aaa69e;--moldura:#efe6d6;--tinta:#2b2721;
+  --regra:color-mix(in srgb,var(--ink) 9%,transparent);--risca:color-mix(in srgb,var(--ink) 24%,transparent);--fio:#ffffff2b;
+  --vidro:var(--alto);--mel:color-mix(in srgb,#ffd666 44%,#000);--heart:#f0827a;--erro:#ff9c92;
+  --t-coral:color-mix(in srgb,#f7a6a1 24%,var(--liso));--t-sun:color-mix(in srgb,#ffd36b 22%,var(--liso));--t-mint:color-mix(in srgb,#9ad6b4 22%,var(--liso));--t-sky:color-mix(in srgb,#a9c3f5 24%,var(--liso));--t-plain:color-mix(in srgb,var(--ink) 12%,var(--liso));
+  --sombra:0 0 0 1px var(--fio);--leve:0 0 0 1px var(--fio)}
+
+/* As cores vivas ficam; as versões claras delas viram fundo escuro com um pouco da cor. */
+html[data-escuro] [class*=cor-]{--kl:color-mix(in srgb,var(--k) 22%,var(--liso))}
+html[data-escuro] :is(.c0,.c1,.c2,.c3,.cl){--cl:color-mix(in srgb,var(--c) 20%,var(--liso))}
+html[data-escuro] body{background:var(--desk)}
+html[data-escuro] :is(.app.atras,.full){background:color-mix(in srgb,var(--desk) 82%,#000)}
+
+/* Em cima de cor viva a letra continua escura. */
+html[data-escuro] :is(.bola,.btn.sun,.btn.pri,.baloes button:first-child,.etq,.faixa,.seg [aria-pressed=true],.catgrid [aria-pressed=true],.capa,.cores button,.chip[aria-pressed=true]){--ink:var(--tinta);--muted:#5b5348;color:var(--tinta)}
+html[data-escuro] body:not([class*=cor-]) .btn.pri{background:#ffd36b}
+html[data-escuro] .chip[aria-pressed=true]{box-shadow:none}
+html[data-escuro] .novo .capa{--ink:inherit;color:var(--muted);border-color:var(--muted)!important;background:none}
+html[data-escuro] .capa{background:linear-gradient(90deg,#0003 0 1px,#ffffff4d 2px 5px,transparent 10px 14px,#0003 16px,#ffffff40 18px,transparent 22px),linear-gradient(150deg,var(--k) 30%,color-mix(in srgb,var(--k) 78%,#fff) 125%);box-shadow:inset 0 1.5px 0 #ffffff80,inset -1.5px -2px 3px #0002}
+html[data-escuro] .cores button{background:linear-gradient(150deg,var(--k),color-mix(in srgb,var(--k) 78%,#fff) 140%)}
+html[data-escuro] .cc{box-shadow:0 26px 34px -18px #000}
+html[data-escuro] .pgs1{background:repeating-linear-gradient(90deg,#d9cfbd 0 2px,#b3a893 2px 3px)}
+html[data-escuro] :is(.foto,.mini1,.mkf>span,#v-mapa .pino .pf){border-color:var(--moldura);background:var(--moldura)}
+html[data-escuro] .semfoto{color:var(--muted)}
+
+/* Topo da listinha: a cor dela, com a luz baixa. */
+html[data-escuro] [data-tab=lista] .hf{background:linear-gradient(150deg,color-mix(in srgb,var(--k) 36%,var(--desk)) 30%,color-mix(in srgb,var(--k) 20%,var(--desk)) 125%);box-shadow:0 10px 16px -14px #000}
+html[data-escuro] [data-tab=lista] .hfoto{border-color:var(--moldura);background:var(--moldura);box-shadow:0 5px 9px -4px #000c}
+
+html[data-escuro] .nib{mix-blend-mode:normal;background:var(--c)}
+html[data-escuro] .logo [stroke="#2c2f3a"]{stroke:var(--ink)}
+html[data-escuro] .logo [stroke="#FFD666"]{stroke:var(--mel);stroke-opacity:1}
+html[data-escuro] .tgr path{stroke:var(--mel)}
+html[data-escuro] .ranos [aria-pressed=true]:after{background:var(--mel)}
+html[data-escuro] .ranos button{color:var(--muted)}html[data-escuro] .ranos [aria-pressed=true]{color:var(--ink)}
+html[data-escuro] .bar span{color:#ffd98a}
+html[data-escuro] .gr{background-image:linear-gradient(transparent 84%,var(--c) 84% 95%,transparent 95%)}
+html[data-escuro] .mk1{height:3px;bottom:6px;background:var(--k)}
+
+/* Linhas, campos e peças soltas. */
+html[data-escuro] :is(.bt,.btn,.seg button,.catgrid button,.voto,.sheet,.dentro,.notice,.convite,.cartao){border-color:color-mix(in srgb,var(--ink) 42%,transparent)}
+html[data-escuro] :is(.btn.pri,.btn.sun){border-color:transparent}
+html[data-escuro] :is(input.t,textarea.t,select.t,.catrow input){background:var(--campo);color:var(--ink);border-color:color-mix(in srgb,var(--ink) 46%,transparent)}
+html[data-escuro] ::placeholder{color:var(--muted)}
+html[data-escuro] :is(.res button,.confirm,.lk,.catrow button){background:var(--liso)}
+html[data-escuro] :is(.ord,label.f,.frente){color:var(--muted)}html[data-escuro] .dcard em{color:color-mix(in srgb,var(--ink) 84%,transparent)}
+html[data-escuro] .chip{box-shadow:0 0 0 1.5px var(--fio)}
+html[data-escuro] .chip:not([aria-pressed=true]){color:var(--ink)}
+html[data-escuro] .cora svg{color:color-mix(in srgb,var(--ink) 26%,transparent)}html[data-escuro] .cora svg+svg{color:var(--heart)}
+html[data-escuro] .pts i{background:color-mix(in srgb,var(--ink) 28%,transparent)}html[data-escuro] .pts .on{background:var(--ink)}
+html[data-escuro] .tabs,html[data-escuro] .tabs.curta{box-shadow:0 0 0 1px var(--fio),0 18px 30px -12px #000}
+html[data-escuro] .bola{box-shadow:0 8px 14px -7px #000}
+html[data-escuro] .baloes button{box-shadow:0 16px 24px -12px #000}
+html[data-escuro] .veu{background:color-mix(in srgb,var(--desk) 78%,transparent)}
+html[data-escuro] :is(.ov,.exv){background:#0009}
+html[data-escuro] .shd:before{background:color-mix(in srgb,var(--ink) 34%,transparent)}
+html[data-escuro] .toast{background:var(--ink);color:var(--desk)}
+html[data-escuro] .btn.danger.full{color:#2b1210}
+html[data-escuro] :is(.fts>*,.pick>button){border-color:var(--alto);background:var(--alto);box-shadow:0 0 0 1.5px var(--fio)}
+html[data-escuro] .it.solta{box-shadow:0 0 0 8px var(--liso),0 0 0 9px var(--fio),0 18px 26px -4px #000}
+html[data-escuro] .ordem li{border-color:var(--fio)}
+html[data-escuro] .gcard{box-shadow:4px 4px 0 color-mix(in srgb,#ffd36b 60%,var(--desk)),8px 8px 0 color-mix(in srgb,#f7a6a1 60%,var(--desk)),8px 20px 24px -12px #000}
+html[data-escuro] :is(.balao,.curte.mini:not(.nada) button:before){background:var(--alto)}
+html[data-escuro] .balao{box-shadow:0 0 0 1px var(--fio),0 12px 26px -8px #000}
+html[data-escuro] .exb{box-shadow:0 0 0 1px var(--fio),0 18px 30px -12px #000}html[data-escuro] .exb .um:active{background:var(--t-coral)}
+html[data-escuro] .lam.claro{background:var(--desk)!important}
+html[data-escuro] .st.claro .prog i{background:var(--risca)}
+html[data-escuro] .rver{color:var(--desk)}
+/* mapa */
+html[data-escuro] :is(#v-mapa,#map){background:var(--desk)}
+html[data-escuro] #v-mapa .cred{color:var(--muted);background:color-mix(in srgb,var(--desk) 70%,transparent)}
+html[data-escuro] #v-mapa .cred a{color:inherit}
+html[data-escuro] #v-mapa .rot{color:var(--ink);text-shadow:0 0 3px var(--desk),0 0 3px var(--desk),0 0 5px var(--desk),0 1px 2px var(--desk)}
+html[data-escuro] :is(.mkf>.qt,#v-mapa .pino .qt){color:var(--desk);border-color:var(--desk)}
+html[data-escuro] #v-mapa .ctl div button+button{border-color:var(--fio)}
+/* mapa simples (Leaflet) */
+html[data-escuro] #map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+html[data-escuro] #map .leaflet-control-attribution{background:#000b;color:var(--muted)}html[data-escuro] #map .leaflet-control-attribution a{color:inherit}
+html[data-escuro] #map .leaflet-control-zoom a{background:var(--alto);border-bottom-color:var(--fio)}
+/* avisos */
+html[data-escuro] .sino{color:var(--muted)}html[data-escuro] .sino em{color:var(--tinta)}
+/* tutorial */
+html[data-escuro] .tt-t{--mel:#ffd666}
+html[data-escuro] :is(.tt-b,.tt-b i.bico){background:#262626}html[data-escuro] .tt-b{box-shadow:0 0 0 1px var(--fio),0 18px 34px -12px #000}
+html[data-escuro] .tt-b h2 span{background-image:linear-gradient(transparent 84%,var(--mel) 84% 95%,transparent 95%)}
+html[data-escuro] .tt-b .vai{color:#000}html[data-escuro] .tt-partes u{background:#ffffff33}
+html[data-escuro] .tt-faixa{background:#1a1a1a;box-shadow:0 -1px 0 var(--fio)}
+html[data-escuro] .tt-furo{box-shadow:0 0 0 2000px #000000b3}html[data-escuro] .tt-furo.leve{box-shadow:0 0 0 2000px #0000008c}

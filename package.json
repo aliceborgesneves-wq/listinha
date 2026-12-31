@@ -26,6 +26,7 @@
     "test:grifo": "node --test tests/grifo.test.cjs",
     "test:cores": "node --test tests/cores.test.cjs",
     "test:tutorial": "node --test tests/tutorial.test.cjs",
+    "test:escuro": "node --test tests/escuro.test.cjs",
     "test:selecao": "node --test tests/selecao.test.cjs"
   },
   "devDependencies": { "supabase": "3.8.0", "playwright": "1.63.0", "@supabase/supabase-js": "2.45.4" }
