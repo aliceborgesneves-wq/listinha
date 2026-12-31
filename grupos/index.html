@@ -207,7 +207,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-31-excluir";
+const VERSAO="2026-12-31-sem-selecao";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -535,11 +535,11 @@ function openItem(id){
   if(c)rows.push([esc(c.emoji),esc(c.name)]);
   if(it.planned_on)rows.push([ic("Data"),esc(fmtLong(it.planned_on))]);
   const qs=quemSugeriu(it);if(qs)rows.push([ic("Pessoas"),"Ideia de "+esc(qs)]);
-  if(it.place_name||it.lat!=null)rows.push([ic("Mapa"),`<a href="${esc(mapsUrl(it))}" target="_blank" rel="noopener">${esc(it.place_name||"Ver no mapa")}</a>`]);
-  if(safeUrl(it.link))rows.push([ic("Link"),`<a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.link.replace(/^https?:\/\//,""))}</a>`]);
+  if(it.place_name||it.lat!=null)rows.push([ic("Mapa"),`<a class="copia" href="${esc(mapsUrl(it))}" target="_blank" rel="noopener">${esc(it.place_name||"Ver no mapa")}</a>`]);
+  if(safeUrl(it.link))rows.push([ic("Link"),`<a class="copia" href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.link.replace(/^https?:\/\//,""))}</a>`]);
   if(it.cost!=null)rows.push([ic("Custo"),esc(COST[it.cost])]);
   if(it.duration)rows.push([ic("Tempo"),esc(DUR[it.duration])]);
-  if(it.notes)rows.push([ic("Lista"),`<span style="white-space:pre-wrap">${esc(it.notes)}</span>`]);
+  if(it.notes)rows.push([ic("Lista"),`<span class="copia" style="white-space:pre-wrap">${esc(it.notes)}</span>`]);
   const html=`<div class="voto" id="vt"></div><dl class="det">${rows.map(([a,b])=>`<dt aria-hidden="true">${a}</dt><dd>${b}</dd>`).join("")}</dl>
   ${ms.length?`<label class="f">Virou memória</label><div class="cards">${ms.map(memCard).join("")}</div>`:""}
   <div class="actions">${soLeitura()?"":`<button class="btn pri" type="button" id="fz">${ms.length?"Fizemos de novo!":"Fizemos! Guardar memória"}</button><button class="btn" type="button" id="ed">Editar</button>`}${possoApagar(it)?`<button class="btn danger" type="button" id="ap">Apagar</button>`:""}</div><div id="cf"></div>`;

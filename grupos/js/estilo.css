@@ -26,6 +26,10 @@
 .cor-lilas{--k:#e0c2ec;--kl:#f4e8f6;--kd:#cbaad8}.cor-cinza{--k:#c9cbd1;--kl:#ebebec;--kd:#b2b5bb}
 .c0{--c:#f7a6a1;--cl:#fde2e0}.c1{--c:#ffd36b;--cl:#fff0c2}.c2{--c:#9ad6b4;--cl:#dff2e7}.c3{--c:#a9c3f5;--cl:#e3ebfc}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* Segurar ou tocar rápido não marca texto de azul. No iPhone não basta proteger o que se segura:
+   ele marca o texto mais perto. Por isso vale para o app todo, menos onde se escreve e no que se copia (.copia). */
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,.copia{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:#e8e2d6;color:var(--ink);font:15px/1.5 var(--txt);-webkit-text-size-adjust:100%}
