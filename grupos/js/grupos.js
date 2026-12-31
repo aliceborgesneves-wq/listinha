@@ -72,7 +72,7 @@ function telaNovaSenha(){
     el.querySelector("#fs").onsubmit=ev=>{ev.preventDefault();const v=el.querySelector("#pw").value,er=el.querySelector("#er");if(v.length<8){er.textContent=ERROS["Password should"];return}
       comBotao(el.querySelector("#ir"),"Salvando…",async()=>{const {error}=await sb.auth.updateUser({password:v});if(error)throw error;toast("Senha trocada.");await entrou()},er)}});
 }
-async function logout(){try{localStorage.removeItem(HUBG+S.me);apagaDados();await caches.delete(CAPAS);await apagaFotos()}catch(_){}await sb.auth.signOut({scope:"local"});location.hash="";location.reload()}
+async function logout(){await soltaPush();try{localStorage.removeItem(HUBG+S.me);apagaDados();await caches.delete(CAPAS);await apagaFotos()}catch(_){}await sb.auth.signOut({scope:"local"});location.hash="";location.reload()}
 
 /* ---------- perfil ---------- */
 async function fotoPequena(src,w,h,k){
@@ -88,16 +88,20 @@ const limpaArroba=v=>v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g
 function perfilForm(p){return `<div class="pessoa"><span id="avv">${av(p,true)}</span><label class="btn botao">Escolher foto<input class="sr" type="file" id="fo" accept="image/*"></label></div>
   <label class="f" for="no">Nome</label><input class="t" id="no" maxlength="40" autocomplete="name" value="${esc(p.name||"")}">
   <label class="f" for="ar">Seu @</label><input class="t" id="ar" maxlength="21" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" value="${esc(p.username?"@"+p.username:"")}" placeholder="@">
-  <p class="hint">É por ele que te convidam. Seu perfil não é público e seu e-mail não aparece para ninguém.</p><p class="erro" id="er" role="alert"></p>`}
+  <p class="hint">É por ele que te convidam. Seu perfil não é público e seu e-mail não aparece para ninguém.</p>
+  <label class="f" for="nd">Aniversário</label><div class="row niver"><select class="t" id="nd" aria-label="Dia do aniversário"><option value="">Dia</option>${Array.from({length:31},(_,i)=>`<option value="${pad(i+1)}"${(p.birthday||"").slice(3)===pad(i+1)?" selected":""}>${i+1}</option>`).join("")}</select><select class="t" id="nm" aria-label="Mês do aniversário"><option value="">Mês</option>${MESES.map((m,i)=>`<option value="${pad(i+1)}"${(p.birthday||"").slice(0,2)===pad(i+1)?" selected":""}>${m}</option>`).join("")}</select></div>
+  <p class="hint">Opcional, e sem o ano. No dia, quem divide uma listinha com você recebe um aviso.</p><p class="erro" id="er" role="alert"></p>`}
 function bindPerfil(r,p,novo){
   const no=r.querySelector("#no"),ar=r.querySelector("#ar"),er=r.querySelector("#er");let mexeu=!!p.username,avatar=p.avatar||null;
   no.oninput=()=>{if(!mexeu)ar.value=limpaArroba(no.value)?"@"+limpaArroba(no.value):"";if(!avatar)r.querySelector("#avv").innerHTML=av({name:no.value||"?"},true)};
   ar.oninput=()=>{mexeu=true;const v=limpaArroba(ar.value);if(ar.value!=="@"+v)ar.value=v||ar.value.startsWith("@")?"@"+v:""};
   r.querySelector("#fo").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;try{avatar=await fotoPequena(f,256,256);r.querySelector("#avv").innerHTML=av({avatar},true)}catch(_){toast("Não consegui abrir essa foto. Tenta outra.")}};
   return async()=>{
-    const o={name:no.value.trim(),username:limpaArroba(ar.value),avatar};
+    const nd=r.querySelector("#nd"),nm=r.querySelector("#nm"),o={name:no.value.trim(),username:limpaArroba(ar.value),avatar,birthday:nd.value&&nm.value?nm.value+"-"+nd.value:null};
     if(!o.name){er.textContent="Escreve seu nome.";no.focus();return false}
     if(o.username.length<3){er.textContent="O @ precisa de pelo menos 3 letras ou números.";ar.focus();return false}
+    if(!nd.value!==!nm.value){er.textContent="Escolhe o dia e o mês do aniversário, ou deixa os dois vazios.";(nd.value?nm:nd).focus();return false}
+    if(o.birthday&&+nd.value>[31,29,31,30,31,30,31,31,30,31,30,31][nm.value-1]){er.textContent="Esse dia não existe nesse mês.";nd.focus();return false}
     const {error}=novo?await sb.from("profiles").insert({id:S.me,...o}):await sb.from("profiles").update(o).eq("id",S.me);
     if(error){if(error.code==="23505"&&/username/.test(error.message)){er.textContent="Esse @ já é de outra pessoa. Tenta outro.";ar.focus();return false}throw error}
     S.perfil={id:S.me,...o};return true};
@@ -107,10 +111,11 @@ function telaPerfilNovo(){
     const salvar=bindPerfil(el,{},true);el.querySelector("#fp").onsubmit=ev=>{ev.preventDefault();comBotao(el.querySelector("#ir"),"Salvando…",async()=>{if(await salvar()){await sb.auth.updateUser({data:{tutorial:"ver"}}).catch(()=>{});await entrou()}},el.querySelector("#er"))}});
 }
 function openPerfil(){
-  openSheet("Meu perfil",`${perfilForm(S.perfil)}<label class="marca"><input type="checkbox" id="mv" ${reduced()?"":"checked"}><span>Movimento na Listinha. Vale só neste aparelho.</span></label><div class="actions"><button class="btn pri" type="button" id="sv">Salvar</button><button class="btn" type="button" id="tu">Ver o tutorial</button><button class="btn" type="button" id="out">Sair deste celular</button></div>`,(r,close)=>{
+  openSheet("Meu perfil",`${perfilForm(S.perfil)}<label class="marca"><input type="checkbox" id="mv" ${reduced()?"":"checked"}><span>Movimento na Listinha. Vale só neste aparelho.</span></label><div class="actions"><button class="btn pri" type="button" id="sv">Salvar</button><button class="btn" type="button" id="as">Avisos no celular</button><button class="btn" type="button" id="tu">Ver o tutorial</button><button class="btn" type="button" id="out">Sair deste celular</button></div>`,(r,close)=>{
     const salvar=bindPerfil(r,S.perfil,false);
     r.querySelector("#mv").onchange=ev=>mudaMovimento(ev.target.checked);
     r.querySelector("#sv").onclick=ev=>comBotao(ev.currentTarget,"Salvando…",async()=>{if(await salvar()){close();renderAll();toast("Perfil salvo.")}},r.querySelector("#er"));
+    r.querySelector("#as").onclick=()=>{close();openEscolhas()};
     r.querySelector("#tu").onclick=()=>{close();abreTutorial()};
     r.querySelector("#out").onclick=logout});
 }
@@ -186,9 +191,9 @@ function rota(){
   mapaSig="";renderAll();if(l)rolou();$("#abas").classList.remove("curta");
   if(!l&&era){centra(V_.em);c=capaNoHub(V_.em||"");if(livro.classList.contains("fechando")){if(direto)fechaDireto();else if(naTela(c))cresce(false,c);else{livro.classList.remove("fechando");livro.inert=false;livro.hidden=true}}c?.focus({preventScroll:true})}
   else if(naTela(c)){cresce(true,c);$("#btnVolta").focus({preventScroll:true})}
-  rotou=true;scheduleLoad(0);
+  rotou=true;scheduleLoad(0);chegaIr();
 }
-window.addEventListener("hashchange",()=>{if(!pegaConvite())rota();else entrou()});
+window.addEventListener("hashchange",()=>{if(pegaIr()){fechaTudo();rota();chegaIr()}else if(!pegaConvite())rota();else entrou()});
 $("#btnVolta").onclick=()=>S.tab==="lista"&&S.dentro?voltaLista():irPara(null);
 $("#btnAjustes").onclick=()=>{if(S.g)S.tab==="lista"&&maiorAberta()?openAjustesMaior():openGrupo()};
 
@@ -323,7 +328,7 @@ async function hubGuardado(){
   await Promise.all(ls.filter(l=>!l.deleted_at).map(l=>capaGuardada(l.cover_path)));
   if(S.lists||S.g)return;S.lists=ls;S.convites=S.convites||[];renderAll();fechaPorta();
 }
-async function abre(){S.g=null;renderAll();await hubGuardado();await loadHub();fechaPorta();rota();limpaLixo();if(verTutorial)abreTutorial();
+async function abre(){S.g=null;renderAll();await hubGuardado();await loadHub();fechaPorta();rota();avisosAbre();limpaLixo();if(verTutorial)abreTutorial();
   // A ordem pode ter mudado em outro aparelho.
   sb.auth.getUser().then(({data})=>{if(!data?.user)return;const o=S.ordem.join();pegaOrdem(data.user);if(o!==S.ordem.join()&&S.lists){S.lists=[...emOrdem(minhas()),...S.lists.filter(l=>l.deleted_at||l.arquivo)];if(!S.g)renderHub()}}).catch(()=>{});
   if(!aoVivo){aoVivo=true;startRealtime()}}
@@ -331,7 +336,7 @@ async function abre(){S.g=null;renderAll();await hubGuardado();await loadHub();f
   $("#faixa").hidden=!CFG.teste;
   if(!sb){porta(`<h1 class="logo">${LOGO}</h1><div class="notice"><b>Versão em construção</b>Este endereço ainda não está ligado a um banco. A Listinha de sempre continua no endereço de sempre.</div>`);return}
   const h=location.hash,senha=/type=recovery/.test(h),linkRuim=/error_code=/.test(h);
-  pegaConvite();renderAll();
+  pegaConvite();pegaIr();renderAll();
   await sb.auth.getSession();
   if(linkRuim){history.replaceState(null,"",BASE);await telaEntrar("entrar","Esse link do e-mail venceu ou já foi usado. Entre ou peça outro.");return}
   if(senha){telaNovaSenha();return}
