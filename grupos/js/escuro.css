@@ -10,7 +10,7 @@ html[data-escuro]{color-scheme:dark;--desk:#000;--liso:#101010;--paper:#121212;-
 html[data-escuro] [class*=cor-]{--kl:color-mix(in srgb,var(--k) 22%,var(--liso))}
 html[data-escuro] :is(.c0,.c1,.c2,.c3,.cl){--cl:color-mix(in srgb,var(--c) 20%,var(--liso))}
 html[data-escuro] body{background:var(--desk)}
-html[data-escuro] :is(.app.atras,.full){background:color-mix(in srgb,var(--desk) 82%,#000)}
+html[data-escuro] :is(.app.atras,.full){background:var(--desk)}
 
 /* Em cima de cor viva a letra continua escura. */
 html[data-escuro] :is(.bola,.btn.sun,.btn.pri,.baloes button:first-child,.etq,.faixa,.seg [aria-pressed=true],.catgrid [aria-pressed=true],.capa,.cores button,.chip[aria-pressed=true]){--ink:var(--tinta);--muted:#5b5348;color:var(--tinta)}
