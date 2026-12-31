@@ -18,7 +18,7 @@ test("aba Retrô",{timeout:150000,concurrency:4},async t=>{
   await guarda("Primeira volta de bicicleta","2025-06-07",null,[],null);
   await guarda("Um passeio com um nome bem comprido que quase não cabe no cartão","2024-03-02","Ipanema",["pedra"],1);await guarda("Café de domingo","2024-03-09","ipanema ",[],1);
   await Promise.all([["celular",390,844],["pequeno",375,667],["ipad-em-pe",820,1180],["ipad-deitado",1180,820]].map(([tela,w,h])=>t.test(tela,async()=>{
-    const x=await nav.newContext({viewport:{width:w,height:h},deviceScaleFactor:2,hasTouch:true,isMobile:w<700,locale:"pt-BR",serviceWorkers:"block"});if(!FOTOS)await x.route(/fonts\.g/,r=>r.abort());await x.route(/openstreetmap|komoot/,r=>r.abort());
+    const x=await nav.newContext({viewport:{width:w,height:h},deviceScaleFactor:2,hasTouch:true,isMobile:w<700,locale:"pt-BR",serviceWorkers:"block"});if(!FOTOS)await x.route(/fonts\.g/,r=>r.abort());await x.route(/openstreetmap|openfreemap|komoot/,r=>r.abort());
     const p=await x.newPage();p.setDefaultTimeout(9000);p.on("pageerror",e=>erros.push(e.stack));
     const foto=async n=>{if(FOTOS){fs.mkdirSync(FOTOS,{recursive:true});await p.screenshot({path:path.join(FOTOS,tela+"-"+n+".png")})}};
     await p.goto(SITE);await p.fill("#em",email);await p.fill("#pw",SENHA);await p.getByRole("button",{name:"Entrar",exact:true}).click();await p.locator(".alb.meio [data-l]").click();await p.waitForFunction(n=>S.mems.length===n,ANO.length+3);

@@ -10,6 +10,7 @@ Caderno de ideias e memórias em listinhas privadas: do casal, da família, dos 
 - `m/`: página de quem recebe uma memória pelo WhatsApp, só para ver e sem conta
 - `supabase/functions/memoria`: abre o link pelo código. É o único caminho de quem não tem conta até uma foto
 - `cloudflare/worker.js`: entrega `m/` com a capa no cartão do WhatsApp. O endereço dele vai em `link`, no `grupos/config.js`; vazio, o link funciona, mas o cartão mostra só o ícone
+- `grupos/js/mapa.js`: a aba Mapa, com fotos e cartões. O fundo é desenhado pelo MapLibre com dados do OpenFreeMap (`tiles.openfreemap.org`), gratuito, sem conta e sem garantia de funcionamento. Aparelho sem WebGL 2 fica no mapa simples, com o Leaflet, em `index.html`
 - `grupos/js/fotos.js`: fotos guardadas no aparelho, por listinha. Some ao sair da conta, ao sair da listinha e quando a foto é apagada
 - `grupos/js/treino.js`, `treino.css` e `grupos/treino/`: o tutorial da primeira vez. É o próprio app numa moldura (`?treino`), com banco de exemplo só na memória. Abre sozinho para conta nova (`tutorial` nos dados da conta: `ver` ou `visto`) e fica em Meu perfil. Mudou uma tela que aparece nele, rode `test:tutorial`
 - `grupos/js/avisos.js`: o sininho, ligar a notificação no celular, escolher o que chega e abrir o lugar certo quando a pessoa toca (`#ir/...`)
@@ -37,7 +38,8 @@ npm run test:rapidez      # rede lenta: memórias, mosaico e retrospectiva na ho
 npm run test:retro        # aba Retrô: ano cheio, ano com uma memória, celular e iPad
 npm run test:link         # link do WhatsApp: criar, abrir sem conta, tentar furar e desligar
 npm run test:ideias      # ideia maior: criar, entrar, categorias, desfazer, regras do banco, celular e iPad
-npm run test:pilha        # mapa: memórias do mesmo lugar numa bolinha só, com a lista
+npm run test:mapa        # mapa: cartões com o dedo, fotos que se juntam, dado novo, ideias, celular e iPad
+npm run test:pilha       # mapa simples, sem WebGL 2: memórias do mesmo lugar numa bolinha só, com a lista
 npm run test:capa         # capa da retrospectiva: com foto, sem foto, nome comprido, celular e iPad
 npm run test:tutorial    # tutorial: conta nova, convite, pular, rever e nada no banco
 npm run test:selecao     # segurar não marca texto de azul; escrever e copiar seguem funcionando

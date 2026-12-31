@@ -656,20 +656,23 @@ let map=null,layer=null,vistaAntes=null,mapaSig="",escolhido=null;
 const fotoMem=m=>{const cm=capaMedia(m),f=temImg(cm)?cm:(m.media||[]).find(temImg);return f?imgF(chaveThumb(f),f===cm?capaStyle(capaOf(m)):""):""};
 window.addEventListener("resize",()=>setTimeout(()=>map?.invalidateSize(),100));
 function fechaLugar(volta){
+  if(!map)return;
   const c=$("#v-mapa .lugar");if(c){c.classList.remove("lugar");c.remove()}
   escolhido?.classList.remove("sel");escolhido=null;const v=vistaAntes;vistaAntes=null;if(volta&&v)map.flyTo(v.c,v.z,{duration:.7,animate:!reduced()});
 }
 /* Memórias do mesmo lugar viram uma bolinha só, com as outras atrás. Mesmo lugar é estar a até
    40 m, ou ter o mesmo nome a até 300 m, porque a busca nem sempre devolve o mesmo ponto. */
+const metros=(a,b)=>{const r=Math.PI/180,x=(b.lng-a.lng)*r*Math.cos((a.lat+b.lat)/2*r),y=(b.lat-a.lat)*r;return Math.hypot(x,y)*6371e3};
 function juntaLugares(os){
   const nome=o=>(o.place_name||"").trim().toLowerCase(),gs=[];
-  for(const o of os){const g=gs.find(([p])=>{const d=map.distance([p.lat,p.lng],[o.lat,o.lng]);return d<=40||d<=300&&nome(o)&&nome(o)===nome(p)});g?g.push(o):gs.push([o])}
+  for(const o of os){const g=gs.find(([p])=>{const d=metros(p,o);return d<=40||d<=300&&nome(o)&&nome(o)===nome(p)});g?g.push(o):gs.push([o])}
   return gs;
 }
 const bolaMapa=(o,fomos)=>{const c=cat(o.category_id);return fomos&&fotoMem(o)||(c?esc(c.emoji):ic("Mapa",5))};
 const dataLugar=o=>`${fmtShort(o.date)} ${parseD(o.date).getFullYear()}`;
 const nomeLugar=g=>g.find(o=>(o.place_name||"").trim())?.place_name.trim()||"Mesmo lugar";
 const quantos=(g,fomos)=>fomos?pl(g.length,"memória","memórias"):pl(g.length,"ideia","ideias");
+const semLugar=fomos=>`<div class="mapmsg">${fomos?"Nenhuma memória com lugar marcado ainda. Ao guardar uma memória, escreva o lugar e toque em “Achar no mapa”.":"Nenhuma ideia com lugar marcado. Na ideia, escreva o lugar e toque em “Achar no mapa”."}</div>`;
 function abreLugar(mk,g,fomos){
   const o=g[0],varias=g.length>1;
   const tinha=!!escolhido,e=mk.getElement()?.querySelector(".mkf"),z=Math.max(map.getZoom(),15);
@@ -687,6 +690,8 @@ function renderMapa(){
   const fomos=S.mapMode==="fomos";
   poe($("#mapChips"),`<button class="chip cl" type="button" data-m="fomos" aria-pressed="${fomos}">Onde fomos</button><button class="chip cl" type="button" data-m="queremos" aria-pressed="${!fomos}">Onde queremos ir</button>`);
   $("#mapChips").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m===S.mapMode)return;S.mapMode=m;renderMapa();const n=$(`#mapChips [data-m="${m}"]`);n.focus({preventScroll:true});marcaTexto(n)});
+  if(Mapa.mostra())return;
+  // Daqui para baixo é o mapa simples, para aparelho que não abre o mapa novo (js/mapa.js).
   if(!window.L){$("#mapMsg").innerHTML=`<div class="mapmsg">O mapa não carregou. Recarrega a página.</div>`;return}
   if(!map){
     map=L.map("map",{zoomControl:false,attributionControl:true,worldCopyJump:true,doubleClickZoom:false}).setView([-14.5,-52],4);map.attributionControl.setPosition("bottomleft");
@@ -719,7 +724,7 @@ function renderMapa(){
   pinos.forEach(({g,html},i)=>{
     const o=g[0],rot=g[1]?`${nomeLugar(g)}, ${quantos(g,fomos)}`:o.title,mk=L.marker([o.lat,o.lng],{icon:L.divIcon({className:"",iconSize:[56,56],iconAnchor:[28,28],html}),title:rot,alt:rot,keyboard:true}).addTo(layer).on("click",()=>abreLugar(mk,g,fomos));
     if(novos&&i<14)for(const e of mk.getElement().querySelectorAll(".mkf>*"))A(e,[{opacity:0,transform:"translateY(-70px) scale(.5)"},{opacity:1,offset:.3},{opacity:1,transform:"none"}],{duration:760,delay:360+i*70,easing:mola})});
-  hidrata(map.getContainer());$("#mapMsg").innerHTML=pts.length?"":`<div class="mapmsg">${fomos?"Nenhuma memória com lugar marcado ainda. Ao guardar uma memória, escreva o lugar e toque em “Achar no mapa”.":"Nenhuma ideia com lugar marcado. Na ideia, escreva o lugar e toque em “Achar no mapa”."}</div>`;
+  hidrata(map.getContainer());$("#mapMsg").innerHTML=pts.length?"":semLugar(fomos);
 }
 
 /* ---------- retrô ---------- */
@@ -924,6 +929,7 @@ function openRaffle(){
 
 </script>
 <script src="js/fotos.js"></script>
+<script src="js/mapa.js"></script>
 <script src="js/movimento.js"></script>
 <script src="js/capas.js"></script>
 <script src="js/memorias.js"></script>

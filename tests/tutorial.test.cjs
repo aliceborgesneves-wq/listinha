@@ -11,7 +11,7 @@ const meta=async u=>ok(await adm.auth.admin.getUserById(u.id)).user.user_metadat
 async function abre(u,{tela={width:390,height:844},hash=""}={}){
   const erros=[],pedidos=[],c=await nav.newContext({viewport:tela,hasTouch:true,isMobile:true,locale:"pt-BR",serviceWorkers:"block"}),p=await c.newPage();
   p.on("pageerror",e=>erros.push(e.message));p.on("console",m=>{if(/tutorial:/.test(m.text()))erros.push(m.text())});
-  p.on("request",r=>{if(r.url().startsWith(URL_)&&r.frame()!==p.mainFrame())pedidos.push(r.url())});await p.route(/fonts\.g|openstreetmap/,r=>r.abort());
+  p.on("request",r=>{if(r.url().startsWith(URL_)&&r.frame()!==p.mainFrame())pedidos.push(r.url())});await p.route(/fonts\.g|openstreetmap|openfreemap/,r=>r.abort());
   await p.goto(`http://127.0.0.1:${PORTA}/grupos/${hash}`);if(hash){await p.getByRole("button",{name:"Já tenho conta"}).click();await p.getByRole("button",{name:"Entrar",exact:true}).waitFor()}await p.fill("#em",u.email);await p.fill("#pw",SENHA);await p.locator("form button[type=submit]").click();
   return{p,c,erros,pedidos,f:p.frameLocator("#tutorial iframe")};
 }

@@ -4,7 +4,7 @@ const PORTA=+(process.env.PORTA||3021);
 test("grifo da barra",{timeout:60000},async t=>{
   const srv=await servidor(PORTA),nav=await chromium.launch(),erros=[];t.after(async()=>{await nav.close();srv.closeAllConnections();srv.close()});
   const p=await(await nav.newContext({...devices["iPhone 13"],serviceWorkers:"block"})).newPage();p.on("pageerror",e=>erros.push(e.message));
-  await p.route(/fonts\.g|openstreetmap|supabase\.co/,r=>r.abort());await p.goto(`http://127.0.0.1:${PORTA}/grupos/`);
+  await p.route(/fonts\.g|openstreetmap|openfreemap|supabase\.co/,r=>r.abort());await p.goto(`http://127.0.0.1:${PORTA}/grupos/`);
   const r=await p.evaluate(async()=>{
     document.querySelector("#porta")?.remove();const l=$("#livro");l.hidden=false;l.style.cssText="visibility:visible;transform:none;display:block";
     const k=$("#abas .mk1"),px=n=>parseFloat(k.style.getPropertyValue(n)),dorme=n=>new Promise(r=>setTimeout(r,n)),toca=q=>{document.querySelectorAll(".tb").forEach(b=>b.dataset.tab===q?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"))};

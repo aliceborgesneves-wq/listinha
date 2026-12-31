@@ -13,7 +13,7 @@ test("mosaico inteiro e passar com o dedo",{timeout:90000},async t=>{
   const pinta=async n=>{await pint.setContent(`<body style="margin:0;height:100vh;display:grid;place-items:center;font:700 220px sans-serif;color:#fff;background:hsl(${n*47},55%,45%)">${n+1}`);return pint.screenshot({type:"jpeg"})};
   for(let k=0;k<MEMS;k++){const m=uuid(),g=await pinta(k);ok(await c.from("memories").insert({id:m,listinha_id:l,title:"Passeio "+(k+1),date:`2026-${String(k+2).padStart(2,"0")}-10`}));
     ok(await c.from("media").insert(await Promise.all(Array.from({length:POR},async(_,i)=>{const p=`${l}/${uuid()}.jpg`;ok(await c.storage.from("media").upload(p,g,{contentType:"image/jpeg",cacheControl:"3600"}));return {memory_id:m,kind:"photo",path:p,thumb_path:p,sort:i}}))))}
-  const x=await nav.newContext({...devices["iPhone 13"],locale:"pt-BR",serviceWorkers:"block"});await x.route(/fonts\.g|openstreetmap|komoot/,r=>r.abort());
+  const x=await nav.newContext({...devices["iPhone 13"],locale:"pt-BR",serviceWorkers:"block"});await x.route(/fonts\.g|openstreetmap|openfreemap|komoot/,r=>r.abort());
   const p=await x.newPage();p.setDefaultTimeout(9000);p.on("pageerror",e=>erros.push(e.stack));
   const foto=async n=>{if(FOTOS){fs.mkdirSync(FOTOS,{recursive:true});await p.screenshot({path:path.join(FOTOS,n+".png")})}};
   await p.goto(SITE);await p.fill("#em",email);await p.fill("#pw",SENHA);await p.getByRole("button",{name:"Entrar",exact:true}).click();await p.locator(".alb.meio [data-l]").waitFor();await p.waitForTimeout(1500);

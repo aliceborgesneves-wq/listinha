@@ -13,7 +13,7 @@ test("avisos nas telas",{timeout:150000},async t=>{
   const it=uuid(),m=uuid();ok(await teo.from("items").insert({id:it,listinha_id:l,title:"Show no parque",place_name:"Parque da cidade"}));
   ok(await teo.from("memories").insert([{id:m,listinha_id:l,title:"Piquenique no parque",date:"2026-11-14"},{id:uuid(),listinha_id:l,title:"Karaokê até tarde",date:"2026-11-28"}]));ok(await teo.from("memory_comments").insert({memory_id:m,text:"Quero de novo"}));
   const abrir=async(c,o={})=>{const x=await nav.newContext({...devices[o.ap||"Pixel 7"],...(o.tela?{viewport:o.tela}:{}),locale:"pt-BR",timezoneId:"America/Sao_Paulo",permissions:[],serviceWorkers:o.sw?"allow":"block"});
-    await x.route(/fonts\.g|openstreetmap|komoot/,r=>r.abort());if(!o.semPush)await x.addInitScript(fcm=>{
+    await x.route(/fonts\.g|openstreetmap|openfreemap|komoot/,r=>r.abort());if(!o.semPush)await x.addInitScript(fcm=>{
       // O navegador de teste não fala com o Google: a inscrição é de mentira, o resto é o app de verdade.
       let p=localStorage.getItem("p")||"default",s=JSON.parse(localStorage.getItem("s")||"null");const sub=()=>s&&{endpoint:fcm,options:{},toJSON:()=>({keys:{p256dh:"B".repeat(87),auth:"A".repeat(22)}}),unsubscribe:async()=>{s=null}};
       Object.defineProperty(Notification,"permission",{get:()=>p});Notification.requestPermission=async()=>{p=window.__resp||"granted";localStorage.setItem("p",p);return p};
