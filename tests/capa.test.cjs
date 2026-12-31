@@ -17,7 +17,7 @@ test("capa da retrospectiva",{timeout:90000},async t=>{
     for(const d of ["2026-03-14","2026-05-02"]){const m=uuid();ok(await c.from("memories").insert({id:m,listinha_id:l,title:"Dia "+d,date:d}));if(comFoto){const p=await sobe(l,mem);ok(await c.from("media").insert({memory_id:m,kind:"photo",path:p,thumb_path:p,sort:0}))}}return l};
   const casos=[["Alice e Lucas",{comCapa:true,comFoto:true}],["Viagem com a turma da faculdade",{comCapa:true,comFoto:true}],["Domingo em família",{comFoto:true}],["Paralelepípedos",{}]],ls=[];for(const [n,o] of casos)ls.push(await cria(n,o));
   await Promise.all(Object.entries({celular:devices["iPhone 13"],pequeno:{viewport:{width:320,height:568}},ipad:{viewport:{width:1180,height:820}}}).map(async([ap,conf])=>{
-    const x=await nav.newContext({...conf,locale:"pt-BR",serviceWorkers:"block"});await x.route(FOTOS?/openstreetmap|komoot/:/fonts\.g|openstreetmap|komoot/,r=>r.abort());const p=await x.newPage();p.setDefaultTimeout(8000);p.on("pageerror",e=>erros.push(e.stack));
+    const x=await nav.newContext({...conf,locale:"pt-BR",serviceWorkers:"block"});await x.route(FOTOS?/openstreetmap|openfreemap|komoot/:/fonts\.g|openstreetmap|openfreemap|komoot/,r=>r.abort());const p=await x.newPage();p.setDefaultTimeout(8000);p.on("pageerror",e=>erros.push(e.stack));
     const shot=async n=>{if(FOTOS){fs.mkdirSync(FOTOS,{recursive:true});await p.screenshot({path:path.join(FOTOS,`${ap}-${n}.png`)})}};
     // Aqui a retrospectiva só anda com o toque: o tempo de cada tela (4800 ms) fica parado.
     await p.addInitScript(()=>{const s=setTimeout;window.setTimeout=(f,ms,...a)=>ms===4800?0:s(f,ms,...a)});

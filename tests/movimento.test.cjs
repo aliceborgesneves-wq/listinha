@@ -10,7 +10,7 @@ for(const [ap,pede] of [["iPhone 13","reduce"],["Pixel 7","reduce"],["iPhone 13"
   ok(await c.auth.signInWithPassword({email,password:"senha-de-teste"}));ok(await c.from("profiles").insert({id:u.id,name:"Nina",username:"n."+Math.random().toString(36).slice(2,12)}));
   const l=ok(await c.rpc("create_listinha",{p_name:"Nina e Téo",p_color:"sun",p_description:null}));
   ok(await c.from("items").insert(["Ver o pôr do sol","Jantar no japonês"].map(title=>({listinha_id:l,title}))));ok(await c.from("memories").insert({listinha_id:l,title:"Praia",date:"2026-11-02"}));
-  const x=await nav.newContext({...devices[ap],reducedMotion:pede,serviceWorkers:"block",locale:"pt-BR"});await x.route(/fonts\.g|openstreetmap|komoot/,r=>r.abort());
+  const x=await nav.newContext({...devices[ap],reducedMotion:pede,serviceWorkers:"block",locale:"pt-BR"});await x.route(/fonts\.g|openstreetmap|openfreemap|komoot/,r=>r.abort());
   // Conta toda animação que começa de verdade.
   await x.addInitScript(()=>{window.N=[];const a=Element.prototype.animate;Element.prototype.animate=function(k,o){window.N.push((this.className?.baseVal??this.className)||this.id||this.tagName);return a.call(this,k,o)}});
   const p=await x.newPage();p.setDefaultTimeout(8000);p.on("pageerror",e=>erros.push(e.message));

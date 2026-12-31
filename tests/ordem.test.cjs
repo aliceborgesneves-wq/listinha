@@ -22,7 +22,7 @@ test("ordem das fotos e capa",{timeout:150000},async t=>{
   await guarda(ana,"Praia","2026-05-01",[1]);
   ok(await ana.from("memories").insert({listinha_id:l,title:"Um título bem comprido que ocupa várias linhas do cartão da memória",date:"2026-04-30"}));
   await guarda(ana,"Bolo","2026-04-29",[4]);
-  const abrir=async(c,ap="iPhone 13")=>{const x=await nav.newContext({...devices[ap],locale:"pt-BR",serviceWorkers:"block"});await x.route(/fonts\.g|openstreetmap|komoot/,r=>r.abort());const p=await x.newPage();p.setDefaultTimeout(8000);p.on("pageerror",e=>erros.push(e.stack));
+  const abrir=async(c,ap="iPhone 13")=>{const x=await nav.newContext({...devices[ap],locale:"pt-BR",serviceWorkers:"block"});await x.route(/fonts\.g|openstreetmap|openfreemap|komoot/,r=>r.abort());const p=await x.newPage();p.setDefaultTimeout(8000);p.on("pageerror",e=>erros.push(e.stack));
     await p.goto(SITE);await p.fill("#em",c.email);await p.fill("#pw",SENHA);await p.getByRole("button",{name:"Entrar",exact:true}).click();await p.locator(".alb.meio [data-l]").click();await p.locator("#btnBusca").waitFor();await p.click('[data-tab="mem"]');await p.locator(".card").first().waitFor();await p.waitForTimeout(900);return p};
   const shot=async(p,n)=>{if(FOTOS){fs.mkdirSync(FOTOS,{recursive:true});await p.waitForFunction(()=>!document.querySelector(".toast"));await p.screenshot({path:`${FOTOS}/${n}.png`})}};
   const pa=await abrir(ana);let parou=false;

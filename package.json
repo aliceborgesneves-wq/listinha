@@ -20,6 +20,7 @@
     "test:retro": "node --test tests/retro.test.cjs",
     "test:link": "node --test tests/link.test.cjs",
     "test:ideias": "node --test tests/ideias.test.cjs",
+    "test:mapa": "node --test tests/mapa.test.cjs",
     "test:pilha": "node --test tests/pilha.test.cjs",
     "test:capa": "node --test tests/capa.test.cjs",
     "test:grifo": "node --test tests/grifo.test.cjs",

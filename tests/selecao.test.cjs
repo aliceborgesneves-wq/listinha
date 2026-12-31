@@ -10,7 +10,7 @@ test("nada fica marcado de azul",{timeout:60000},async t=>{
   ok(await c.auth.signInWithPassword({email,password:SENHA}));ok(await c.from("profiles").insert({id:u.id,name:"Ana",username:"s_"+id}));
   const l=ok(await c.rpc("create_listinha",{p_name:"Família",p_color:"mint"}));
   ok(await c.from("items").insert({listinha_id:l,title:"Piquenique",notes:"Levar canga"}));ok(await c.from("memories").insert({id:uuid(),listinha_id:l,title:"Domingo bom",date:"2026-05-02"}));
-  const x=await nav.newContext({...devices["iPhone 13"],locale:"pt-BR",serviceWorkers:"block"});await x.route(/fonts\.g|openstreetmap|komoot/,r=>r.abort());
+  const x=await nav.newContext({...devices["iPhone 13"],locale:"pt-BR",serviceWorkers:"block"});await x.route(/fonts\.g|openstreetmap|openfreemap|komoot/,r=>r.abort());
   const p=await x.newPage();p.setDefaultTimeout(8000);p.on("pageerror",e=>erros.push(e.stack));
   await p.goto(`http://127.0.0.1:${PORTA}/grupos/`);await p.fill("#em",email);await p.fill("#pw",SENHA);await p.getByRole("button",{name:"Entrar",exact:true}).click();await p.locator(".alb.meio [data-l]").waitFor();await p.waitForTimeout(1500);
   const s=await x.newCDPSession(p),toque=(type,x,y)=>s.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y}]});

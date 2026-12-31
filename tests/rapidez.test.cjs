@@ -13,7 +13,7 @@ test("memórias, mosaico e retrospectiva em rede lenta",{timeout:110000},async t
   for(let k=0;k<8;k++){const m=uuid();M.push(m);ok(await c.from("memories").insert({id:m,listinha_id:l,title:"Passeio "+(k+1),date:`2026-${String(k+3).padStart(2,"0")}-10`}));
     const g=await pinta(k,960,1280),p=await pinta(k,640,853);await Promise.all([0,1,2].map(async i=>{const a=`${l}/${uuid()}.jpg`,b=`${l}/${uuid()}.jpg`;grandes.push(a);
       for(const [q,x] of [[a,g],[b,p]])ok(await c.storage.from("media").upload(q,x,{contentType:"image/jpeg",cacheControl:"3600"}));ok(await c.from("media").insert({memory_id:m,kind:"photo",path:a,thumb_path:b,sort:i}))}))}
-  const x=await nav.newContext({...devices["iPhone 13"],locale:"pt-BR",serviceWorkers:"block"});await x.route(/fonts\.g|openstreetmap|komoot/,r=>r.abort());
+  const x=await nav.newContext({...devices["iPhone 13"],locale:"pt-BR",serviceWorkers:"block"});await x.route(/fonts\.g|openstreetmap|openfreemap|komoot/,r=>r.abort());
   let pedidas=[];await x.route(/\/storage\/v1\/object\/sign\/media\//,async r=>{if(r.request().method()!=="GET")return r.continue();const g=grandes.some(p=>r.request().url().includes(p));pedidas.push(g);await new Promise(k=>setTimeout(k,g?1500:600));await r.continue().catch(()=>{})});
   const p=await x.newPage();p.setDefaultTimeout(9000);p.on("pageerror",e=>erros.push(e.stack));
   const abre=async()=>{await p.locator(".alb.meio [data-l]").click();await p.locator("#btnBusca").waitFor()},foto=async n=>{if(FOTOS){fs.mkdirSync(FOTOS,{recursive:true});await p.screenshot({path:path.join(FOTOS,n+".png")})}};
