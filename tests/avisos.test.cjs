@@ -64,7 +64,7 @@ test("quem recebe o quê",{timeout:60000},async t=>{
 
 test("avisos de data",{timeout:60000},async t=>{
   const [ana,rui]=await Promise.all(["Lia","Edu"].map(conta)),l=ok(await ana.rpc("create_listinha",{p_name:"Nós",p_color:"sun"}));await entra(ana,l,rui);
-  const so=`user_id in ('${ana.uid}','${rui.uid}')`,no=(d,k)=>{sql(`delete from notices where ${so} and kind='${k}'`);sql(`select private.dated('${d}'); select private.dated('${d}')`);return JSON.parse(sql(`select coalesce(json_agg(json_build_object('u',user_id,'t',title,'b',body,'go',go) order by title,user_id),'[]') from notices where ${so} and kind='${k}'`))};
+  const so=`user_id in ('${ana.uid}','${rui.uid}')`,no=(d,k,h=19)=>{sql(`delete from notices where ${so} and kind='${k}'`);sql(`select private.dated('${d}',${h}); select private.dated('${d}',${h})`);return JSON.parse(sql(`select coalesce(json_agg(json_build_object('u',user_id,'t',title,'b',body,'go',go) order by title,user_id),'[]') from notices where ${so} and kind='${k}'`))};
   const show=uuid(),feito=uuid();
   await t.test("véspera: um dia antes, para todos, uma vez, e não do que já foi feito",async()=>{
     ok(await ana.from("items").insert([{id:show,listinha_id:l,title:"Show no parque",planned_on:"2027-03-10",place_name:"Ibirapuera"},{id:feito,listinha_id:l,title:"Já fomos",planned_on:"2027-03-10",place_name:null}]));ok(await ana.from("memories").insert({listinha_id:l,item_id:feito,title:"Já fomos",date:"2027-02-01"}));
@@ -74,14 +74,14 @@ test("avisos de data",{timeout:60000},async t=>{
     ok(await rui.from("profiles").update({birthday:"02-29"}).eq("id",rui.uid));const v=no("2027-02-28","aniversario");A.deepEqual(v.map(x=>[x.u===rui.uid,x.t]),[[true,"Feliz aniversário, Edu!"],[false,"Hoje é aniversário de Edu"]]);
     A.equal(no("2028-02-28","aniversario").length,0);A.equal(no("2028-02-29","aniversario").length,2);
   });
-  await t.test("retrospectivas: ano em 1º de janeiro, dezembro no dia 2, os outros meses no dia 1",async()=>{
+  await t.test("retrospectivas: ano em 1º de janeiro, mês no último dia dele, a partir das 18h",async()=>{
     ok(await ana.from("memories").insert([{listinha_id:l,title:"a",date:"2026-12-31"},{listinha_id:l,title:"b",date:"2026-05-02"}]));
     let v=no("2027-01-01","retro");A.equal(v.length,2);A.equal(v[0].t,"Sua retrospectiva de 2026 chegou");A.equal(v[0].b,"2 memórias para rever. Vem assistir.");A.equal(v[0].go,`l/${l}/r/2026`);
-    v=no("2027-01-02","retro");A.equal(v[0].t,"Sua retrospectiva de dezembro chegou");A.equal(v[0].b,"Uma memória para rever. Vem assistir.");A.equal(v[0].go,`l/${l}/r/2026-12`);
-    v=no("2027-03-01","retro");A.equal(v[0].t,"Sua retrospectiva de fevereiro chegou");A.equal(no("2027-04-01","retro").length,0);A.equal(no("2027-03-02","retro").length,0);
+    v=no("2026-12-31","retro",18);A.equal(v.length,2);A.equal(v[0].t,"Sua retrospectiva de dezembro chegou");A.equal(v[0].b,"Uma memória para rever. Vem assistir.");A.equal(v[0].go,`l/${l}/r/2026-12`);A.equal(no("2026-12-31","retro",17).length,0);
+    v=no("2027-02-28","retro");A.equal(v[0].t,"Sua retrospectiva de fevereiro chegou");for(const d of ["2027-02-27","2027-03-01","2027-03-31","2028-02-28"])A.equal(no(d,"retro").length,0,d);
   });
   await t.test("saudade: 3, 7, 14 e 30 dias, e para; quem abriu não recebe",async()=>{
-    ok(await ana.rpc("seen"));const falta=n=>{sql(`delete from notices where ${so}`);sql(`update private.presence set seen_at=(private.hoje()-${n}+time '12:00') at time zone 'America/Sao_Paulo' where user_id='${ana.uid}'`);sql("select private.dated()");return sql(`select title||' / '||body from notices where user_id='${ana.uid}' and kind='voltar'`)};
+    ok(await ana.rpc("seen"));const falta=n=>{sql(`delete from notices where ${so}`);sql(`update private.presence set seen_at=(private.hoje()-${n}+time '12:00') at time zone 'America/Sao_Paulo' where user_id='${ana.uid}'`);sql("select private.dated(private.hoje(),10)");return sql(`select title||' / '||body from notices where user_id='${ana.uid}' and kind='voltar'`)};
     sql(`update items set planned_on=null where id='${show}'`);
     A.equal(falta(2),"");A.equal(falta(3),"“Show no parque” continua na lista / Já dá para marcar o dia?");A.match(falta(7),/^Uma semana sem abrir a Listinha/);A.match(falta(14),/saudade/);A.match(falta(30),/^Faz um mês, hein\?/);A.equal(falta(40),"");
     A.equal(sql(`select count(*) from notices where user_id='${rui.uid}' and kind='voltar'`),"0");

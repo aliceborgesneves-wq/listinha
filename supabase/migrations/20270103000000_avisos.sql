@@ -163,7 +163,7 @@ create trigger untell after delete on public.memberships for each row execute fu
 
 -- ---------- avisos de data: véspera, retrospectivas, aniversários e saudade ----------
 -- Roda de hora em hora, das 10h às 20h. A chave impede repetir, então o que a manhã perdeu sai mais tarde.
-create function private.dated(d date default private.hoje()) returns void language plpgsql security definer set search_path = '' as $$
+create function private.dated(d date default private.hoje(), hora int default extract(hour from now() at time zone 'America/Sao_Paulo')::int) returns void language plpgsql security definer set search_path = '' as $$
 declare meses text[] := array['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
   md text[] := array[to_char(d, 'MM-DD')]; mes date;
 begin
@@ -187,20 +187,20 @@ begin
     select p.id, 'aniversario', 'Feliz aniversário, ' || p.name || '!', 'Que este ano renda muita memória boa.', 'aniversario:' || p.id || ':' || d from public.profiles p where p.birthday = any(md)
   on conflict do nothing;
 
-  -- A do ano sai em 1º de janeiro. A de dezembro espera o dia 2, para não chegarem juntas.
+  -- A do ano sai em 1º de janeiro. A do mês sai no último dia dele, só às 18h, para caber o que foi guardado no dia.
   if to_char(d, 'MM-DD') = '01-01' then
     insert into public.notices (user_id, kind, listinha_id, title, body, go, key)
       select user_id, 'retro', listinha_id, 'Sua retrospectiva de ' || (extract(year from d)::int - 1) || ' chegou',
         case when total = 1 then 'Uma memória para rever. Vem assistir.' else total || ' memórias para rever. Vem assistir.' end,
         'l/' || listinha_id || '/r/' || (extract(year from d)::int - 1), 'retro:' || (extract(year from d)::int - 1)
       from private.memories_between((d - interval '1 year')::date, d) on conflict do nothing;
-  elsif extract(day from d) = (case when extract(month from d) = 1 then 2 else 1 end) then
-    mes := (date_trunc('month', d) - interval '1 month')::date;
+  elsif extract(day from d + 1) = 1 and hora >= 18 then
+    mes := date_trunc('month', d)::date;
     insert into public.notices (user_id, kind, listinha_id, title, body, go, key)
       select user_id, 'retro', listinha_id, 'Sua retrospectiva de ' || meses[extract(month from mes)::int] || ' chegou',
         case when total = 1 then 'Uma memória para rever. Vem assistir.' else total || ' memórias para rever. Vem assistir.' end,
         'l/' || listinha_id || '/r/' || to_char(mes, 'YYYY-MM'), 'retro:' || to_char(mes, 'YYYY-MM')
-      from private.memories_between(mes, date_trunc('month', d)::date) on conflict do nothing;
+      from private.memories_between(mes, d + 1) on conflict do nothing;
   end if;
 
   -- Saudade: 3, 7, 14 e 30 dias sem abrir, e depois disso para. Não sai se a pessoa recebeu outro aviso nas últimas 24 horas.
@@ -276,7 +276,7 @@ create function private.sweep() returns void language sql security definer set s
   delete from cron.job_run_details where end_time < now() - interval '3 days' and jobid in (select jobid from cron.job where jobname like 'listinha-%') $$;
 
 revoke execute on function private.hoje(), private.due(timestamptz), private.viewers(uuid,timestamptz,uuid), private.curto(text),
-  private.join_or_add(uuid,text,uuid,uuid,uuid,boolean,interval,text,text,text,text,text,text), private.tell(), private.untell(), private.dated(date),
+  private.join_or_add(uuid,text,uuid,uuid,uuid,boolean,interval,text,text,text,text,text,text), private.tell(), private.untell(), private.dated(date,int),
   private.memories_between(date,date), private.tick(), private.sweep(),
   public.claim_pushes(text), public.forget_pushes(text[]), public.save_push(text,text,text), public.drop_push(text), public.seen() from public, anon, authenticated;
 grant execute on function public.save_push(text,text,text), public.drop_push(text), public.seen() to authenticated;
