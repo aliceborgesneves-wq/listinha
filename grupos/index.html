@@ -319,8 +319,8 @@ function sortedItems(){
 }
 function itemMeta(it){
   const c=cat(it.category_id);const parts=[];
-  if(it.planned_on&&!isDone(it))parts.push("dia "+fmtShort(it.planned_on));
   if(c)parts.push(c.emoji+" "+c.name);
+  if(it.planned_on&&!isDone(it))parts.push("dia "+fmtShort(it.planned_on));
   if(it.cost!=null)parts.push(COST[it.cost]);
   if(it.duration)parts.push(DUR[it.duration]);
   const q=quemSugeriu(it);if(q)parts.push("ideia de "+q);
