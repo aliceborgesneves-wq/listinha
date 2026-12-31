@@ -14,7 +14,7 @@ test("ordem das ideias",{timeout:180000},async t=>{
   // As de cima foram criadas por último: a regra de sempre mostra a mais nova primeiro.
   for(const [i,n] of [...NOMES.entries()].reverse()){ids[n[0]]=uuid();ok(await ana.from("items").insert({id:ids[n[0]],listinha_id:l,title:n,category_id:cs[i%2].id}))}
   const banco=async()=>ok(await adm.from("items").select("title,sort").eq("listinha_id",l).order("sort").order("title")).filter(x=>x.sort!=null).map(x=>x.title[0]).join("");
-  const abrir=async(c,ap)=>{const x=await nav.newContext({...(typeof ap==="string"?devices[ap]:ap),locale:"pt-BR",serviceWorkers:"block"});await x.route(/fonts\.g|openstreetmap|komoot/,r=>r.abort());const p=await x.newPage();p.setDefaultTimeout(8000);p.on("pageerror",e=>erros.push(e.stack));
+  const abrir=async(c,ap)=>{const x=await nav.newContext({...(typeof ap==="string"?devices[ap]:ap),locale:"pt-BR",serviceWorkers:"block"});await x.route(/fonts\.g|openstreetmap|openfreemap|komoot/,r=>r.abort());const p=await x.newPage();p.setDefaultTimeout(8000);p.on("pageerror",e=>erros.push(e.stack));
     await p.goto(SITE);await p.fill("#em",c.email);await p.fill("#pw",SENHA);await p.getByRole("button",{name:"Entrar",exact:true}).click();await p.locator(".alb.meio [data-l]").click();await p.locator(".it").first().waitFor();await p.waitForTimeout(2200);
     const s=await x.newCDPSession(p);p.t=(type,x,y)=>s.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y}]});
     p.meio=async n=>{const b=await p.locator(".it",{hasText:n}).boundingBox();return [b.x+b.width*.4,b.y+b.height/2]};

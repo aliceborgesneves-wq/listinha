@@ -22,7 +22,7 @@ test("visual e movimentos",{timeout:100000},async t=>{
   for(const [i,m] of mems.entries()){const p=await sobe(casal,i+2);ok(await nina.from("media").insert({memory_id:m.id,kind:"photo",path:p,thumb_path:p,sort:0}))}
   ok(await nina.from("memory_notes").insert({memory_id:mems[0].id,text:"Esquecemos a toalha e deu tudo certo."}));
   const x=await nav.newContext({viewport:{width:W,height:H},hasTouch:toque,isMobile:toque,deviceScaleFactor:FOTOS?2:1,locale:"pt-BR",serviceWorkers:"block"});
-  await x.route(/fonts\.g|openstreetmap|komoot/,r=>process.env.FONTE&&/fonts\.g/.test(r.request().url())?r.continue():r.abort());const p=await x.newPage();p.setDefaultTimeout(7000);p.on("pageerror",e=>erros.push(e.stack));
+  await x.route(/fonts\.g|openstreetmap|openfreemap|komoot/,r=>process.env.FONTE&&/fonts\.g/.test(r.request().url())?r.continue():r.abort());const p=await x.newPage();p.setDefaultTimeout(7000);p.on("pageerror",e=>erros.push(e.stack));
   const shot=async(n,ms=900)=>{await p.waitForTimeout(ms);A.equal(await p.evaluate(()=>[...document.querySelectorAll("#app,.livro")].reduce((n,e)=>n+e.scrollLeft+e.scrollTop,0)),0,"tela escorregou: "+n);A.ok(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll(".pg,.sheet,.corpo")].every(e=>e.scrollWidth<=e.clientWidth+1)),"tela larga demais: "+n);if(FOTOS){fs.mkdirSync(FOTOS,{recursive:true});await p.screenshot({path:`${FOTOS}/${n}.png`})}};
   const b=n=>p.getByRole("button",{name:n,exact:true}),vazio=async()=>{await p.waitForFunction(()=>!document.querySelector(".indo,.vfoto,.saindo,.fechando"));A.equal(await p.evaluate(()=>{const v=[...document.querySelectorAll("[id]")].map(e=>e.id);return v.filter((i,k)=>v.indexOf(i)!==k).join()}),"","id repetido")};
   let parou=false;const passo=(n,f)=>t.test(n,{skip:parou&&"passo anterior falhou"},async()=>{try{await f()}catch(e){parou=true;if(FOTOS)await p.screenshot({path:`${FOTOS}/erro.png`}).catch(()=>{});throw e}});
@@ -63,9 +63,9 @@ test("visual e movimentos",{timeout:100000},async t=>{
     const li=p.locator("#v-lista .it",{hasText:"surfar"});await li.locator(".ck").click();await shot("12-riscando",420);await p.locator("#ms").waitFor();A.equal(await p.inputValue("#mt"),"Aprender a surfar");await b("Fechar").click();await vazio();A.equal(await li.evaluate(e=>e.classList.contains("done")),false);
     await li.locator(".itb").click();await p.locator("#mv [data-h='3']").click();await shot("13-ideia");await b("Fechar").click();await p.click("#fSort");await b("Sortear").click();await p.locator("#bora").waitFor();await shot("14-sorteio");await b("Fechar").click();await vazio();
   });
-  await passo("mapa: cartão embaixo e volta para a vista",async()=>{
-    await p.click('[data-tab="mapa"]');await vazio();A.equal(await p.locator("#map .leaflet-overlay-pane path").count(),0,"sem linha no mapa");await p.waitForTimeout(1400);const antes=await p.evaluate(()=>map.getZoom());await p.locator(".mkf").first().click();await p.locator(".lugar").waitFor();await shot("15-mapa-lugar",1300);await b("Ver memória").click();await p.locator(".mh h1").waitFor();await vazio();await p.locator("#bk").click();await vazio();
-    await p.evaluate(()=>loadAll());A.equal(await p.locator(".lugar").count(),1,"o cartão fica quando os dados chegam de novo");await p.evaluate(()=>fechaLugar(true));await p.waitForFunction(z=>map.getZoom()===z,antes);
+  await passo("mapa: o cartão abre a memória e a volta encontra o mapa igual",async()=>{
+    await p.click('[data-tab="mapa"]');await vazio();const c=p.locator("#v-mapa .mct").first(),onde=()=>p.locator("#v-mapa .pino").evaluateAll(es=>es.map(e=>e.style.transform).join());await c.waitFor();await p.waitForTimeout(1800);const antes=await onde();await shot("15-mapa-lugar");
+    await c.click();await p.locator(".mh h1").waitFor();await vazio();await p.locator("#bk").click();await vazio();await p.evaluate(()=>loadAll());await p.waitForTimeout(400);A.equal(await onde(),antes,"o mapa não se mexe quando os dados chegam de novo");
   });
   await passo("memória: a foto cresce, amplia e volta",async()=>{
     await p.click('[data-tab="mem"]');await vazio();await p.locator("#v-mem .card").first().click();await shot("16-foto-crescendo",230);await p.locator(".mh h1").waitFor();await vazio();await shot("17-memoria");await p.locator(".gal [data-v]").first().click();await shot("18-foto");

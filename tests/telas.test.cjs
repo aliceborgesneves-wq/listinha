@@ -16,7 +16,7 @@ test("roteiro completo",{timeout:100000},async t=>{
   const srv=await servidor(),nav=await chromium.launch();const erros=[];
   t.after(async()=>{await nav.close();srv.closeAllConnections();srv.close()});
   const abrir=async(ap="iPhone 13",larg)=>{const c=await nav.newContext({...devices[ap],...(larg?{viewport:{width:larg,height:640}}:{}),locale:"pt-BR",serviceWorkers:"block",reducedMotion:"reduce"});
-    await c.route(/fonts\.g|openstreetmap|komoot/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(6000);p.on("pageerror",e=>erros.push(e.message));return p};
+    await c.route(/fonts\.g|openstreetmap|openfreemap|komoot/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(6000);p.on("pageerror",e=>erros.push(e.message));return p};
   const shot=async(p,n)=>{A.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"tela larga demais: "+n);if(FOTOS){fs.mkdirSync(FOTOS,{recursive:true});await p.waitForTimeout(350);await p.screenshot({path:`${FOTOS}/${n}.png`})}};
   const b=(p,n)=>p.getByRole("button",{name:n,exact:typeof n==="string"});
   const cria=async(p,nome,url=SITE)=>{const email=`${nome}-${id}@exemplo.test`.toLowerCase();await p.goto(url);

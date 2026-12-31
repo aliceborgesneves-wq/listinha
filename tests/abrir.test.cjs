@@ -16,7 +16,7 @@ test("abrir e fechar memória",{timeout:90000},async t=>{
       ok(await c.from("media").insert({memory_id:m,kind:"photo",path:p,thumb_path:tb,sort:i}))}
     if(cover)ok(await c.from("memories").update({cover:{p:p0,...cover}}).eq("id",m));return m};
   const m1=await guarda("Jantar","2026-12-09",7,0),m2=await guarda("Show","2026-12-05",4,3,{x:20,y:30,z:1.6});await guarda("Parque","2026-11-20",1,5);
-  const x=await nav.newContext({...devices["iPhone 13"],locale:"pt-BR",serviceWorkers:"block"});await x.route(/fonts\.g|openstreetmap|komoot/,r=>r.abort());
+  const x=await nav.newContext({...devices["iPhone 13"],locale:"pt-BR",serviceWorkers:"block"});await x.route(/fonts\.g|openstreetmap|openfreemap|komoot/,r=>r.abort());
   // A foto grande demora, como numa rede de celular.
   let demora=1500;const pedidas=[];await x.route(/\/storage\/v1\/object\/sign\/media\//,async r=>{if(r.request().method()!=="GET")return r.continue();const g=grandes.some(p=>r.request().url().includes(p));pedidas.push([g,r.request().url()]);if(g)await new Promise(k=>setTimeout(k,demora));await r.continue().catch(()=>{})});
   const p=await x.newPage();p.setDefaultTimeout(8000);p.on("pageerror",e=>erros.push(e.stack));

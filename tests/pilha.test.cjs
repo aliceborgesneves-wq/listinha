@@ -1,4 +1,4 @@
-// Mapa: memórias do mesmo lugar viram uma bolinha só, em V, com o número embaixo e a lista ao tocar.
+// Mapa simples, de aparelho sem WebGL 2: memórias do mesmo lugar viram uma bolinha só, em V, com o número embaixo e a lista ao tocar.
 // Com FOTOS=pasta guarda as telas.
 const test=require("node:test"),A=require("node:assert/strict"),fs=require("node:fs");
 const {chromium}=require("playwright"),{createClient}=require("@supabase/supabase-js");
@@ -6,7 +6,7 @@ const {URL_,PUB,SECRET}=require("./local.cjs"),servidor=require("./servidor.cjs"
 const PORTA=+(process.env.PORTA||3016),FOTOS=process.env.FOTOS;
 const id=Date.now().toString(36),cli=k=>createClient(URL_,k,{auth:{persistSession:false}}),ok=r=>{A.equal(r.error,null,r.error?.message);return r.data};
 for(const [W,H] of [[390,844],[375,667]])test(`mapa em pilha, ${W}x${H}`,{timeout:60000},async t=>{
-  const porta=PORTA+(H===667?1:0),SITE=`http://127.0.0.1:${porta}/grupos/`,srv=await servidor(porta),nav=await chromium.launch(),erros=[];t.after(async()=>{await nav.close();srv.closeAllConnections();srv.close()});
+  const porta=PORTA+(H===667?1:0),SITE=`http://127.0.0.1:${porta}/grupos/`,srv=await servidor(porta),nav=await chromium.launch({args:["--disable-3d-apis"]}),erros=[];t.after(async()=>{await nav.close();srv.closeAllConnections();srv.close()});
   const email=`pilha-${id}-${H}@exemplo.test`,u=ok(await cli(SECRET).auth.admin.createUser({email,password:"senha-de-teste",email_confirm:true})).user,c=cli(PUB);
   ok(await c.auth.signInWithPassword({email,password:"senha-de-teste"}));ok(await c.from("profiles").insert({id:u.id,name:"Nina",username:`p.${id}.${H}`}));
   const l=ok(await c.rpc("create_listinha",{p_name:"Nina e Téo",p_color:"coral",p_description:null}));
@@ -17,7 +17,7 @@ for(const [W,H] of [[390,844],[375,667]])test(`mapa em pilha, ${W}x${H}`,{timeou
   const cats=ok(await c.from("categories").select("id").eq("listinha_id",l).order("sort"));
   const feitas=ok(await c.from("memories").insert(ms.map(([title,date,lat,lng,place_name],i)=>({listinha_id:l,title,date,lat,lng,place_name,category_id:cats[i%cats.length].id}))).select("id,title"));
   // Uma foto lisa de cada cor, feita no próprio navegador
-  const x=await nav.newContext({viewport:{width:W,height:H},hasTouch:true,isMobile:true,deviceScaleFactor:2,locale:"pt-BR",serviceWorkers:"block"});await x.route(/fonts\.g|openstreetmap|komoot/,r=>r.abort());
+  const x=await nav.newContext({viewport:{width:W,height:H},hasTouch:true,isMobile:true,deviceScaleFactor:2,locale:"pt-BR",serviceWorkers:"block"});await x.route(/fonts\.g|openstreetmap|openfreemap|komoot/,r=>r.abort());
   const p=await x.newPage();p.setDefaultTimeout(8000);p.on("pageerror",e=>erros.push(e.message));
   const jpgs=await p.evaluate(()=>[20,90,160,220,290].map(h=>{const c=document.createElement("canvas");c.width=c.height=300;const g=c.getContext("2d");g.fillStyle=`hsl(${h} 55% 60%)`;g.fillRect(0,0,300,300);g.fillStyle=`hsl(${h} 55% 40%)`;g.fillRect(0,180,300,120);return c.toDataURL("image/jpeg").split(",")[1]}));
   await Promise.all(feitas.map(async(m,i)=>{if(m.title==="Praia 1")return;const path=`${l}/${crypto.randomUUID()}.jpg`;ok(await c.storage.from("media").upload(path,Buffer.from(jpgs[i%5],"base64"),{contentType:"image/jpeg"}));ok(await c.from("media").insert({memory_id:m.id,kind:"photo",path,thumb_path:path,sort:0}))}));

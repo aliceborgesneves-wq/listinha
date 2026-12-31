@@ -11,7 +11,7 @@ test("cores das listinhas",{timeout:90000},async t=>{
   const l=ok(await c.rpc("create_listinha",{p_name:"Nina e Téo",p_color:"sun"}));
   for(const k of NOVAS)ok(await c.rpc("create_listinha",{p_name:"Cor "+k,p_color:k}));
   A.equal((await c.rpc("create_listinha",{p_name:"Errada",p_color:"neon"})).error?.code,"23514");
-  const p=await (await nav.newContext({viewport:{width:360,height:740},hasTouch:true,isMobile:true,locale:"pt-BR",serviceWorkers:"block"})).newPage();p.on("pageerror",e=>erros.push(e.message));await p.route(/fonts\.g|openstreetmap/,r=>r.abort());
+  const p=await (await nav.newContext({viewport:{width:360,height:740},hasTouch:true,isMobile:true,locale:"pt-BR",serviceWorkers:"block"})).newPage();p.on("pageerror",e=>erros.push(e.message));await p.route(/fonts\.g|openstreetmap|openfreemap/,r=>r.abort());
   await p.goto(`http://127.0.0.1:${PORTA}/grupos/`);await p.fill("#em",email);await p.fill("#pw","senha-de-teste");await p.getByRole("button",{name:"Entrar",exact:true}).click();await p.locator(".alb.meio").waitFor();
   // Cada cor tem fundo próprio: se faltar no estilo, cai na cor de reserva e repete.
   const tons=await p.evaluate(()=>CORES.map(([k])=>{const e=document.createElement("i");e.className=cor(k);document.body.append(e);const s=getComputedStyle(e),r=["--k","--kl","--kd"].map(v=>s.getPropertyValue(v)).join();e.remove();return r}));
