@@ -187,14 +187,15 @@ begin
     select p.id, 'aniversario', 'Feliz aniversário, ' || p.name || '!', 'Que este ano renda muita memória boa.', 'aniversario:' || p.id || ':' || d from public.profiles p where p.birthday = any(md)
   on conflict do nothing;
 
-  -- A do ano sai em 1º de janeiro. A do mês sai no último dia dele, só às 18h, para caber o que foi guardado no dia.
-  if to_char(d, 'MM-DD') = '01-01' then
+  -- As duas saem no último dia, às 18h, para caber o que foi guardado no dia. Em 31/12 a de dezembro sai de manhã, para não chegar junto com a do ano.
+  if to_char(d, 'MM-DD') = '12-31' and hora >= 18 then
     insert into public.notices (user_id, kind, listinha_id, title, body, go, key)
-      select user_id, 'retro', listinha_id, 'Sua retrospectiva de ' || (extract(year from d)::int - 1) || ' chegou',
+      select user_id, 'retro', listinha_id, 'Sua retrospectiva de ' || extract(year from d)::int || ' chegou',
         case when total = 1 then 'Uma memória para rever. Vem assistir.' else total || ' memórias para rever. Vem assistir.' end,
-        'l/' || listinha_id || '/r/' || (extract(year from d)::int - 1), 'retro:' || (extract(year from d)::int - 1)
-      from private.memories_between((d - interval '1 year')::date, d) on conflict do nothing;
-  elsif extract(day from d + 1) = 1 and hora >= 18 then
+        'l/' || listinha_id || '/r/' || extract(year from d)::int, 'retro:' || extract(year from d)::int
+      from private.memories_between(date_trunc('year', d)::date, d + 1) on conflict do nothing;
+  end if;
+  if extract(day from d + 1) = 1 and (hora >= 18 or extract(month from d) = 12) then
     mes := date_trunc('month', d)::date;
     insert into public.notices (user_id, kind, listinha_id, title, body, go, key)
       select user_id, 'retro', listinha_id, 'Sua retrospectiva de ' || meses[extract(month from mes)::int] || ' chegou',

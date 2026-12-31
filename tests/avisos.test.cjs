@@ -74,13 +74,15 @@ test("avisos de data",{timeout:60000},async t=>{
     ok(await rui.from("profiles").update({birthday:"02-29"}).eq("id",rui.uid));const v=no("2027-02-28","aniversario");A.deepEqual(v.map(x=>[x.u===rui.uid,x.t]),[[true,"Feliz aniversário, Edu!"],[false,"Hoje é aniversário de Edu"]]);
     A.equal(no("2028-02-28","aniversario").length,0);A.equal(no("2028-02-29","aniversario").length,2);
   });
-  await t.test("retrospectivas: ano em 1º de janeiro, mês no último dia dele, a partir das 18h",async()=>{
+  await t.test("retrospectivas: mês no último dia, ano em 31/12 às 18h, dezembro de manhã",async()=>{
     ok(await ana.from("memories").insert([{listinha_id:l,title:"a",date:"2026-12-31"},{listinha_id:l,title:"b",date:"2026-05-02"}]));
-    let v=no("2027-01-01","retro");A.equal(v.length,2);A.equal(v[0].t,"Sua retrospectiva de 2026 chegou");A.equal(v[0].b,"2 memórias para rever. Vem assistir.");A.equal(v[0].go,`l/${l}/r/2026`);
-    v=no("2026-12-31","retro",18);A.equal(v.length,2);A.equal(v[0].t,"Sua retrospectiva de dezembro chegou");A.equal(v[0].b,"Uma memória para rever. Vem assistir.");A.equal(v[0].go,`l/${l}/r/2026-12`);A.equal(no("2026-12-31","retro",17).length,0);
+    let v=no("2026-12-31","retro",10);A.equal(v.length,2);A.equal(v[0].t,"Sua retrospectiva de dezembro chegou");A.equal(v[0].b,"Uma memória para rever. Vem assistir.");A.equal(v[0].go,`l/${l}/r/2026-12`);
+    v=no("2026-12-31","retro",18);A.equal(v.length,4);A.equal(v[0].t,"Sua retrospectiva de 2026 chegou");A.equal(v[0].b,"2 memórias para rever. Vem assistir.");A.equal(v[0].go,`l/${l}/r/2026`);A.equal(no("2027-01-01","retro").length,0);A.equal(no("2027-02-28","retro",17).length,0);
     v=no("2027-02-28","retro");A.equal(v[0].t,"Sua retrospectiva de fevereiro chegou");for(const d of ["2027-02-27","2027-03-01","2027-03-31","2028-02-28"])A.equal(no(d,"retro").length,0,d);
   });
   await t.test("saudade: 3, 7, 14 e 30 dias, e para; quem abriu não recebe",async()=>{
+    // Datas longe de hoje, para o teste valer também em fim de mês e em 28/2.
+    sql(`update memories set date='2020-05-05' where listinha_id='${l}'; update profiles set birthday=null where id='${rui.uid}'`);
     ok(await ana.rpc("seen"));const falta=n=>{sql(`delete from notices where ${so}`);sql(`update private.presence set seen_at=(private.hoje()-${n}+time '12:00') at time zone 'America/Sao_Paulo' where user_id='${ana.uid}'`);sql("select private.dated(private.hoje(),10)");return sql(`select title||' / '||body from notices where user_id='${ana.uid}' and kind='voltar'`)};
     sql(`update items set planned_on=null where id='${show}'`);
     A.equal(falta(2),"");A.equal(falta(3),"“Show no parque” continua na lista / Já dá para marcar o dia?");A.match(falta(7),/^Uma semana sem abrir a Listinha/);A.match(falta(14),/saudade/);A.match(falta(30),/^Faz um mês, hein\?/);A.equal(falta(40),"");

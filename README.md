@@ -69,7 +69,7 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - Quem cria cada aviso é o banco, com o texto pronto (`private.tell` para o que alguém faz, `private.dated` para datas). O sininho e o celular dizem a mesma coisa. O texto do comentário nunca vai no aviso.
 - Quem fez não recebe. Quem só vê "daqui pra frente" não recebe do que não enxerga. Apagou a ideia ou a memória, o aviso some.
 - Ideias e memórias esperam 2 minutos: várias seguidas da mesma pessoa viram um aviso só. Das 23h às 8h (Brasília) o celular fica quieto e toca às 8h; o sininho mostra na hora.
-- Datas saem a partir das 10h: véspera, aniversários (sem o ano; 29/2 cai no 28), a retrospectiva do ano em 1º de janeiro. A do mês sai no último dia dele, às 18h.
+- Datas saem a partir das 10h: véspera, aniversários (sem o ano; 29/2 cai no 28) e retrospectivas. A do mês sai no último dia dele e a do ano em 31/12, às 18h; nesse dia a de dezembro sai às 10h.
 - Quem some recebe um lembrete aos 3, 7, 14 e 30 dias, e depois mais nenhum.
 - No iPhone só funciona com a Listinha na tela de início (iOS 16.4 ou mais novo), e a pergunta tem que vir de um toque.
 - Para publicar, nesta ordem: migração `20270103000000_avisos.sql`; chaves VAPID nos segredos da função (`VAPID_PUBLICA`, `VAPID_PRIVADA`); função `avisos` (com `verify_jwt` desligado); `update private.push_config set url = '<endereço da função>'`; a chave pública em `push`, no `grupos/config.js`; e só então o site. Sem `push`, o app mostra só o sininho.
