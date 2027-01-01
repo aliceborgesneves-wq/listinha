@@ -27,7 +27,8 @@ test("nada fica marcado de azul",{timeout:60000},async t=>{
   A.notEqual((await dois(".det .copia")).trim(),"","a observação ainda se copia");A.equal(await dois(".det dt"),"");
   await p.locator("#ed").click();await p.locator("#no").waitFor();await p.waitForTimeout(600);A.equal(await p.evaluate(()=>{const n=document.querySelector("#no");n.focus();n.select();return getComputedStyle(n).userSelect+n.value.slice(n.selectionStart,n.selectionEnd)}),"textLevar canga");
   await p.keyboard.press("Escape");await p.waitForTimeout(600);
-  await p.locator('.tb[data-tab="retro"]').click();await p.locator("#play").waitFor();await p.waitForTimeout(900);await limpo("retrô",".tgr span",".stat span");A.equal(await dois(".tgr span"),"");
+  await p.locator('.tb[data-tab="mem"]').click();await p.locator(".regua").waitFor();await p.waitForTimeout(900);await limpo("memórias","#v-mem .tgr span",".sec",".rm");
+  await p.locator('.tb[data-tab="retro"]').click();await p.locator("#play").waitFor();await p.waitForTimeout(900);await limpo("retrô","#v-retro .tgr span",".stat span");A.equal(await dois("#v-retro .tgr span"),"");
   await p.locator("#play").click();await p.locator(".cpa h2").waitFor();await p.waitForTimeout(500);await limpo("stories",".cpa h2");
   for(let i=0;i<2;i++)await p.touchscreen.tap(330,500);A.equal(await p.evaluate(()=>String(getSelection())),"");
   A.deepEqual(erros,[]);

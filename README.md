@@ -42,6 +42,7 @@ npm run test:pilha       # mapa simples, sem WebGL 2: memórias do mesmo lugar n
 npm run test:capa         # capa da retrospectiva: com foto, sem foto, nome comprido, celular e iPad
 npm run test:tutorial    # tutorial: conta nova, convite, pular, rever e nada no banco
 npm run test:escuro      # modo escuro: escolher, reabrir sem piscar claro, seguir o celular e contraste das telas
+npm run test:regua       # aba Memórias: régua dos meses, ano, cartões, modo escuro, celular e iPad
 npm run test:selecao     # segurar não marca texto de azul; escrever e copiar seguem funcionando
 npm run test:convivencia # site atual e grupos no mesmo banco, entrada das memórias e volta
 npm run test:migracao    # ida e volta da atualização sobre linhas antigas inventadas
@@ -88,6 +89,7 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - Para desfazer no banco: voltar o site e rodar `supabase/voltar/20261231000000_ideias_maiores.sql`.
 - No mapa, memórias (ou ideias) do mesmo lugar viram uma bolinha só: a mais recente na frente, duas atrás em V e o número embaixo. Mesmo lugar é estar a até 40 m, ou ter o mesmo nome a até 300 m. Tocar abre o cartão da mais recente, e as outras vêm ao lado (no mapa simples, abre a lista).
 - O mapa abre sem nenhum cartão. Tocar numa foto abre o cartão dela, tocar de novo abre a memória e tocar fora fecha. Passar o cartão troca na metade do caminho e leva o mapa até a foto; no mesmo lugar, a memória do cartão passa para a frente da bolinha. Nenhum endereço aparece embaixo das fotos. De longe os lugares se juntam; do zoom `CIDADE` (`mapa.js`) para perto cada um tem a sua foto, afastada só o bastante para não esconder a vizinha.
+- Na aba Memórias, a régua de cima mostra só os meses que têm memória. O grifo dela é da cor da listinha; o dos nomes dos meses é sempre amarelo. O ano aparece em cima do primeiro mês que ele tiver, que quase sempre é dezembro.
 - Memória maior tem um nível só. Qualquer integrante cria, edita e põe memórias dentro. Desfaz quem criou ou um administrador, e as memórias de dentro continuam.
 - Memória com foto ou comentário de outra pessoa só um administrador apaga inteira.
 - Cópia para outra listinha: vai o que é seu, o de quem também está no destino e o de quem liberou em Ajustes. O resto fica de fora. As fotos são duplicadas, então uma cópia não depende da outra, e a origem não aparece.
