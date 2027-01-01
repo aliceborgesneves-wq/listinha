@@ -47,7 +47,6 @@ noCelular.addEventListener?.("change",poeAparencia);poeAparencia();
     </section>
     <section class="corpo" id="v-mem" hidden></section>
     <section class="corpo" id="v-retro" hidden></section>
-    <i class="borda"></i>
     <div class="fabs" id="fabs"></div>
     <button class="veu" id="veu" type="button" tabindex="-1" aria-label="Fechar"></button>
     <div class="baloes" id="baloes" role="group" aria-label="Adicionar" inert><button type="button" id="fNew"></button><button type="button" id="fNewM"></button></div>
@@ -218,7 +217,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2027-01-01-avisos";
+const VERSAO="2027-01-01-regua2";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -752,6 +751,8 @@ function retroData(y){
   const newIdeas=S.items.filter(i=>!i.is_list&&(i.created_at||"").slice(0,4)===String(y)).length;
   return {ms,photos:media.filter(x=>x.kind==="photo"),places:places.size,months,topCat,topMonth,topPlace,mostPics,newIdeas};
 }
+// Título na letra da logo, com o grifo que se risca quando ganha a classe v. Retrô e Memórias usam.
+const titGrifo=(t,h="h2")=>`<${h} class="tgr"><span>${t}<svg viewBox="0 0 154 48" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 26C7.6 24.6 15 22.5 22.8 21.8C31.1 21 39.4 21.4 48.5 21.8C58.6 22.3 70.4 24.2 80.8 25.1C90.3 25.9 99.2 26.9 108.2 27C117 27.1 126 26.7 134 25.5C141.1 24.5 147.3 22.5 154 21"/></svg></span></${h}>`;
 const Mes=i=>MESES[i][0].toUpperCase()+MESES[i].slice(1),diaMes=s=>{const d=parseD(s);return d.getDate()+" de "+MESES[d.getMonth()]};
 /* Uma foto para cada destaque, sem repetir enquanto der: quem tem menos fotos escolhe primeiro.
    A capa da memória vem antes das outras fotos. Sem foto nenhuma, o cartão fica só com o texto. */
@@ -781,7 +782,7 @@ function renderRetro(){
   hl.push(["Primeira do ano",ms[0].title,diaMes(ms[0].date),[ms[0]]]);
   if(ms.length>1)hl.push(["Última do ano",fim.title,diaMes(fim.date),[fim]]);
   if(R.mostPics.media.length)hl.push(["A mais fotografada",R.mostPics.title,pl(R.mostPics.media.length,"foto","fotos"),[R.mostPics]]);
-  const fotos=fotosDestaque(hl.map(h=>h[3])),mos=mosaicoDe(ms),tit=t=>`<h2 class="tgr"><span>${t}<svg viewBox="0 0 154 48" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 26C7.6 24.6 15 22.5 22.8 21.8C31.1 21 39.4 21.4 48.5 21.8C58.6 22.3 70.4 24.2 80.8 25.1C90.3 25.9 99.2 26.9 108.2 27C117 27.1 126 26.7 134 25.5C141.1 24.5 147.3 22.5 154 21"/></svg></span></h2>`;
+  const fotos=fotosDestaque(hl.map(h=>h[3])),mos=mosaicoDe(ms),tit=titGrifo;
   const mudou=poe(el,`<div class="chips ranos" role="toolbar" aria-label="Ano">${years.map(a=>`<button type="button" data-y="${a}" aria-pressed="${a===y}">${a}</button>`).join("")}</div>
   <div class="stats">${[[ms.length,"memória","memórias"],[R.photos.length,"foto","fotos"],[R.newIdeas,"ideia nova","ideias novas"],[R.places,"lugar","lugares"]].map(([n,um,mais],i)=>`<div class="stat c${i} sobe" style="--i:${i}"><b data-n="${n}">${n}</b><span>${n===1?um:mais}</span></div>`).join("")}</div>
   <button class="rver" type="button" id="play">${ic("Play")}Assistir a retrospectiva</button>

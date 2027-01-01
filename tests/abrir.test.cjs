@@ -28,7 +28,7 @@ test("abrir e fechar memória",{timeout:90000},async t=>{
         /* O pedaço de cartão que aparece sem a foto dele: a moldura vazia seria um quadro branco. */
         const solto=r&&[...document.querySelectorAll("#v-mem .card,#v-mem .gcard")].filter(e=>ve(e)&&!ve(e.querySelector(".cover"))).map(e=>{const q=e.getBoundingClientRect(),k=q.width/e.offsetWidth,m=getComputedStyle(e).clipPath.match(/inset\(([\d.]+)px/);return {topo:q.top+(m?+m[1]*k:0),x:q.left,w:q.width,o:+getComputedStyle(e).opacity}});
         const mo=document.querySelector(".vmold"),mr=mo?.getBoundingClientRect(),cn=mo?.querySelector(".cnt"),alvo=[...document.querySelectorAll("#v-mem .card")].find(e=>e.textContent.includes(window.ALVO)),ac=alvo?.querySelector(".cnt");
-        G.push({t:performance.now(),mold:mr&&{x:mr.x,y:mr.y,w:mr.width,b:mr.bottom,o:+getComputedStyle(mo).opacity,n:cn?.textContent},cnt:ac&&ve(ac)?+getComputedStyle(ac).opacity:0,solto,v:r&&[r.x,r.y,r.width,r.height],um:!!um&&ve(um)&&[...um.querySelectorAll("img")].some(cheia),card:[...document.querySelectorAll("#v-mem .cover")].filter(ve).length,ms:document.querySelectorAll('.full:not(#porta) .ft').length&&Math.min(...[...document.querySelectorAll('.full:not(#porta) .ft')].map(e=>e.offsetHeight))});if(window.G)window.Q=requestAnimationFrame(f)};window.Q=requestAnimationFrame(f)});
+        G.push({t:performance.now(),mold:mr&&{x:mr.x,y:mr.y,w:mr.width,b:mr.bottom,o:+getComputedStyle(mo).opacity,n:cn?.textContent},cnt:ac&&ve(ac)?+getComputedStyle(ac).opacity:0,solto,v:r&&[r.x,r.y,r.width,r.height],um:!!um&&ve(um)&&[...um.querySelectorAll("img")].some(cheia),card:[...document.querySelectorAll("#v-mem .cards>:not(.espera) .cover")].every(ve),ms:document.querySelectorAll('.full:not(#porta) .ft').length&&Math.min(...[...document.querySelectorAll('.full:not(#porta) .ft')].map(e=>e.offsetHeight))});if(window.G)window.Q=requestAnimationFrame(f)};window.Q=requestAnimationFrame(f)});
     await faz();await p.waitForTimeout(ms);return p.evaluate(()=>{cancelAnimationFrame(Q);return G})};
   const confere=(g,nome,sobe)=>{const v=g.filter(q=>q.v);A.ok(v.length>12,nome+": poucos quadros com a foto viajando: "+v.length);
     const w=v.map(q=>q.v[2]);for(let i=1;i<w.length;i++)A.ok(sobe?w[i]>=w[i-1]-.6:w[i]<=w[i-1]+.6,`${nome}: voltou no quadro ${i}: ${w[i-1]} → ${w[i]}`);
@@ -41,7 +41,7 @@ test("abrir e fechar memória",{timeout:90000},async t=>{
     if(sobe)A.ok(o[0].mold.o>.7,nome+": o contorno sumiu de uma vez");
     else{A.ok(o.at(-1).mold.o>.99,nome+": o contorno não chegou com a foto");const n=g.slice(g.findIndex(q=>q.v)).map(q=>Math.max(q.mold?.o||0,q.cnt)),k=n.findIndex(q=>q>.02);for(let i=k+1;i<n.length;i++)A.ok(n[i]>=n[i-1]-.01,`${nome}: o número de fotos piscou no quadro ${i}`)}
     // Do começo da viagem em diante sempre há foto: a que viaja ou a do lugar de chegada.
-    const i0=g.findIndex(q=>q.v);g.slice(i0).forEach((q,i)=>A.ok(q.v||(sobe?q.um:q.card===3),`${nome}: sem foto no quadro ${i}`))};
+    const i0=g.findIndex(q=>q.v);g.slice(i0).forEach((q,i)=>A.ok(q.v||(sobe?q.um:q.card),`${nome}: sem foto no quadro ${i}`))};
   const abre=n=>p.locator(".card",{hasText:n}).tap(),fecha=()=>p.locator(".full:not(#porta) #bk").tap(),calmo=()=>p.waitForFunction(()=>!document.querySelector(".indo,.vfoto"));
   for(const [n,m] of [["Jantar",m1],["Show",m2]]){
     await p.evaluate(n=>window.ALVO=n,n);const a=await grava(()=>abre(n));confere(a,"abrir "+n,true);

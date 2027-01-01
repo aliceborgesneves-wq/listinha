@@ -446,10 +446,11 @@ function openColForm(c){
       comBotao(ev.currentTarget,"Salvando…",async()=>{await save("collections",o,c||undefined);close();await loadAll();if(!c)openColecao(o.id)},er)};
   });
 }
-function colCard(c){
+// Na aba Memórias o ano já está escrito em cima, então o período vai sem ele.
+function colCard(c,semAno){
   const fs=filhas(c),m=comoMem(c),f=m.media.filter(x=>x.kind==="photo").length,tem=temImg(capaMedia(m));
   return `<button class="gcard" type="button" data-col="${esc(c.id)}"><span class="cover">${tem?imgF(chaveThumb(capaMedia(m)),capaStyle(capaOf(m))):`<span aria-hidden="true">${ic("Memorias",4)}</span>`}<span class="etq">memória maior</span></span>
-  <span class="ct"><b>${esc(c.title)}</b><small>${esc([periodo(c),pl(fs.length,"memória dentro","memórias dentro"),f?pl(f,"foto","fotos"):""].filter(Boolean).join(" · "))}</small>
+  <span class="ct"><b>${esc(c.title)}</b><small>${esc([semAno?periodo(c).replace(/ de \d{4}$/,""):periodo(c),pl(fs.length,"memória dentro","memórias dentro"),f?pl(f,"foto","fotos"):""].filter(Boolean).join(" · "))}</small>
   ${fs.length?`<span class="minis" aria-hidden="true">${fs.slice(0,5).map(x=>{const k=capaMedia(x);return `<i>${temImg(k)?imgF(chaveThumb(k)):(cat(x.category_id)?esc(cat(x.category_id).emoji):ic("Memorias",5))}</i>`}).join("")}${fs.length>5?`<i>+${fs.length-5}</i>`:""}</span>`:""}</span></button>`;
 }
 function openColecao(id){
@@ -494,23 +495,60 @@ function openJuntar(c){
 }
 
 /* ---------- aba de memórias ---------- */
+/* Em cima fica a régua, com os anos e os meses que têm memória: tocar leva até o mês, e o grifo, na cor da listinha,
+   acompanha a rolagem. O ano aparece escrito em cima do primeiro mês que ele tiver. */
+const MODOS=[["tudo","Tudo","Tudo"],["maiores","Maiores","Memórias maiores"],["uma","Uma a uma","Uma a uma"]];
+const suave=()=>reduced()?"auto":"smooth";
+let olhoMem=null,modoAntes=0,mesAlvo=null;
 function renderMem(){
   const el=$("#v-mem"),ed=!soLeitura();
   if(!S.mems.length&&!S.cols.length){poe(el,`<div class="empty"><b>Nenhuma memória ainda</b>Quando algo da lista acontecer, toque no quadradinho. A ideia vira memória, com fotos e o que mais quiser contar. Dá pra guardar algo que nem estava na lista no botão de mais, ali embaixo.</div>`);return}
   if(!S.cols.length&&S.memMode==="maiores")S.memMode="tudo";
-  const modo=S.memMode,convida=!S.cols.length&&ed;
+  const modo=S.memMode,convida=!S.cols.length&&ed,meses=[];
   const coisas=[...(modo!=="uma"?S.cols.map(c=>({c,d:dataCol(c)})):[]),...(modo==="maiores"?[]:S.mems.filter(m=>modo==="uma"||!colDe(m.collection_id)).map(m=>({m,d:m.date})))].sort((a,b)=>b.d.localeCompare(a.d));
-  let ano="",mes="",out="";
-  const abre=o=>`<div class="cards">${o.map(x=>x.c?colCard(x.c):memCard(x.m)).join("")}</div>`;
-  for(let i=0;i<coisas.length;){const k=coisas[i].d.slice(0,7),grupo=[];while(i<coisas.length&&coisas[i].d.slice(0,7)===k)grupo.push(coisas[i++]);
-    if(k.slice(0,4)!==ano){ano=k.slice(0,4);out+=`<h2 class="sec">${ano}</h2>`}mes=MESES[+k.slice(5)-1];out+=`<h3 class="mon">${mes}</h3>${abre(grupo)}`}
-  poe(el,(S.cols.length?`<div class="chips" role="toolbar" aria-label="Como ver">${[["tudo","Tudo"],["maiores",`Memórias maiores (${S.cols.length})`],["uma","Uma a uma"]].map(([v,l],i)=>`<button class="chip cl" type="button" data-md="${v}" aria-pressed="${modo===v}">${l}</button>`).join("")}</div>`:"")+
-    (convida?`<div class="notice"><b>Foi uma viagem inteira?</b>Junte os passeios numa memória maior. Cada um continua com as suas fotos e comentários.<div class="row" style="margin-top:10px"><button class="btn" type="button" id="cc">Criar memória maior</button></div></div>`:"")+out);
-  el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{S.memMode=b.dataset.md;renderMem();const n=el.querySelector(`[data-md="${S.memMode}"]`);n?.focus({preventScroll:true});marcaTexto(n);desdobra(el.querySelectorAll(".card,.gcard"))});
+  for(const x of coisas){const k=x.d.slice(0,7),ant=meses.at(-1);if(ant?.k===k){ant.l.push(x);continue}
+    const ano=k.slice(0,4);meses.push({k,ano,nome:Mes(+k.slice(5)-1),novo:ant?.ano!==ano,l:[x]})}
+  const n=MODOS.findIndex(x=>x[0]===modo);
+  const mudou=poe(el,(S.cols.length?`<div class="modos" role="toolbar" aria-label="Como ver"><i class="pil" style="transform:translateX(${n*100}%)"></i>${MODOS.map(([v,t,a])=>`<button type="button" data-md="${v}" aria-label="${a}" aria-pressed="${modo===v}">${t}${v==="maiores"?` (${S.cols.length})`:""}</button>`).join("")}</div>`:"")+
+    (convida?`<div class="notice"><b>Foi uma viagem inteira?</b>Junte os passeios numa memória maior. Cada um continua com as suas fotos e comentários.<div class="row" style="margin-top:10px"><button class="btn" type="button" id="cc">Criar memória maior</button></div></div>`:"")+
+    `<nav class="regua" aria-label="Meses e anos"><div class="rol"><i class="mk"></i>${meses.map((g,i)=>`${g.novo?`<button type="button" class="ry" data-ir="${i}" data-a="${g.ano}" aria-label="Ir para ${g.ano}">${g.ano}</button>`:""}<button type="button" class="rm" data-ir="${i}" data-a="${g.ano}" aria-label="${g.nome} de ${g.ano}">${g.nome.slice(0,3).toLowerCase()}</button>`).join("")}</div></nav>`+
+    meses.map(g=>`<section class="mg" data-k="${g.k}">${g.novo?`<h2 class="sec">${g.ano}</h2>`:""}<div class="cab">${titGrifo(g.nome,"h3")}<small>${pl(g.l.length,"memória","memórias")}</small></div><div class="cards">${g.l.map(x=>x.c?colCard(x.c,true):memCard(x.m)).join("")}</div></section>`).join(""));
+  if(!mudou){reguaRola();return}
+  if(modoAntes!==n){A(el.querySelector(".pil"),[{transform:`translateX(${modoAntes*100}%)`},{transform:`translateX(${n*100}%)`}],{duration:420,easing:"cubic-bezier(.62,.02,.2,1)"});modoAntes=n}
+  el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{if(S.memMode===b.dataset.md)return;S.memMode=b.dataset.md;mesAlvo=null;el.scrollTop=0;renderMem();rolou();el.querySelector(`[data-md="${S.memMode}"]`)?.focus({preventScroll:true});desdobra(el.querySelectorAll(".card,.gcard"))});
   el.querySelectorAll("[data-mem]").forEach(b=>{b.onclick=()=>openMemory(b.dataset.mem,b);olho.observe(b)});
   el.querySelectorAll("[data-col]").forEach(b=>b.onclick=()=>openColecao(b.dataset.col));
+  el.querySelectorAll("[data-ir]").forEach(b=>b.onclick=()=>{const i=+b.dataset.ir,s=el.querySelectorAll(".mg")[i],r=el.querySelector(".regua");mesAlvo=i;reguaRola();
+    el.scrollTo({top:i?Math.max(0,s.offsetTop-r.offsetHeight-parseFloat(getComputedStyle(r).top)-6):0,behavior:suave()})});
   const cc=el.querySelector("#cc");if(cc)cc.onclick=()=>openColForm(null);
+  revelaMem(el);reguaRola();
 }
+/* Cada grifo se risca e cada cartão sobe na primeira vez que aparece. Quando a lista é refeita (chegou dado novo), o que já
+   foi visto fica parado no lugar. */
+const memVistos=new Set();
+function revelaMem(el){
+  olhoMem?.disconnect();olhoMem=new IntersectionObserver(es=>{let n=0;for(const x of es){if(!x.isIntersecting)continue;const e=x.target;olhoMem.unobserve(e);memVistos.add(e._k);
+    if(e.matches(".tgr"))e.classList.add("v");else{e.classList.remove("espera");A(e,[{opacity:0,transform:"translateY(30px)"},{opacity:1,offset:.45},{opacity:1,transform:"none"}],{duration:600,delay:Math.min(n++,5)*60})}}},{root:el,rootMargin:"0px 0px -4% 0px"});
+  const fim=el.getBoundingClientRect().bottom;
+  el.querySelectorAll(".cards>*").forEach(e=>{e._k=S.g?.id+(e.dataset.mem||e.dataset.col);if(memVistos.has(e._k))return;
+    if(reduced()||!el.clientHeight||e.getBoundingClientRect().top<fim)memVistos.add(e._k);else{e.classList.add("espera");olhoMem.observe(e)}});
+  el.querySelectorAll(".tgr").forEach(e=>{e._k=S.g?.id+S.memMode+e.closest(".mg").dataset.k;if(reduced()||memVistos.has(e._k))e.classList.add("v","ja");else olhoMem.observe(e)});
+}
+// Põe o grifo da régua no mês que está na tela. Ele espera o mês virar e desliza; não para no meio do caminho.
+function reguaRola(){
+  const el=$("#v-mem"),rg=el.querySelector(".regua");if(!rg||!el.clientHeight)return;
+  const r=rg.querySelector(".rol"),mk=rg.querySelector(".mk"),bs=rg.querySelectorAll(".rm"),y=el.scrollTop,cima=parseFloat(getComputedStyle(rg).top)||0;
+  // Perto do fim a linha de leitura desce, para os últimos meses também terem a vez deles.
+  const max=el.scrollHeight-el.clientHeight,ln=y+cima+rg.offsetHeight+22+Math.max(0,1-(max-y)/260)*el.clientHeight*.45;
+  let n=0;el.querySelectorAll(".mg").forEach((s,i)=>{if(s.offsetTop<=ln)n=i});if(max<=0)n=0;if(mesAlvo!==null&&mesAlvo<bs.length)n=mesAlvo;
+  const b=bs[n],x=b.offsetLeft,w=b.offsetWidth,chave=[x,w,r.clientWidth].join();
+  if(mk._x!==chave){const anda=mk._x!=null&&!reduced();mk.style.transition=anda?"":"none";mk.style.transform=`translateX(${x}px)`;mk.style.width=w+"px";mk._x=chave;r.scrollTo({left:x+w/2-r.clientWidth/2,behavior:anda?"smooth":"auto"});
+    rg.querySelectorAll("[data-ir]").forEach(e=>e===b||e.matches(".ry")&&e.dataset.a===b.dataset.a?e.setAttribute("aria-current","true"):e.removeAttribute("aria-current"))}
+  rg.classList.toggle("presa",y>4&&y+cima>=rg.offsetTop-1);
+}
+// Quem toca num mês vê o grifo ir direto para ele. Qualquer outro gesto devolve o grifo à rolagem.
+for(const t of ["touchmove","wheel","keydown","pointerdown"])addEventListener(t,e=>{if(mesAlvo!==null&&((t!=="pointerdown"&&t!=="keydown")||!e.target.closest?.(".regua")))mesAlvo=null},{passive:true,capture:true});
+new ResizeObserver(()=>{if(S.tab==="mem")reguaRola()}).observe($("#v-mem"));document.fonts?.ready.then(()=>reguaRola());
 
 /* ---------- procurar ---------- */
 const liso=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");

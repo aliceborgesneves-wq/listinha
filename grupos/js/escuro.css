@@ -13,7 +13,7 @@ html[data-escuro] body{background:var(--desk)}
 html[data-escuro] :is(.app.atras,.full){background:var(--desk)}
 
 /* Em cima de cor viva a letra continua escura. */
-html[data-escuro] :is(.bola,.btn.sun,.btn.pri,.baloes button:first-child,.etq,.faixa,.seg [aria-pressed=true],.catgrid [aria-pressed=true],.capa,.cores button,.chip[aria-pressed=true]){--ink:var(--tinta);--muted:#5b5348;color:var(--tinta)}
+html[data-escuro] :is(.bola,.btn.sun,.btn.pri,.baloes button:first-child,.etq,.faixa,.seg [aria-pressed=true],.catgrid [aria-pressed=true],.capa,.cores button,.chip[aria-pressed=true],.modos [aria-pressed=true]){--ink:var(--tinta);--muted:#5b5348;color:var(--tinta)}
 html[data-escuro] body:not([class*=cor-]) .btn.pri{background:#ffd36b}
 html[data-escuro] .chip[aria-pressed=true]{box-shadow:none}
 html[data-escuro] .novo .capa{--ink:inherit;color:var(--muted);border-color:var(--muted)!important;background:none}
@@ -37,6 +37,7 @@ html[data-escuro] .ranos button{color:var(--muted)}html[data-escuro] .ranos [ari
 html[data-escuro] .bar span{color:#ffd98a}
 html[data-escuro] .gr{background-image:linear-gradient(transparent 84%,var(--c) 84% 95%,transparent 95%)}
 html[data-escuro] .mk1{height:3px;bottom:6px;background:var(--k)}
+html[data-escuro] .mk{height:3px;bottom:9px}html[data-escuro] .modos{box-shadow:0 0 0 1px var(--fio)}html[data-escuro] .regua.presa{box-shadow:0 1px 0 var(--fio)}
 
 /* Linhas, campos e peças soltas. */
 html[data-escuro] :is(.bt,.btn,.seg button,.catgrid button,.voto,.sheet,.dentro,.notice,.convite,.cartao){border-color:color-mix(in srgb,var(--ink) 42%,transparent)}

@@ -160,6 +160,7 @@ function rolou(){
   const p=corpoDe(S.tab),y=p.scrollTop,t=$("#topo");
   const e=S.tab==="lista"?Math.max(0,Math.min(1,y/110)).toFixed(2):"0";if(t._e!==e){t._e=e;t.style.setProperty("--e",e);t.classList.toggle("enrolado",e>.3)}
   t.style.transform=S.tab==="mem"||S.tab==="retro"?`translateY(${-Math.min(y,140)}px)`:"";
+  if(S.tab==="mem")reguaRola();
 }
 // Quem chega ao cabeçalho pelo teclado traz ele de volta para a tela.
 $("#topo").addEventListener("focusin",()=>{if(S.tab==="mem"||S.tab==="retro"){corpoDe(S.tab).scrollTop=0;rolou()}});

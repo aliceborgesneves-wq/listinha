@@ -27,6 +27,7 @@
     "test:cores": "node --test tests/cores.test.cjs",
     "test:tutorial": "node --test tests/tutorial.test.cjs",
     "test:escuro": "node --test tests/escuro.test.cjs",
+    "test:regua": "node --test tests/regua.test.cjs",
     "test:selecao": "node --test tests/selecao.test.cjs",
     "test:avisos": "node --test --test-concurrency=1 tests/avisos.test.cjs tests/avisos-telas.test.cjs"
   },
