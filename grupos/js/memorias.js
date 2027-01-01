@@ -369,25 +369,29 @@ function guardaOrdem(id,lista,fim){
 }
 /* Arrastar com o dedo ou com o mouse. ordem = as fotos na ordem da tela, mudada aqui mesmo. espera = ms segurando
    até a foto soltar. prende = passar do começo ou do fim da lista conta como a primeira ou a última. */
-function arrastaFotos({od,pg,ordem,poeOrdem,espera,cresce:escala=1.06,beira=()=>[90,innerHeight-90],prende,aoPegar,aoSoltar}){
+function arrastaFotos({od,pg,ordem,poeOrdem,espera,cresce:escala=1.06,beira=()=>[90,innerHeight-90],prende,caixa,aoMirar,aoPegar,aoSoltar,aoEntrar}){
   const bs=[...ordem];
   // p = foto sob o dedo. vai = já está sendo arrastada. w = largura desenhada, que vai até a de uma foto pequena.
   let p=null,quadro=0;
   const muda=(b,para)=>{
     const antes=new Map(bs.map(x=>[x,x.getBoundingClientRect()]));ordem.splice(ordem.indexOf(b),1);ordem.splice(para,0,b);poeOrdem();
     for(const x of bs)if(x!==b||!p?.vai){x.getAnimations().forEach(a=>a.cancel());const r=x.getBoundingClientRect(),a=antes.get(x),dx=a.left+a.width/2-r.left-r.width/2,dy=a.top+a.height/2-r.top-r.height/2;if(dx||dy)A(x,[{transform:TR(dx,dy,a.width/r.width)},{transform:"none"}],{duration:240})}};
-  const desenha=()=>{const r=od.getBoundingClientRect(),b=p.b,w=b.offsetWidth,h=b.offsetHeight,z=p.w/w;b.style.transform=TR(p.x-p.fx*p.w-r.left-b.offsetLeft-w/2,p.y-p.fy*h*z-r.top-b.offsetTop-h/2,z)};
+  const desenha=()=>{const r=od.getBoundingClientRect(),b=p.b,w=b.offsetWidth,h=b.offsetHeight,z=p.w/w,desce=caixa?46*Math.min(1,Math.max(0,(1-z)/.4)):0;b.style.transform=TR(p.x-p.fx*p.w-r.left-b.offsetLeft-w/2,p.y-p.fy*h*z-r.top-b.offsetTop-h/2+desce,z)};
+  // Há linha que é uma caixa: quem passa pelo meio dela mira nela (encolhe e desce um pouco, para o nome aparecer) e só troca de lugar depois de atravessar.
+  const mira=x=>{if(p.alvo===x)return;aoMirar(x,p.alvo);p.alvo=x};
   const segue=()=>{const r=od.getBoundingClientRect(),x=p.x-r.left,fundo=Math.max(...bs.map(b=>b.offsetTop+b.offsetHeight)),y=prende?Math.min(Math.max(p.y-r.top,0),fundo):p.y-r.top,alvo=bs.find(b=>b!==p.b&&x>=b.offsetLeft&&x<=b.offsetLeft+b.offsetWidth&&y>=b.offsetTop&&y<=b.offsetTop+b.offsetHeight);
+    if(caixa){const f=alvo&&caixa(p.b,alvo)?(y-alvo.offsetTop)/alvo.offsetHeight:null;
+      if(f!=null&&(ordem.indexOf(alvo)<ordem.indexOf(p.b)?f>.2:f<.8)){mira(alvo);desenha();return}mira(null)}
     if(alvo)muda(p.b,ordem.indexOf(alvo));desenha()};
   // Perto da borda de cima ou de baixo, a página rola sozinha, depois que o dedo sai do lugar.
-  const rola=()=>{if(!p?.vai)return;p.andou||=Math.hypot(p.x-p.sx,p.y-p.sy)>12;const [ci,ba]=beira(),v=!p.andou?0:p.y<ci?p.y-ci:p.y>ba?p.y-ba:0,f=Math.min(...bs.map(b=>b.offsetWidth))*escala,y=pg.scrollTop;if(v)pg.scrollTop+=v/7;
+  const rola=()=>{if(!p?.vai)return;p.andou||=Math.hypot(p.x-p.sx,p.y-p.sy)>12;const [ci,ba]=beira(),v=!p.andou?0:p.y<ci?p.y-ci:p.y>ba?p.y-ba:0,f=Math.min(...bs.map(b=>b.offsetWidth))*(p.alvo?.6:escala),y=pg.scrollTop;if(v)pg.scrollTop+=v/7;
     const cresce=Math.abs(f-p.w)>.5;p.w=cresce&&!reduced()?p.w+(f-p.w)*.25:f;if(pg.scrollTop!==y)segue();else if(cresce)desenha();quadro=requestAnimationFrame(rola)};
   const pega=()=>{clearTimeout(p.t);p.vai=true;p.b.getAnimations().forEach(a=>a.cancel());const r=p.b.getBoundingClientRect();p.w=r.width;p.fx=(p.sx-r.left)/r.width-.5;p.fy=(p.sy-r.top)/r.height-.5;p.b.classList.add("solta");od.setPointerCapture(p.id);navigator.vibrate?.(12);aoPegar?.();segue();quadro=requestAnimationFrame(rola)};
-  const solta=()=>{if(!p)return;const {b,vai,t}=p;clearTimeout(t);cancelAnimationFrame(quadro);p=null;if(!vai)return;const de=b.style.transform;b.style.transform="";b.classList.remove("solta");A(b,[{transform:de},{transform:"none"}],{duration:240});aoSoltar()};
-  od.addEventListener("pointerdown",e=>{const b=bs.find(x=>x.contains(e.target));if(!b||p||e.button||e.target.closest(".curte"))return;p={b,id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,toque:e.pointerType!=="mouse"};if(p.toque)p.t=setTimeout(pega,espera)});
+  const solta=dedo=>{if(!p)return;const {b,vai,t,alvo}=p;if(alvo)mira(null);clearTimeout(t);cancelAnimationFrame(quadro);p=null;if(!vai)return;if(alvo&&dedo===true){aoEntrar(b,alvo);return}const de=b.style.transform;b.style.transform="";b.classList.remove("solta");A(b,[{transform:de},{transform:"none"}],{duration:240});aoSoltar()};
+  od.addEventListener("pointerdown",e=>{const b=bs.find(x=>x.contains(e.target));if(!b||p||e.button||e.target.closest(".curte"))return;p={b,id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,toque:e.pointerType!=="mouse",alvo:null};if(p.toque)p.t=setTimeout(pega,espera)});
   od.addEventListener("pointermove",e=>{if(!p||e.pointerId!==p.id)return;p.x=e.clientX;p.y=e.clientY;if(p.vai){segue();return}
     const ax=Math.abs(p.x-p.sx),ay=Math.abs(p.y-p.sy);if(!p.toque&&ax+ay>4)pega();else if(ay>10||ax>10){clearTimeout(p.t);p=null}});
-  od.addEventListener("pointerup",e=>{if(p?.id===e.pointerId)solta()});od.addEventListener("pointercancel",e=>{if(p?.id===e.pointerId)solta()});
+  od.addEventListener("pointerup",e=>{if(p?.id===e.pointerId)solta(true)});od.addEventListener("pointercancel",e=>{if(p?.id===e.pointerId)solta()});
   od.addEventListener("touchmove",e=>{if(p?.vai&&e.cancelable)e.preventDefault()},{passive:false});
   return {muda,solta,get vai(){return !!p?.vai},get p(){return p}};
 }

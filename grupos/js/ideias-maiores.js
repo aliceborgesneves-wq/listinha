@@ -64,40 +64,67 @@ async function garanteCat(nome,emoji){
   const c={id:uid(),name:nome,emoji:emoji||emojiDe(nome),sort:S.cats.reduce((m,x)=>Math.max(m,x.sort??0),-1)+1,created_at:new Date().toISOString()};
   await save("categories",c);if(!S.cats.some(x=>x.id===c.id))S.cats.push(c);return c;
 }
-// Quem cria a lista não escolhe categorias: cada ideia entra na que combina com o nome, se a listinha já tiver uma. Senão, fica sem.
-const PALPITES=[["Levar na mala",/\b(mala|levar|protetor|canga|casaco|passaporte|carregador)/],["Comer",/\b(com(er|ida)|jant|almoc|restaur|churrasc|bolo|cafe|sorvete|vinho|bar\b|pizza|fondue|cozinh)/],["Filmes",/\b(film|serie|cinema)/],["Música",/\b(music|show|playlist|karaoke|danc)/],["Convidados",/\b(convid|chamar)/],["Compras",/\b(compr|feira|loja|presente)/],["Casa",/\b(pint|arrum|sofa|estante|planta|luz|cortina)/],["Passeios",/\b(passe|pedal|trilha|praia|parque|museu|mirante|barco|visitar|mergulh|cachoeira)/]];
+// A própria lista entra numa categoria da listinha que combina com o nome, se já tiver uma.
 const PALPITES_LISTA=[["Viagens",/\b(viag|viaj|ferias)/],["Festas",/\b(festa|aniversario|casamento)/],["Casa",/\b(casa|varanda|sala|cozinha|quarto)\b/]];
 const palpite=(t,l)=>{const p=l.find(([,r])=>r.test(liso(t)));return p&&catParecida(p[0])?.id||null};
 function openNovaLista(){
-  const gid=S.g.id,id=uid(),ideias=[];let busy=false;
-  openSheet("Lista de ideias",`<label class="f" for="gt">Para quê?</label><input class="t" id="gt" maxlength="140" autofocus autocomplete="off" placeholder="Ex.: Viagem a Buenos Aires">
-  <label class="f" for="gi">Primeiras ideias, se já tiver</label><div class="poe"><input class="t" id="gi" maxlength="140" autocomplete="off" enterkeyhint="done" placeholder="Ex.: Jantar com vista"><button class="btn" type="button" id="po">Pôr</button></div><ul class="postas" id="gl"></ul>
+  // marc = categorias tocadas. quais = ideias escolhidas: a categoria delas entra junto. novas = categorias que só nascem quando a lista é criada.
+  const gid=S.g.id,id=uid(),marc=new Set(),quais=new Set(),novas=[];let busy=false;
+  const soltas=()=>sortedItems().filter(i=>!i.is_list&&!paiDe(i)&&!isDone(i)),escolhidas=()=>soltas().filter(i=>quais.has(i.id));
+  openSheet("Lista de ideias",`<label class="f" for="gt">Nome</label><input class="t" id="gt" maxlength="140" autofocus autocomplete="off" placeholder="Ex.: Viagem a Buenos Aires">
+  <label class="f">Categorias</label><div class="catgrid" id="gc"></div><div class="catadd" id="ga" hidden><input class="t" id="gn" maxlength="40" aria-label="Nome da categoria" placeholder="Ex.: Praias" autocomplete="off" enterkeyhint="done" style="flex:1"><button class="btn" type="button" id="go">Criar</button></div>
+  ${soltas().length?`<button class="linhao" type="button" id="gq">${ic("Lista")}<span><b></b><small></small></span><span class="seta" aria-hidden="true">${ic("Volta",8)}</span></button>`:""}
   <div class="actions pe1"><button class="btn pri" type="button" id="cr">Criar lista</button></div>`,(r,close)=>{
-    const ti=r.querySelector("#gt"),ii=r.querySelector("#gi"),ul=r.querySelector("#gl"),go=r.querySelector("#cr");
-    // O que ficou escrito no campo também entra, mesmo sem tocar em Pôr.
-    const rotulo=()=>{const n=ideias.length+(ii.value.trim()?1:0);if(!busy)go.textContent=n?"Criar com "+pl(n,"ideia","ideias"):"Criar lista"};
-    const desenha=()=>{ul.innerHTML=ideias.map((x,i)=>`<li><span>${esc(x.title)}</span><button type="button" data-i="${i}" aria-label="Tirar ${esc(x.title)}">${ic("Fecha",8)}</button></li>`).join("");rotulo();
-      ul.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{if(busy)return;ideias.splice(+b.dataset.i,1);desenha();ii.focus()})};
-    const poe=()=>{const t=ii.value.trim();if(!t||busy)return;ideias.push({id:uid(),title:t});ii.value="";desenha();ul.lastElementChild.scrollIntoView({block:"nearest"})};
-    ii.oninput=rotulo;ii.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();poe()}};r.querySelector("#po").onclick=()=>{poe();ii.focus()};
-    ti.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();ii.focus()}};
+    const $r=s=>r.querySelector(s),ti=$r("#gt"),go=$r("#cr"),gn=$r("#gn"),gq=$r("#gq");
+    const daIdeia=()=>new Set(escolhidas().map(i=>i.category_id));
+    const desenha=()=>{
+      const l=escolhidas(),usa=daIdeia(),n=l.length,bot=(k,t,on)=>`<button type="button" data-c="${esc(k)}" aria-pressed="${on}">${esc(t)}</button>`;
+      $r("#gc").innerHTML=S.cats.map(c=>bot(c.id,c.emoji+" "+c.name,marc.has(c.id)||usa.has(c.id))).join("")+novas.map(x=>bot("nova:"+x,emojiDe(x)+" "+x,marc.has("nova:"+x))).join("")+`<button type="button" class="catnew" aria-expanded="${!$r("#ga").hidden}">＋ Nova categoria</button>`;
+      r.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{if(busy)return;const k=b.dataset.c;
+        if(usa.has(k)){toast("Tem ideia escolhida nessa categoria.");return}marc.has(k)?marc.delete(k):marc.add(k);b.setAttribute("aria-pressed",String(marc.has(k)))});
+      const nv=$r(".catnew");nv.onclick=()=>{const a=$r("#ga");a.hidden=!a.hidden;nv.setAttribute("aria-expanded",String(!a.hidden));if(!a.hidden)gn.focus()};
+      if(gq){gq.querySelector("b").textContent=n?pl(n,"ideia escolhida","ideias escolhidas"):"Pôr ideias que já existem";
+        gq.querySelector("small").textContent=n?l.slice(0,2).map(i=>i.title).join(", ")+(n>2?" e mais "+(n-2):""):pl(soltas().length,"ideia solta","ideias soltas")+" na lista"}
+      if(!busy)go.textContent=n?"Criar com "+pl(n,"ideia","ideias"):"Criar lista"};
+    const cria=()=>{const n=gn.value.trim();if(!n){toast("Escreve o nome da categoria.");gn.focus();treme(gn);return}
+      const ja=S.cats.find(c=>liso(c.name)===liso(n)),nova=novas.find(x=>liso(x)===liso(n));if(!ja&&!nova)novas.push(n);marc.add(ja?ja.id:"nova:"+(nova||n));
+      gn.value="";$r("#ga").hidden=true;desenha();$r(".catnew").focus({preventScroll:true})};
+    gn.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();cria()}};$r("#go").onclick=cria;
+    if(gq)gq.onclick=()=>{if(!busy)openQuais(soltas,quais,marc,desenha)};
+    desenha();
     go.onclick=()=>{
       const t=ti.value.trim();if(!t){toast("Dá um nome primeiro.");ti.focus();treme(ti);return}
-      poe();busy=true;comBotao(go,"Criando…",async()=>{
+      // O nome de categoria que ficou escrito no campo também vale.
+      if(gn.value.trim())cria();
+      const ids=escolhidas().map(i=>i.id);busy=true;comBotao(go,"Criando…",async()=>{
         try{
           // Os ids não mudam: se a internet cair no meio, tentar de novo não repete nada.
-          // A mais nova aparece em cima, então a primeira que a pessoa escreveu é a última a ser guardada.
-          const agora=Date.now(),base={listinha_id:gid},g={...base,id,title:t,category_id:palpite(t,PALPITES_LISTA),is_list:true,list_cats:[],created_at:new Date(agora).toISOString()};
+          const feitas=new Map();for(const x of novas)if(marc.has("nova:"+x))feitas.set("nova:"+x,(await garanteCat(x)).id);
+          const usa=daIdeia(),tem=new Set([...marc].map(k=>feitas.get(k)||k).concat([...usa])),list_cats=S.cats.filter(c=>tem.has(c.id)).map(c=>c.id);
+          const g={listinha_id:gid,id,title:t,category_id:palpite(t,PALPITES_LISTA),is_list:true,list_cats,created_at:new Date().toISOString()};
           await save("items",g);
-          const novas=ideias.map((x,i)=>({...base,...x,category_id:palpite(x.title,PALPITES),parent_id:id,is_list:false,list_cats:[],created_at:new Date(agora-i*1000).toISOString()})).reverse();
-          if(novas.length){const {error}=await sb.from("items").upsert(novas);if(error){toast("A lista foi criada, mas as ideias não entraram. Toca em Criar de novo.");throw error}}
+          for(let i=0;i<ids.length;i+=100){const {error}=await sb.from("items").update({parent_id:id}).in("id",ids.slice(i,i+100));if(error){toast("A lista foi criada, mas as ideias não entraram. Toca em Criar de novo.");throw error}}
           if(S.g?.id===gid)await loadAll();if(S.g?.id!==gid)return;
-          [g,...novas].forEach(x=>{if(!S.items.some(i=>i.id===x.id))S.items.push(x)});
+          if(!S.items.some(i=>i.id===id))S.items.push(g);ids.forEach(i=>trocaPai(i,id));
           busy=false;close();abreMaior(id);
         }catch(_){}finally{busy=false}
-      }).then(()=>{if(go.isConnected)rotulo()});
+      }).then(()=>{if(go.isConnected)desenha()});
     };
   },{busy:()=>busy});
+}
+// As ideias soltas da listinha, para marcar quais entram. As das categorias já marcadas vêm primeiro.
+function openQuais(soltas,quais,marc,muda){
+  const l=soltas(),cs=S.cats.filter(c=>l.some(i=>i.category_id===c.id));let filtro="all";
+  openSheet("Quais entram?",`<div class="chips" role="toolbar" aria-label="Filtrar">${[["all","Tudo"],...cs.map(c=>[c.id,c.emoji+" "+c.name])].map(([k,n])=>`<button class="chip" type="button" data-f="${esc(k)}" aria-pressed="${k==="all"}">${esc(n)}</button>`).join("")}</div><div class="quais"></div>
+  <div class="actions pe1"><button class="btn pri" type="button" id="pr">Pronto</button></div>`,(r,close)=>{
+    const ul=r.querySelector(".quais"),pr=r.querySelector("#pr"),rotulo=()=>pr.textContent=quais.size?"Pronto, "+pl(quais.size,"ideia","ideias"):"Pronto";
+    const linha=i=>{const c=cat(i.category_id);return `<button type="button" data-i="${esc(i.id)}" aria-pressed="${quais.has(i.id)}"><i class="qd">${ic("Visto",11)}</i><span><b>${esc(i.title)}</b><small>${c?esc(c.emoji+" "+c.name):"Sem categoria"}</small></span></button>`};
+    const desenha=()=>{const v=l.filter(i=>filtro==="all"||i.category_id===filtro),a=v.filter(i=>marc.has(i.category_id)),o=v.filter(i=>!marc.has(i.category_id));
+      ul.innerHTML=(a.length?`<h3>Das categorias marcadas</h3>${a.map(linha).join("")}`:"")+(o.length?(a.length?"<h3>Outras ideias</h3>":"")+o.map(linha).join(""):"");
+      ul.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const k=b.dataset.i,on=!quais.has(k);on?quais.add(k):quais.delete(k);b.setAttribute("aria-pressed",String(on));rotulo()})};
+    r.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filtro=b.dataset.f;r.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));desenha()});
+    pr.onclick=close;desenha();rotulo();
+  },{volta:true,onClose:muda});
 }
 
 /* ---------- categorias da ideia maior ---------- */
