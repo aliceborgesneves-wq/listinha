@@ -6,7 +6,7 @@ const PORTA=3017,SITE=`http://127.0.0.1:${PORTA}/grupos/`,FOTOS=process.env.FOTO
 const cli=k=>createClient(URL_,k,{auth:{persistSession:false}}),adm=cli(SECRET),ok=r=>{A.equal(r.error,null,r.error&&r.error.message);return r.data};
 async function conta(nome){const email=`${nome}-${id}@exemplo.test`.toLowerCase();const u=ok(await adm.auth.admin.createUser({email,password:SENHA,email_confirm:true})).user,c=cli(PUB);
   ok(await c.auth.signInWithPassword({email,password:SENHA}));ok(await c.from("profiles").insert({id:u.id,name:nome,username:(nome+"_"+id).toLowerCase()}));c.uid=u.id;c.email=email;return c}
-test("ideia maior",{timeout:150000},async t=>{
+test("ideia maior",{timeout:180000},async t=>{
   const srv=await servidor(PORTA),nav=await chromium.launch(),erros=[];t.after(async()=>{await nav.close();srv.closeAllConnections();srv.close()});
   const [alice,lucas]=await Promise.all(["Alice","Lucas"].map(conta));
   const l=ok(await alice.rpc("create_listinha",{p_name:"Nossa turma",p_color:"sun"})),outra=ok(await alice.rpc("create_listinha",{p_name:"Família",p_color:"mint"}));
@@ -22,17 +22,21 @@ test("ideia maior",{timeout:150000},async t=>{
   const passo=(n,f)=>t.test(n,{skip:parou&&"passo anterior falhou"},async()=>{try{await f()}catch(e){parou=true;if(FOTOS)await pa.screenshot({path:`${FOTOS}/erro.png`}).catch(()=>{});throw e}});
   const banco=async()=>ok(await alice.from("items").select("id,title,parent_id,is_list,list_cats,category_id").eq("listinha_id",l)),acha=async n=>(await banco()).find(i=>i.title===n);
 
-  await passo("cria a viagem, com as categorias da listinha quando já existem",async()=>{
-    await mais(pa);await pa.locator("#uma").waitFor();await shot(pa,"01-o-que-entra");await pa.click('[data-t="viagem"]');await shot(pa,"02-viagem");
-    await b(pa,"Criar").click();await pa.getByText("Dá um nome primeiro.").waitFor();await pa.fill("#gt","Viagem a Buenos Aires");await b(pa,"Criar").click();await titulo(pa,"Viagem a Buenos Aires");
+  await passo("Ideia abre duas opções; fechar e reabrir volta para Ideia e Memória",async()=>{
+    await pa.click("#btnMais");await pa.locator("#fNewM").waitFor();await pa.click("#fNew");await pa.locator("#umaLista").waitFor();await pa.locator("#fNew").waitFor({state:"hidden"});await shot(pa,"01-o-que-entra");
+    await pa.keyboard.press("Escape");await pa.locator("#uma").waitFor({state:"hidden"});await pa.click("#btnMais");await pa.locator("#fNew").waitFor();A.equal(await pa.locator("#uma").isVisible(),false);await pa.click("#fNew");await pa.click("#btnMais");await pa.locator("#uma").waitFor({state:"hidden"});
+    await pa.click('[data-tab="mem"]');await mais(pa);await pa.click("#uma");await pa.locator("#ti").waitFor();await pa.keyboard.press("Escape");await pa.locator(".sheet").waitFor({state:"detached"});await pa.click('[data-tab="lista"]');
+  });
+  await passo("cria uma lista vazia, sem escolher categorias",async()=>{
+    await mais(pa);await pa.click("#umaLista");await shot(pa,"02-viagem");
+    await b(pa,"Criar lista").click();await pa.getByText("Dá um nome primeiro.").waitFor();await pa.fill("#gt","Viagem a Buenos Aires");await b(pa,"Criar lista").click();await titulo(pa,"Viagem a Buenos Aires");
     await pa.getByText("Nada por aqui ainda").waitFor();await shot(pa,"03-viagem-vazia");
-    const nomes=ok(await alice.from("categories").select("id,name").eq("listinha_id",l)),g=await acha("Viagem a Buenos Aires");A.ok(g.is_list);
-    A.deepEqual(g.list_cats.map(i=>nomes.find(x=>x.id===i).name),["Comer e beber","Passeios","Esportes","Compras","Filmes e séries"]);A.equal(nomes.length,8);A.equal(g.category_id,c("Viagens"));
+    const g=await acha("Viagem a Buenos Aires");A.ok(g.is_list);A.deepEqual(g.list_cats,[]);A.equal(ok(await alice.from("categories").select("id").eq("listinha_id",l)).length,cats.length);A.equal(g.category_id,c("Viagens"));
   });
   await passo("ideias dentro, filtro, categoria nova e nome comprido",async()=>{
-    for(const [n,k] of [["Parrilla em San Telmo","Comer"],["Pedalar em Palermo","Esportes"],["Medianeras","Filmes"],["Feira de domingo","Compras"]]){await mais(pa);await pa.fill("#ti",n);await pa.locator('.sheet [data-seg="cat"] button',{hasText:k}).click();await b(pa,"Pôr na lista").click();await pa.locator(".it",{hasText:n}).waitFor()}
+    for(const [n,k] of [["Parrilla em San Telmo","Comer"],["Pedalar em Palermo","Passeios"],["Medianeras","Filmes"],["Feira de domingo","Outras"]]){await mais(pa);await pa.fill("#ti",n);await pa.locator('.sheet [data-seg="cat"] button',{hasText:k}).click();await b(pa,"Pôr na lista").click();await pa.locator(".it",{hasText:n}).waitFor()}
     A.equal((await linhas(pa)).length,4);await pa.locator("#resumo",{hasText:"4 ideias"}).waitFor();await shot(pa,"04-dentro");
-    await pa.locator("#v-lista .chip",{hasText:"Esportes"}).click();A.deepEqual(await linhas(pa),["Pedalar em Palermo"]);
+    await pa.locator("#v-lista .chip",{hasText:"Passeios"}).click();A.deepEqual(await linhas(pa),["Pedalar em Palermo"]);
     await pa.locator("[data-nc]").click();await pa.fill("#cn","Praias");await b(pa,"Criar").click();await pa.locator('.chip[aria-pressed="true"]',{hasText:"Praias"}).waitFor();await pa.getByText("Nada por aqui ainda").waitFor();
     await pa.locator('[data-f="all"]').click();
   });
@@ -75,8 +79,20 @@ test("ideia maior",{timeout:150000},async t=>{
   await passo("telas pequenas e iPad",async()=>{
     const [q,i]=await Promise.all([abrir(alice,{...devices["iPhone 13"],viewport:{width:320,height:600}}),abrir(alice,devices["iPad (gen 7)"])]);
     await alice.from("items").update({title:"Viagem de aniversário pela serra gaúcha com a família inteira"}).eq("id",(await acha("Viagem a Buenos Aires")).id);
-    for(const [p,n] of [[q,"07-pequena"],[i,"08-ipad"]]){await p.evaluate(()=>loadAll());await p.locator(".maior",{hasText:"serra"}).waitFor();await shot(p,n+"-lista");await p.locator(".maior .itb").click();await titulo(p,"serra");await shot(p,n+"-dentro");
+    for(const [p,n] of [[q,"07-pequena"],[i,"08-ipad"]]){await p.evaluate(()=>loadAll());await p.locator(".maior",{hasText:"serra"}).waitFor();await shot(p,n+"-lista");
+      await mais(p);await p.locator("#umaLista").waitFor();await p.waitForTimeout(700);A.ok(await p.evaluate(()=>{const d=document.querySelector("#duas").getBoundingClientRect(),b=document.querySelector("#abas").getBoundingClientRect();return d.left>=0&&d.right<=innerWidth&&d.bottom<=b.top}),"opções fora do lugar");await shot(p,n+"-opcoes");
+      await p.evaluate(()=>mudaAparencia("escuro"));await shot(p,n+"-opcoes-escuro");await p.click("#umaLista");await p.fill("#gi","Jantar com vista");await p.press("#gi","Enter");await shot(p,n+"-nova-lista-escuro");await p.evaluate(()=>mudaAparencia("claro"));await p.keyboard.press("Escape");await p.locator(".sheet").waitFor({state:"detached"});await p.locator(".maior .itb").click();await titulo(p,"serra");await shot(p,n+"-dentro");
       A.ok(await p.evaluate(()=>document.querySelector("#v-lista .chips").getBoundingClientRect().top>=document.querySelector("#topo").getBoundingClientRect().bottom-1),"cabeçalho por cima das categorias");await mais(p);await p.locator("#ti").waitFor();await largura(p,n);await p.keyboard.press("Escape");await p.context().close()}
+  });
+  await passo("cria a lista já com ideias: ordem, categoria, tirar, o que ficou no campo e internet caindo no meio",async()=>{
+    await titulo(pa,"Nossa turma");await mais(pa);await pa.click("#umaLista");await pa.fill("#gt","Festa da Bia");await pa.press("#gt","Enter");
+    for(const n of ["Encomendar o bolo","Errada","Trilha de manhã"]){await pa.fill("#gi",n);await pa.press("#gi","Enter")}
+    await pa.getByRole("button",{name:"Tirar Errada"}).click();await pa.fill("#gi","Balões <b>dourados</b>");await b(pa,"Criar com 3 ideias").waitFor();await shot(pa,"11-lista-com-ideias");
+    let n=0;const cai=r=>r.request().method()==="POST"&&++n===2?r.abort():r.continue();await pa.route(/rest\/v1\/items/,cai);
+    await b(pa,"Criar com 3 ideias").click();await pa.getByText("as ideias não entraram").waitFor();await pa.unroute(/rest\/v1\/items/,cai);await b(pa,"Criar com 3 ideias").click();await titulo(pa,"Festa da Bia");
+    A.deepEqual(await linhas(pa),["Encomendar o bolo","Trilha de manhã","Balões <b>dourados</b>"]);await shot(pa,"12-criada");
+    const d=await banco(),g=d.filter(i=>i.title==="Festa da Bia"),x=d.filter(i=>i.parent_id===g[0].id);A.equal(g.length,1);A.equal(x.length,3);A.equal(x.find(i=>/bolo/.test(i.title)).category_id,c("Comer e beber"));A.equal(x.find(i=>/Trilha/.test(i.title)).category_id,c("Passeios"));A.equal(x.find(i=>/Bal/.test(i.title)).category_id,null);
+    await pa.click("#btnAjustes");await b(pa,"Desfazer").click();await pa.locator("#cf .danger").click();await titulo(pa,"Nossa turma");
   });
   await passo("ajustes: muda o nome, desfaz e as ideias voltam para a lista",async()=>{
     await pa.evaluate(()=>loadAll());await pa.locator(".maior .itb").click();await titulo(pa,"serra");await pa.click("#btnAjustes");await shot(pa,"09-ajustes");await pa.locator(".sheet [data-c]",{hasText:"Comer"}).click();await pa.getByText("Ainda tem ideia nessa categoria.").waitFor();
