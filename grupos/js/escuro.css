@@ -13,7 +13,7 @@ html[data-escuro] body{background:var(--desk)}
 html[data-escuro] :is(.app.atras,.full){background:var(--desk)}
 
 /* Em cima de cor viva a letra continua escura. */
-html[data-escuro] :is(.bola,.btn.sun,.btn.pri,.baloes button:first-child,#umaLista,.etq,.faixa,.seg [aria-pressed=true],.catgrid [aria-pressed=true],.capa,.cores button,.chip[aria-pressed=true],.modos [aria-pressed=true]){--ink:var(--tinta);--muted:#5b5348;color:var(--tinta)}
+html[data-escuro] :is(.bola,.btn.sun,.btn.pri,.baloes button:first-child,#umaLista,.quais [aria-pressed=true] .qd,.etq,.faixa,.seg [aria-pressed=true],.catgrid [aria-pressed=true],.capa,.cores button,.chip[aria-pressed=true],.modos [aria-pressed=true]){--ink:var(--tinta);--muted:#5b5348;color:var(--tinta)}
 html[data-escuro] body:not([class*=cor-]) .btn.pri{background:#ffd36b}
 html[data-escuro] .chip[aria-pressed=true]{box-shadow:none}
 html[data-escuro] .novo .capa{--ink:inherit;color:var(--muted);border-color:var(--muted)!important;background:none}
@@ -40,7 +40,7 @@ html[data-escuro] .mk1{height:3px;bottom:6px;background:var(--k)}
 html[data-escuro] .mk{height:3px;bottom:9px}html[data-escuro] .modos{box-shadow:0 0 0 1px var(--fio)}html[data-escuro] .regua.presa{box-shadow:0 1px 0 var(--fio)}
 
 /* Linhas, campos e peças soltas. */
-html[data-escuro] :is(.bt,.btn,.seg button,.catgrid button,.voto,.sheet,.dentro,.notice,.convite,.cartao){border-color:color-mix(in srgb,var(--ink) 42%,transparent)}
+html[data-escuro] :is(.bt,.btn,.linhao,.seg button,.catgrid button,.voto,.sheet,.dentro,.notice,.convite,.cartao){border-color:color-mix(in srgb,var(--ink) 42%,transparent)}
 html[data-escuro] :is(.btn.pri,.btn.sun){border-color:transparent}
 html[data-escuro] :is(input.t,textarea.t,select.t,.catrow input){background:var(--campo);color:var(--ink);border-color:color-mix(in srgb,var(--ink) 46%,transparent)}
 html[data-escuro] ::placeholder{color:var(--muted)}

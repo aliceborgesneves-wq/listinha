@@ -91,7 +91,7 @@ function mudaMovimento(liga){try{localStorage.setItem("listinha-movimento",liga?
 document.documentElement.classList.toggle("parado",semMovimento);
 const pedeMenos=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function toast(msg){const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>A(t,[{opacity:1,transform:"translate(-50%,0)"},{opacity:0,transform:"translate(-50%,18px)"}],{duration:240,fica:1}).then(()=>t.remove()),2500)}
+function toast(msg,rotulo,faz){const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;if(faz){document.querySelectorAll(".toast.faz").forEach(x=>x.remove());t.classList.add("faz");const b=document.createElement("button");b.type="button";b.textContent=rotulo;b.onclick=()=>{t.remove();faz()};t.append(b)}document.body.appendChild(t);setTimeout(()=>A(t,[{opacity:1,transform:"translate(-50%,0)"},{opacity:0,transform:"translate(-50%,18px)"}],{duration:240,fica:1}).then(()=>t.remove()),faz?6000:2500)}
 
 /* ---------- estado ---------- */
 const CFG=window.LISTINHA||{};
@@ -218,7 +218,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2027-01-01-mapa-sem-piscar";
+const VERSAO="2027-01-01-arrasta-para-lista";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -354,7 +354,7 @@ function renderLista(){
   const chips=`<div class="chips" role="toolbar" aria-label="Filtrar"><button class="chip cl" type="button" data-f="all" aria-pressed="${S.filter==="all"}">Tudo</button>${usedCats.map(c=>`<button class="chip cl" type="button" data-f="${esc(c.id)}" aria-pressed="${S.filter===c.id}">${esc(c.emoji)} ${esc(c.name)}</button>`).join("")}${g&&!soLeitura()?`<button class="chip cl" type="button" data-nc>＋ Categoria</button>`:""}${nDone?`<button class="chip cl" type="button" data-done aria-pressed="${S.showDone}">✓ Feitas (${nDone})</button>`:""}</div>`;
   let body;
   if(!S.items.length) body=`<div class="empty"><b>A primeira página está em branco</b>${soLeitura()?"":"Toque no botão de mais, ali embaixo, e coloque a primeira coisa para fazer algum dia. Só o nome já basta."}</div>`;
-  else if(g&&!list.length&&!aqui.some(i=>isDone(i)&&(S.filter==="all"||i.category_id===S.filter))) body=`<div class="empty"><b>Nada por aqui ainda</b>${soLeitura()?"":"Toque no botão de mais para escrever a primeira."}</div>`;
+  else if(g&&!list.length&&!aqui.some(i=>isDone(i)&&(S.filter==="all"||i.category_id===S.filter))) body=`<div class="empty"><b>Nada por aqui ainda</b>${soLeitura()?"":"Toque no botão de mais para escrever a primeira. Ou segure uma ideia na lista e arraste para cá."}</div>`;
   else if(!list.length) body=`<div class="empty"><b>Nada por aqui</b>${S.showDone?"Nenhuma ideia nesse filtro.":"Tudo desse filtro já virou memória. Toque em “✓ Feitas” pra ver."}</div>`;
   else body=`<ul class="items">${list.map(it=>{if(it.is_list)return linhaMaior(it);const d=isDone(it);return `<li class="it cl${d?" done":""}"><button class="ck" type="button" data-ck="${esc(it.id)}" aria-label="${d?"Feita":"Marcar como feita"}: ${esc(it.title)}"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="${ICONES.Visto}"/></svg></button><button class="itb" type="button" data-open="${esc(it.id)}"><span class="tx"><b><span class="gr">${esc(it.title)}</span></b><small>${esc(itemMeta(it))||"&nbsp;"}</small></span>${d?"":coraLinha(it)}</button></li>`}).join("")}</ul>`;
   const primeira=el.querySelector(".loading");
@@ -392,7 +392,7 @@ function brilha(el){
 const stack=[];let nasce=null;
 function openSheet(title,html,mount,opts={}){
   const ov=document.createElement("div");ov.className="ov";
-  ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="shd"><h2>${esc(title)}</h2><button class="bt x" type="button" aria-label="Fechar">${ic("Fecha",8)}</button></div><div class="sb">${html}</div></div>`;
+  ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="shd"><h2>${esc(title)}</h2><button class="bt x${opts.volta?" volta":""}" type="button" aria-label="${opts.volta?"Voltar":"Fechar"}">${ic(opts.volta?"Volta":"Fecha",8)}</button></div><div class="sb">${html}</div></div>`;
   if([...document.querySelectorAll(".full")].some(e=>e.id!=="porta"))ov.classList.add("cima");
   const foi=document.activeElement,n=nasce||deOnde();nasce=null;document.body.appendChild(ov);hidrata(ov);recua();let aberta=true;
   const close=()=>{if(!aberta||opts.busy&&opts.busy())return;aberta=false;tiraFolha(ov,volta);const i=stack.indexOf(close);if(i>=0)stack.splice(i,1);if(foi?.isConnected&&!stack.length)foi.focus({preventScroll:true});opts.onClose&&opts.onClose()};
