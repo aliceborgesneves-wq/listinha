@@ -27,6 +27,8 @@ test("régua dos meses",{timeout:110000},async t=>{
   A.deepEqual(await p.locator(".mg").evaluateAll(s=>s.map(e=>(e.querySelector(".sec")?.textContent||"")+" "+e.querySelector(".tgr").textContent.trim())),["2026 Dezembro"," Novembro"," Outubro"," Agosto"," Junho","2025 Dezembro"," Setembro"," Março","2024 Julho"]);
   A.deepEqual(await vez(p),["Dezembro de 2026","2026",true]);A.equal(await larga(p),0);
   A.equal(await p.locator("#v-mem .card").first().evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(252, 252, 250)","cartão com o branco");
+  const letra=p=>p.evaluate(()=>["b","small"].map(t=>getComputedStyle(document.querySelector("#v-mem .card "+t)).color));
+  A.deepEqual(await letra(p),["rgb(20, 21, 27)","rgb(58, 61, 71)"],"letra escura no claro");
   A.equal(await p.locator("#v-mem .card b").evaluateAll(b=>b.filter(e=>e.scrollWidth>e.clientWidth+1).length),0,"nome cortado");
   // Tocar no mês leva até ele, e o título fica logo abaixo da régua.
   await p.locator('[data-ir="5"].rm').evaluate(e=>e.click());await p.waitForTimeout(1300);A.deepEqual(await vez(p),["Dezembro de 2025","2025",true]);
@@ -49,7 +51,7 @@ test("régua dos meses",{timeout:110000},async t=>{
   await p.evaluate(()=>loadAll());await p.locator(".modos").waitFor();await rola(p,0);const b=n=>p.locator(".modos").getByRole("button",{name:n,exact:true});await p.waitForTimeout(700);await foto(p,"maior");
   await b("Memórias maiores").tap();A.equal(await p.locator("#v-mem .gcard").count(),1);A.equal(await p.locator("#v-mem .card").count(),0);A.equal(await p.locator(".rm").count(),1);await b("Uma a uma").tap();A.equal(await p.locator("#v-mem .card").count(),12);await b("Tudo").tap();A.equal(await p.locator("#v-mem .card").count(),10);
   // Modo escuro.
-  await p.evaluate(()=>mudaAparencia("escuro"));await p.waitForTimeout(900);await foto(p,"escuro");await rola(p,500);await p.waitForTimeout(900);await foto(p,"escuro-presa");await p.close();
+  await p.evaluate(()=>mudaAparencia("escuro"));await p.waitForTimeout(900);A.deepEqual(await letra(p),["rgb(255, 255, 255)","rgb(217, 213, 204)"],"letra clara no escuro");await foto(p,"escuro");await rola(p,500);await p.waitForTimeout(900);await foto(p,"escuro-presa");await p.close();
   for(const [n,w,h] of [["pequeno",320,568],["ipad",820,1180],["ipad-deitado",1180,820]]){const q=await abre(w,h);A.equal(await larga(q),0,n);A.equal((await vez(q))[2],true,n);await foto(q,n);await rola(q,500);await q.waitForTimeout(800);A.equal((await vez(q))[2],true,n);await foto(q,n+"-presa");await q.close()}
   A.deepEqual(erros,[]);
 });
