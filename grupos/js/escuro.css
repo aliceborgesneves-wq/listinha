@@ -1,6 +1,6 @@
 /* Modo escuro: fundo preto, e o grifo vira uma linha fina. Só vale com data-escuro no html (index.html decide, pela
    escolha em Meu perfil). Cor nova no estilo.css ou em treino.css pede a versão escura aqui. */
-html[data-escuro]{color-scheme:dark;--desk:#000;--liso:#101010;--paper:#121212;--alto:#1a1a1a;--campo:#000;--ink:#fffaf0;--muted:#aaa69e;--moldura:#efe6d6;--tinta:#2b2721;
+html[data-escuro]{color-scheme:dark;--desk:#000;--liso:#101010;--paper:#121212;--alto:#1a1a1a;--campo:#000;--ink:#fffaf0;--muted:#aaa69e;--forte:#fff;--meio:#d9d5cc;--moldura:#efe6d6;--tinta:#2b2721;
   --regra:color-mix(in srgb,var(--ink) 9%,transparent);--risca:color-mix(in srgb,var(--ink) 24%,transparent);--fio:#ffffff2b;
   --vidro:var(--alto);--mel:color-mix(in srgb,#ffd666 44%,#000);--heart:#f0827a;--erro:#ff9c92;
   --t-coral:color-mix(in srgb,#f7a6a1 24%,var(--liso));--t-sun:color-mix(in srgb,#ffd36b 22%,var(--liso));--t-mint:color-mix(in srgb,#9ad6b4 22%,var(--liso));--t-sky:color-mix(in srgb,#a9c3f5 24%,var(--liso));--t-plain:color-mix(in srgb,var(--ink) 12%,var(--liso));
