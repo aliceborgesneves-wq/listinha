@@ -13,7 +13,7 @@ html[data-escuro] body{background:var(--desk)}
 html[data-escuro] :is(.app.atras,.full){background:var(--desk)}
 
 /* Em cima de cor viva a letra continua escura. */
-html[data-escuro] :is(.bola,.btn.sun,.btn.pri,.baloes button:first-child,.etq,.faixa,.seg [aria-pressed=true],.catgrid [aria-pressed=true],.capa,.cores button,.chip[aria-pressed=true],.modos [aria-pressed=true]){--ink:var(--tinta);--muted:#5b5348;color:var(--tinta)}
+html[data-escuro] :is(.bola,.btn.sun,.btn.pri,.baloes button:first-child,#umaLista,.etq,.faixa,.seg [aria-pressed=true],.catgrid [aria-pressed=true],.capa,.cores button,.chip[aria-pressed=true],.modos [aria-pressed=true]){--ink:var(--tinta);--muted:#5b5348;color:var(--tinta)}
 html[data-escuro] body:not([class*=cor-]) .btn.pri{background:#ffd36b}
 html[data-escuro] .chip[aria-pressed=true]{box-shadow:none}
 html[data-escuro] .novo .capa{--ink:inherit;color:var(--muted);border-color:var(--muted)!important;background:none}
@@ -53,6 +53,7 @@ html[data-escuro] .pts i{background:color-mix(in srgb,var(--ink) 28%,transparent
 html[data-escuro] .tabs,html[data-escuro] .tabs.curta{box-shadow:0 0 0 1px var(--fio),0 18px 30px -12px #000}
 html[data-escuro] .bola{box-shadow:0 8px 14px -7px #000}
 html[data-escuro] .baloes button{box-shadow:0 16px 24px -12px #000}
+html[data-escuro] .duas button{box-shadow:0 14px 22px -14px #000;border-color:color-mix(in srgb,var(--ink) 42%,transparent)}html[data-escuro] .duas small{color:var(--muted)}html[data-escuro] #umaLista{border-color:transparent}
 html[data-escuro] .veu{background:color-mix(in srgb,var(--desk) 78%,transparent)}
 html[data-escuro] :is(.ov,.exv){background:#0009}
 html[data-escuro] .shd:before{background:color-mix(in srgb,var(--ink) 34%,transparent)}

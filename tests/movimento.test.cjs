@@ -21,7 +21,7 @@ for(const [ap,pede] of [["iPhone 13","reduce"],["Pixel 7","reduce"],["iPhone 13"
   await p.fill("#em",email);await p.fill("#pw","senha-de-teste");await b("Entrar").tap();await p.locator(".alb.meio").waitFor();await p.waitForTimeout(1500);
   await mexe("abrir-listinha",()=>p.locator(".alb.meio .capa").tap(),/^hf/);
   await mexe("abrir-sortear",()=>p.tap("#fSort"),/sheet/);await mexe("sortear",()=>b("Sortear").tap());await p.locator("#bora").waitFor();await mexe("fechar-sortear",fecha,/sheet/);
-  await mexe("baloes",()=>p.tap("#btnMais"));await mexe("nova-ideia",()=>p.tap("#fNew"),/sheet/);await mexe("fechar-ideia",fecha,/sheet/);
+  await mexe("baloes",()=>p.tap("#btnMais"));await mexe("opcoes",()=>p.tap("#fNew"),/^uma/);await mexe("nova-ideia",()=>p.tap("#uma"),/sheet/);await mexe("fechar-ideia",fecha,/sheet/);
   await p.tap("#btnMais");await mexe("nova-memoria",()=>p.tap("#fNewM"),/sheet/);await fecha();
   await mexe("abrir-ideia",()=>p.locator(".it .itb").first().tap(),/sheet/);await fecha();
   for(const a of ["mapa","mem","retro"])await mexe("aba-"+a,()=>p.tap(`[data-tab="${a}"]`));

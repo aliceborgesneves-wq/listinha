@@ -55,10 +55,6 @@ async function mudaDentro(id){
 }
 
 /* ---------- criar ---------- */
-const TIPOS={viagem:["Viagem","Viagem","Viagens","Ex.: Viagem a Buenos Aires",["Comer","Passear","Esportes","Compras","Filmes","Levar na mala"],5],
-  festa:["Festa","Sorteio","Festas","Ex.: Aniversário na praia",["Comer","Música","Convidados","Decoração","Compras"],3],
-  casa:["Casa","Casa","Casa","Ex.: Arrumar a varanda",["Comprar","Consertar","Decorar","Cozinha"],3],
-  outra:["Outra coisa","Lista","Outras","Ex.: Coisas para o verão",["Comer","Passear","Compras"],3]};
 const EMOJIS=[[/^com(er|ida)|jant|restaur|cozin/,"🍝"],[/pass|trilh|conhec/,"🎟️"],[/esport|corr|pedal/,"⚽"],[/compr/,"🛍️"],[/film|seri|cinema/,"🎬"],[/mala|levar/,"🧳"],[/musi|show/,"🎵"],[/convid|gente|amig/,"👥"],[/decor/,"🎈"],[/conser|arrum/,"🔧"],[/viag/,"✈️"],[/fest/,"🎉"],[/casa/,"🏡"],[/praia/,"🏖️"],[/livro/,"📚"],[/hotel|dorm/,"🛏️"]];
 const emojiDe=n=>(EMOJIS.find(([r])=>r.test(liso(n)))||[0,"✨"])[1];
 // As categorias são as da própria listinha: "Comer" usa "Comer e beber" se já existir, em vez de criar outra parecida.
@@ -68,32 +64,38 @@ async function garanteCat(nome,emoji){
   const c={id:uid(),name:nome,emoji:emoji||emojiDe(nome),sort:S.cats.reduce((m,x)=>Math.max(m,x.sort??0),-1)+1,created_at:new Date().toISOString()};
   await save("categories",c);if(!S.cats.some(x=>x.id===c.id))S.cats.push(c);return c;
 }
-function openTipo(){
-  openSheet("O que vai entrar na lista?",`<div class="escolha"><button class="btn tipo" type="button" id="uma">${ic("Ideia")}<span><b>Uma ideia</b><small>Um jantar, um passeio, um filme</small></span></button></div>
-  <label class="f">Ou algo com várias ideias dentro</label><div class="tipos">${Object.entries(TIPOS).map(([k,t])=>`<button class="btn tipo" type="button" data-t="${k}">${ic(t[1])}<b>${t[0]}</b></button>`).join("")}</div>`,(r,close)=>{
-    r.querySelector("#uma").onclick=()=>{close();openItemForm()};
-    r.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{close();openNovaMaior(b.dataset.t)});
-  });
-}
-function openNovaMaior(k){
-  const [nome,,mae,ex,sug,n]=TIPOS[k],ops=sug.map(s=>{const c=catParecida(s);return {c,nome:c?.name||s,emoji:c?.emoji||emojiDe(s)}}).filter((o,i,a)=>!o.c||a.findIndex(x=>x.c===o.c)===i);let busy=false;
-  openSheet(nome,`<label class="f" for="gt">Que nome vai ter?</label><input class="t" id="gt" maxlength="140" autocomplete="off" placeholder="${esc(ex)}">
-  <label class="f">Categorias que vai ter dentro</label><div class="catgrid" id="gc">${ops.map((o,i)=>`<button type="button" data-i="${i}" aria-pressed="${i<n}">${esc(o.emoji)} ${esc(o.nome)}</button>`).join("")}</div><p class="hint">Dá para mudar depois.</p>
-  <div class="actions pe1"><button class="btn pri" type="button" id="cr">Criar</button></div>`,(r,close)=>{
-    r.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true")));
-    const go=r.querySelector("#cr"),ti=r.querySelector("#gt");ti.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();go.click()}};
+// Quem cria a lista não escolhe categorias: cada ideia entra na que combina com o nome, se a listinha já tiver uma. Senão, fica sem.
+const PALPITES=[["Levar na mala",/\b(mala|levar|protetor|canga|casaco|passaporte|carregador)/],["Comer",/\b(com(er|ida)|jant|almoc|restaur|churrasc|bolo|cafe|sorvete|vinho|bar\b|pizza|fondue|cozinh)/],["Filmes",/\b(film|serie|cinema)/],["Música",/\b(music|show|playlist|karaoke|danc)/],["Convidados",/\b(convid|chamar)/],["Compras",/\b(compr|feira|loja|presente)/],["Casa",/\b(pint|arrum|sofa|estante|planta|luz|cortina)/],["Passeios",/\b(passe|pedal|trilha|praia|parque|museu|mirante|barco|visitar|mergulh|cachoeira)/]];
+const PALPITES_LISTA=[["Viagens",/\b(viag|viaj|ferias)/],["Festas",/\b(festa|aniversario|casamento)/],["Casa",/\b(casa|varanda|sala|cozinha|quarto)\b/]];
+const palpite=(t,l)=>{const p=l.find(([,r])=>r.test(liso(t)));return p&&catParecida(p[0])?.id||null};
+function openNovaLista(){
+  const gid=S.g.id,id=uid(),ideias=[];let busy=false;
+  openSheet("Lista de ideias",`<label class="f" for="gt">Para quê?</label><input class="t" id="gt" maxlength="140" autofocus autocomplete="off" placeholder="Ex.: Viagem a Buenos Aires">
+  <label class="f" for="gi">Primeiras ideias, se já tiver</label><div class="poe"><input class="t" id="gi" maxlength="140" autocomplete="off" enterkeyhint="done" placeholder="Ex.: Jantar com vista"><button class="btn" type="button" id="po">Pôr</button></div><ul class="postas" id="gl"></ul>
+  <div class="actions pe1"><button class="btn pri" type="button" id="cr">Criar lista</button></div>`,(r,close)=>{
+    const ti=r.querySelector("#gt"),ii=r.querySelector("#gi"),ul=r.querySelector("#gl"),go=r.querySelector("#cr");
+    // O que ficou escrito no campo também entra, mesmo sem tocar em Pôr.
+    const rotulo=()=>{const n=ideias.length+(ii.value.trim()?1:0);if(!busy)go.textContent=n?"Criar com "+pl(n,"ideia","ideias"):"Criar lista"};
+    const desenha=()=>{ul.innerHTML=ideias.map((x,i)=>`<li><span>${esc(x.title)}</span><button type="button" data-i="${i}" aria-label="Tirar ${esc(x.title)}">${ic("Fecha",8)}</button></li>`).join("");rotulo();
+      ul.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{if(busy)return;ideias.splice(+b.dataset.i,1);desenha();ii.focus()})};
+    const poe=()=>{const t=ii.value.trim();if(!t||busy)return;ideias.push({id:uid(),title:t});ii.value="";desenha();ul.lastElementChild.scrollIntoView({block:"nearest"})};
+    ii.oninput=rotulo;ii.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();poe()}};r.querySelector("#po").onclick=()=>{poe();ii.focus()};
+    ti.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();ii.focus()}};
     go.onclick=()=>{
       const t=ti.value.trim();if(!t){toast("Dá um nome primeiro.");ti.focus();treme(ti);return}
-      const gid=S.g.id;busy=true;comBotao(go,"Criando…",async()=>{
+      poe();busy=true;comBotao(go,"Criando…",async()=>{
         try{
-          const quais=[...r.querySelectorAll('[data-i][aria-pressed="true"]')].map(b=>ops[+b.dataset.i]),ids=[];
-          for(const o of quais)ids.push((o.c||await garanteCat(o.nome,o.emoji)).id);
-          const dela=catParecida(mae)||await garanteCat(mae),g={id:uid(),title:t,category_id:dela.id,is_list:true,list_cats:ids,created_at:new Date().toISOString()};
-          await save("items",g);await loadAll();if(S.g?.id!==gid)return;
-          if(!S.items.some(i=>i.id===g.id))S.items.push(g);
-          busy=false;close();abreMaior(g.id);
+          // Os ids não mudam: se a internet cair no meio, tentar de novo não repete nada.
+          // A mais nova aparece em cima, então a primeira que a pessoa escreveu é a última a ser guardada.
+          const agora=Date.now(),base={listinha_id:gid},g={...base,id,title:t,category_id:palpite(t,PALPITES_LISTA),is_list:true,list_cats:[],created_at:new Date(agora).toISOString()};
+          await save("items",g);
+          const novas=ideias.map((x,i)=>({...base,...x,category_id:palpite(x.title,PALPITES),parent_id:id,is_list:false,list_cats:[],created_at:new Date(agora-i*1000).toISOString()})).reverse();
+          if(novas.length){const {error}=await sb.from("items").upsert(novas);if(error){toast("A lista foi criada, mas as ideias não entraram. Toca em Criar de novo.");throw error}}
+          if(S.g?.id===gid)await loadAll();if(S.g?.id!==gid)return;
+          [g,...novas].forEach(x=>{if(!S.items.some(i=>i.id===x.id))S.items.push(x)});
+          busy=false;close();abreMaior(id);
         }catch(_){}finally{busy=false}
-      });
+      }).then(()=>{if(go.isConnected)rotulo()});
     };
   },{busy:()=>busy});
 }
