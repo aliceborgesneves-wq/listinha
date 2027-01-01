@@ -78,6 +78,16 @@ test("ordem das ideias",{timeout:180000},async t=>{
     await pa.locator(".it.maior .itb").click();await pa.quer("XYZ");await pa.waitForTimeout(600);await pa.leva("Zoológico","Xadrez");await pa.quer("ZXY");await pa.waitForTimeout(3800);await pa.unroute(/rpc\/order_items/);await pa.evaluate(()=>loadAll());await pa.quer("ZXY");
     A.deepEqual(ok(await adm.from("items").select("title").eq("parent_id",v).order("sort")).map(x=>x.title[0]).join(""),"ZXY");await pa.locator("#btnVolta").click();await pa.quer("VMDGCAFHIJKLE");
   });
+  await passo("soltar em cima de uma lista põe a ideia dentro, desfaz, e passar direto só muda a ordem",async()=>{
+    const pai=async n=>ok(await adm.from("items").select("parent_id").eq("id",ids[n]))[0].parent_id,v=ok(await adm.from("items").select("id").eq("listinha_id",l).eq("is_list",true))[0].id,ate=async(n,q)=>{for(let i=0;i<50&&await pai(n)!==q;i++)await pa.waitForTimeout(100);A.equal(await pai(n),q)};
+    const antes=await banco();await pa.leva("Gelato","Viagem","07-mirando");A.equal(await pa.locator(".alvo,.leva").count(),0);await pa.getByText("Foi para “Viagem”.").waitFor();await nadaAbriu();await pa.quer("VMDCAFHIJKLE");await ate("G",v);await pa.getByText("4 ideias dentro").waitFor();A.equal(await banco(),antes);await shot(pa,"08-entrou");
+    await pa.getByRole("button",{name:"Desfazer"}).click();await pa.getByText("Voltou para a lista.").waitFor();await pa.quer("VMDGCAFHIJKLE");await ate("G",null);
+    // Atravessa a lista inteira e para acima dela; depois volta para baixo.
+    const a=await pa.meio("Museu"),b=await pa.meio("Viagem");await pa.t("touchStart",...a);await pa.waitForTimeout(420);await pa.vai(a,[b[0],b[1]-27]);await pa.t("touchEnd");await pa.quer("MVDGCAFHIJKLE");await pa.leva("Museu","Doces");await pa.quer("VDMGCAFHIJKLE");await pa.leva("Museu","Doces");await pa.quer("VMDGCAFHIJKLE");
+    // Uma lista não entra em outra, e sem internet a ideia volta.
+    await pa.waitForFunction(()=>!document.querySelector(".toast"));await pa.route(/rest\/v1\/items/,r=>r.request().method()==="PATCH"?r.abort():r.continue());await pa.leva("Gelato","Viagem");await pa.getByText("Não consegui salvar").waitFor();await pa.quer("VMDGCAFHIJKLE");await pa.unroute(/rest\/v1\/items/);A.equal(await pai("G"),null);
+    const v2=uuid();ok(await ana.from("items").insert({id:v2,listinha_id:l,title:"Zoo",is_list:true}));await pa.evaluate(()=>loadAll());await pa.quer("ZVMDGCAFHIJKLE");await pa.leva("Zoo","Viagem");await pa.quer("VZMDGCAFHIJKLE");A.equal(ok(await adm.from("items").select("parent_id").eq("id",v2))[0].parent_id,null);
+  });
   await passo("quem não é da listinha não muda nada",async()=>{
     const antes=await banco();await eva.rpc("order_items",{p_ids:[ids.L,ids.K]});A.equal(await banco(),antes);A.ok((await cli(PUB).rpc("order_items",{p_ids:[ids.L]})).error);A.deepEqual(erros,[]);
   });
