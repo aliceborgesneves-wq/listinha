@@ -180,7 +180,12 @@ const Mapa=(()=>{
     gl=new maplibregl.Map({container:casa,style:estilo(),...cam,minZoom:1.5,maxZoom:18.5,attributionControl:false,dragRotate:false,pitchWithRotate:false,fadeDuration:160,refreshExpiredTiles:false,pixelRatio:Math.min(2,devicePixelRatio||1)});
     gl.touchZoomRotate.disableRotation();gl.touchPitch.disable();gl.keyboard.disableRotation();v.classList.add("novo");
     const vaga=(w,h)=>({width:w,height:h,data:new Uint8Array(w*h*4)});gl.on("styleimagemissing",e=>{const m={vaga:[58,58],"vaga-g":[84,84]}[e.id];if(m&&!gl.hasImage(e.id))gl.addImage(e.id,vaga(...m))});
-    palco=document.createElement("div");palco.className="palco";casa.append(palco);largo=casa.clientWidth;alto=casa.clientHeight;
+    palco=document.createElement("div");palco.className="palco";
+    // As fotos moram junto do fundo: arrastar e abrir os dedos em cima delas mexe no mapa, como em qualquer outro ponto.
+    const chao=gl.getCanvasContainer();chao.append(palco);
+    // Dois toques numa foto abrem a memória, sem aproximar o mapa por trás.
+    chao.addEventListener("pointerdown",e=>gl.doubleClickZoom[e.target.closest(".pino")?"disable":"enable"](),true);
+    largo=casa.clientWidth;alto=casa.clientHeight;
     casa.insertAdjacentHTML("beforeend",`<small class="cred"><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>, dados do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small>`);
     v.insertAdjacentHTML("beforeend",`<div class="ctl"><button type="button" class="tudo">${svg("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5")}</button><div><button type="button" aria-label="Aproximar">${svg("M12 5v14M5 12h14")}</button><button type="button" aria-label="Afastar">${svg("M5 12h14")}</button></div></div><div class="carr" role="group" aria-label="Lugares, deslize para o lado" hidden inert></div>`);
     const [t,mais,menos]=v.querySelectorAll(".ctl button");todosB=t;tira=v.querySelector(".carr");todosAceso(false);
@@ -214,6 +219,9 @@ const Mapa=(()=>{
     $("#mapMsg").innerHTML=os.length?"":semLugar(f);if(!novos||!cartas.length)return;
     pins.filter(p=>!p.fora&&!(p.lider&&p.k>2)).sort((a,b)=>a.x-b.x).slice(0,24).forEach((p,i)=>{A(p.el.firstChild,[{opacity:0,transform:"translateY(-36px) scale(.5)"},{opacity:1,offset:.3},{opacity:1,transform:"none"}],{duration:560,delay:60+i*22,easing:mola})});
   }
+
+  // No Mapa, abrir os dedos nunca amplia a página, nem em cima do cabeçalho, da barra ou dos cartões: o iPhone só obedece por aqui.
+  for(const t of["gesturestart","gesturechange"])document.addEventListener(t,e=>{if(S.tab==="mapa"&&S.g&&e.target.closest?.("#livro"))e.preventDefault()},{passive:false});
 
   // Trocar entre claro e escuro redesenha o fundo; as fotos ficam onde estão.
   let tom=escuro();addEventListener("aparencia",()=>{if(tom===escuro())return;tom=escuro();if(gl){gl.setStyle(estilo());marcas="";gl.once("idle",()=>{marcas="";junta(true)})}});
