@@ -50,9 +50,11 @@ const Mapa=(()=>{
   /* ---------- câmera ---------- */
   const dur=ms=>reduced()?0:ms;
   const merc=ll=>{const s=Math.sin(ll[1]*R);return[(ll[0]+180)/360,.5-Math.log((1+s)/(1-s))/(4*Math.PI)]};
+  // O tamanho do mapa, mesmo com a aba ainda escondida.
+  const medida=()=>{const c=$("#map"),p=$("#v-mapa").parentElement;return c.clientWidth?[c.clientWidth,c.clientHeight]:[p.clientWidth||innerWidth,p.clientHeight||innerHeight]};
   // Centro e zoom que deixam os lugares inteiros à vista, longe do cabeçalho e da barra. Não precisa do mapa pronto.
   function vista(ps,{max=14.6,lado=56}={}){
-    const c=$("#map"),W=c.clientWidth||innerWidth,H=c.clientHeight||innerHeight,k=Math.min(1,(H-90)/460),T=190*k,B=170*k,D=lado+40,q=ps.map(p=>merc(p.ll)),xs=q.map(a=>a[0]),ys=q.map(a=>a[1]);
+    const [W,H]=medida(),k=Math.min(1,(H-90)/460),T=190*k,B=170*k,D=lado+40,q=ps.map(p=>merc(p.ll)),xs=q.map(a=>a[0]),ys=q.map(a=>a[1]);
     const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);let z=Math.min(max,Math.log2(Math.max(40,W-lado-D)/512/Math.max(x1-x0,1e-9)),Math.log2(Math.max(40,H-T-B)/512/Math.max(y1-y0,1e-9)));
     // Lugares de uma mesma região abrem já separados.
     if(ps.every(p=>km(p.ll,ps[0].ll)<30))z=Math.max(z,CIDADE+.1);z=Math.max(1.5,z);
@@ -175,9 +177,11 @@ const Mapa=(()=>{
   }
 
   /* ---------- liga e atualiza ---------- */
+  // Só refaz o desenho quando o tamanho muda de verdade: esconder a aba e voltar não apaga o mapa.
+  function ajusta(){const c=$("#map"),W=c.clientWidth,H=c.clientHeight;if(!W||W===largo&&H===alto)return false;largo=W;alto=H;gl.resize();gl.redraw();return true}
   function liga(cam){
     const casa=$("#map"),v=$("#v-mapa"),svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-    gl=new maplibregl.Map({container:casa,style:estilo(),...cam,minZoom:1.5,maxZoom:18.5,attributionControl:false,dragRotate:false,pitchWithRotate:false,fadeDuration:160,refreshExpiredTiles:false,pixelRatio:Math.min(2,devicePixelRatio||1)});
+    gl=new maplibregl.Map({container:casa,style:estilo(),...cam,minZoom:1.5,maxZoom:18.5,attributionControl:false,dragRotate:false,pitchWithRotate:false,fadeDuration:160,refreshExpiredTiles:false,trackResize:false,pixelRatio:Math.min(2,devicePixelRatio||1)});
     gl.touchZoomRotate.disableRotation();gl.touchPitch.disable();gl.keyboard.disableRotation();v.classList.add("novo");
     const vaga=(w,h)=>({width:w,height:h,data:new Uint8Array(w*h*4)});gl.on("styleimagemissing",e=>{const m={vaga:[58,58],"vaga-g":[84,84]}[e.id];if(m&&!gl.hasImage(e.id))gl.addImage(e.id,vaga(...m))});
     palco=document.createElement("div");palco.className="palco";
@@ -195,8 +199,9 @@ const Mapa=(()=>{
     // No computador, a rodinha do mouse em cima dos cartões passa um de cada vez.
     let roda=0;tira.addEventListener("wheel",e=>{if(Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;e.preventDefault();const ag=Date.now(),i=Math.round(tira.scrollLeft/passo())+Math.sign(e.deltaY);if(ag-roda<350||!cartas[i])return;roda=ag;vai(i);escolhe(i)},{passive:false});
     gl.on("move",()=>{if(Math.abs(gl.getZoom()-zc)>.12)junta();quadro(performance.now())});gl.on("moveend",()=>{junta(true);quadro(performance.now())});gl.on("click",fecha);gl.on("resize",()=>quadro(performance.now()));
-    gl.on("load",()=>{marcas="";junta(true)});gl.on("error",e=>console.warn("mapa",e.error?.message||e));
-    new ResizeObserver(()=>{largo=casa.clientWidth;alto=casa.clientHeight;if(largo){gl.resize();quadro(performance.now());if(aberta)tira.scrollLeft=atual*passo()}}).observe(casa);
+    gl.on("load",()=>{marcas="";junta(true)});gl.on("error",e=>{falhou=true;console.warn("mapa",e.error?.message||e)});
+    gl.on("movestart",e=>{if(e.originalEvent){acabou=true;revela()}});
+    new ResizeObserver(()=>{if(ajusta()){quadro(performance.now());if(aberta)tira.scrollLeft=atual*passo()}}).observe(casa);
   }
   const LONGE={center:[-52,-14.5],zoom:3};
   function lugares(){
@@ -232,30 +237,79 @@ const Mapa=(()=>{
   let pecas=null;
   const traz=()=>pecas||=Promise.all([poeCss(),poeJs()]).then(()=>maplibregl.prewarm()).catch(e=>{pecas=null;throw e});
   const podeGL=()=>{const t=document.createElement("canvas").getContext("webgl2");t?.getExtension("WEBGL_lose_context")?.loseContext();return !!t};
-  /* Com a listinha já na tela e o celular sem nada para fazer, adianta o que a primeira abertura do mapa vai pedir:
-     a biblioteca e o pedaço do fundo onde ele abre. Quem economiza dados só baixa ao abrir a aba. */
-  let aqueceu=false;
-  function aquece(){
-    if(aqueceu||estado||poupa()||!S.mems.some(m=>m.lat!=null))return;aqueceu=true;
-    const quando=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:4000}):f=>setTimeout(f,300);
-    setTimeout(()=>quando(async()=>{
-      if(estado||!S.g)return;if(!podeGL()){estado="simples";return}
-      try{
-        const cam=comeco();await traz();await new Promise(quando);
-        const t=await(await fetch(MUNDO)).json();mundo={em:Date.now(),fonte:{tiles:t.tiles,minzoom:t.minzoom,maxzoom:t.maxzoom}};
-        const z=Math.min(14,Math.floor(cam.zoom)),n=2**z,e=512*2**cam.zoom,[x,y]=merc(cam.center),W=innerWidth/2/e,H=innerHeight/2/e;
-        for(let i=Math.floor((x-W)*n);i<=Math.floor((x+W)*n);i++)for(let j=Math.floor((y-H)*n);j<=Math.floor((y+H)*n);j++)if(j>=0&&j<n)fetch(t.tiles[0].replace("{z}",z).replace("{x}",(i+n)%n).replace("{y}",j)).then(r=>r.arrayBuffer()).catch(()=>{});
-      }catch(e){console.warn("mapa adiantado",e)}
-    }),1200);
+  const quando=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:4000}):f=>setTimeout(f,300);
+
+  /* ---------- abrir já desenhado ----------
+     O fundo onde o mapa abre fica guardado no aparelho como uma imagem, sem as fotos. No toque ela já está no lugar, e o
+     mapa de verdade assume por cima quando termina de desenhar. Só vale se lugar, zoom, tela e cores forem os mesmos. */
+  let guardada=null,falhou=false,acabou=false,ultimo="",tempo;
+  const exemplo=window.parent!==window,onde=()=>new URL(`fundo/${S.g.id}/${S.mapMode}/${escuro()?"escuro":"claro"}`,location.href).href;
+  const chaveDe=c=>JSON.stringify([S.g.id,S.mapMode,escuro(),...medida(),c.zoom.toFixed(2),...c.center.map(v=>v.toFixed(3))]);
+  const agora=()=>({center:gl.getCenter().toArray(),zoom:gl.getZoom()});
+  // Traz a imagem do aparelho para a memória. Se serve ou não, quem decide é a chave, na hora de cobrir.
+  async function leGuardada(k){
+    if(guardada?.k===k)return true;
+    try{const r=await (await caches.open(FUNDO)).match(onde());if(!r)return false;
+      const q=decodeURIComponent(r.headers.get("x-chave")),i=new Image(),u=URL.createObjectURL(await r.blob());i.src=u;i.alt="";i.className="fundo";await i.decode();
+      if(guardada&&!guardada.i.isConnected)URL.revokeObjectURL(guardada.i.src);guardada={k:q,i};return q===k}catch(_){return false}
   }
+  function cobre(){
+    if(guardada?.k!==chaveDe(comeco())){revela();return}
+    clearTimeout(tempo);$("#v-mapa .fundo")?.remove();$("#map").before(guardada.i);$("#v-mapa").classList.add("espera");tempo=setTimeout(revela,6000);
+  }
+  function revela(){
+    const v=$("#v-mapa");if(!v.classList.contains("espera"))return;
+    clearTimeout(tempo);v.classList.remove("espera");tempo=setTimeout(()=>v.querySelector(".fundo")?.remove(),320);
+  }
+  // Guarda o fundo só se o mapa ainda estiver onde abriu e tudo tiver chegado.
+  function guarda(){
+    if(!S.g||exemplo||falhou||gl.isMoving()||!gl.areTilesLoaded()||!cartas.length)return;
+    const k=chaveDe(agora()),u=onde();if(k!==chaveDe(comeco())||guardada?.k===k)return;
+    gl.once("render",()=>gl.getCanvas().toBlob(async b=>{if(!b)return;
+      try{const c=await caches.open(FUNDO);await c.put(u,new Response(b,{headers:{"content-type":"image/jpeg","x-chave":encodeURIComponent(k)}}));
+        const fica=new Set((S.lists||[]).map(l=>l.id));if(fica.size)for(const r of await c.keys())if(!fica.has(r.url.split("/fundo/")[1]?.split("/")[0]))await c.delete(r)}catch(_){}
+    },"image/jpeg",.88));gl.triggerRepaint();
+  }
+  const assenta=()=>gl.once("idle",()=>{acabou=true;revela();setTimeout(()=>quando(guarda),700)});
+  // Monta o mapa por trás da lista, com ninguém mexendo na tela: no toque ele já está pronto, com as fotos.
+  async function prepara(){
+    const v=$("#v-mapa");v.classList.add("adianta");acabou=false;
+    try{if(!estado){liga(comeco());estado="pronto"}else ajusta();
+      atualiza();await new Promise(r=>{gl.once("idle",()=>{acabou=true;revela();r()});setTimeout(r,8000)});
+      // Escondido, o aparelho deixa o desenho para quando a aba aparece, e ela engasga. Ler um ponto obriga a desenhar já.
+      if(S.tab!=="mapa")await new Promise(r=>{gl.once("render",()=>{const c=gl.getCanvas().getContext("webgl2");c?.readPixels(0,0,1,1,c.RGBA,c.UNSIGNED_BYTE,new Uint8Array(4));r()});gl.triggerRepaint();setTimeout(r,1000)});
+      guarda()
+    }finally{if(S.tab!=="mapa")await new Promise(r=>setTimeout(r,300));v.classList.remove("adianta")}
+  }
+  /* Com a listinha já na tela e o celular sem nada para fazer, adianta o que a primeira abertura do mapa vai pedir.
+     Quem economiza dados só baixa ao abrir a aba. */
+  let mexeu=0;for(const e of["pointerdown","pointermove","touchmove","scroll","wheel"])addEventListener(e,()=>{mexeu=Date.now()},{capture:true,passive:true});
+  const parada=async()=>{for(let d;(d=700-(Date.now()-mexeu))>0;)await new Promise(r=>setTimeout(r,d))};
+  function aquece(){
+    if(estado==="simples"||!S.g||!S.mems.some(m=>m.lat!=null))return;
+    const k=chaveDe(comeco());if(k===ultimo)return;ultimo=k;const le=leGuardada(k);if(poupa())return;
+    const vale=()=>ultimo===k&&S.g&&S.tab!=="mapa"&&estado!=="abrindo"&&estado!=="simples";
+    setTimeout(()=>quando(async()=>{
+      if(!vale()||estado==="pronto"&&mapaSig.startsWith(S.g.id+S.mapMode))return;if(!pecas&&!podeGL()){estado="simples";return}
+      try{
+        await traz();await le;await parada();await new Promise(quando);if(vale())await prepara();
+      }catch(e){console.warn("mapa adiantado",e)}
+    }),1000);
+  }
+  // Quem já usou o mapa neste aparelho recebe a biblioteca dele ainda na estante.
+  addEventListener("load",()=>setTimeout(()=>quando(async()=>{try{if(!exemplo&&!poupa()&&!estado&&await caches.has(FUNDO))await traz()}catch(_){}}),1200));
   /* Devolve true quando este mapa cuida da aba. */
   function mostra(){
     if(estado==="simples")return false;
-    if(estado==="pronto"){gl.resize();atualiza();return true}
+    $("#v-mapa").classList.remove("adianta");
+    if(estado==="pronto"){const novo=!mapaSig.startsWith(S.g.id+S.mapMode);if(novo)acabou=false;if(!acabou)cobre();ajusta();atualiza();if(novo)assenta();return true}
     if(!estado){
-      if(!pecas&&!podeGL()){estado="simples";return false}estado="abrindo";
-      // Espera a aba começar a subir: montar o mapa no mesmo instante do toque seguraria o movimento.
-      traz().then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))).then(()=>{liga(S.g?comeco():LONGE);estado="pronto"}).catch(e=>{console.warn("mapa simples",e);estado="simples";$("#v-mapa").classList.remove("novo");$("#map").innerHTML=""}).then(()=>{if(S.tab==="mapa"&&S.g)renderMapa()})}
+      if(!pecas&&!podeGL()){estado="simples";return false}estado="abrindo";cobre();
+      // Tocou antes de a imagem chegar: ela ainda entra, se o mapa não tiver terminado.
+      leGuardada(chaveDe(comeco())).then(ok=>{if(ok&&S.tab==="mapa"&&S.g&&!acabou&&!$("#v-mapa.espera"))cobre()});
+// Montar o mapa no instante do toque seguraria o movimento. Com a imagem no lugar, espera a aba terminar de subir.
+      const sobe=()=>new Promise(r=>$("#v-mapa.espera")&&!reduced()?setTimeout(r,540):requestAnimationFrame(()=>requestAnimationFrame(r)));
+      Promise.all([traz(),sobe()]).then(()=>{liga(S.g?comeco():LONGE);estado="pronto";assenta()}).catch(e=>{console.warn("mapa simples",e);estado="simples";revela();$("#v-mapa").classList.remove("novo");$("#map").innerHTML=""}).then(()=>{if(S.tab==="mapa"&&S.g)renderMapa()})}
     return true;
   }
   return{mostra,aquece,fecha,get novo(){return estado!=="simples"}};

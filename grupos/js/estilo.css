@@ -272,6 +272,9 @@ h2.sec{font:600 28px/36px var(--tit);margin:0;padding:18px 0 0 2px}
 #v-mapa:has(.varias) #map .leaflet-bottom{bottom:calc(110px + var(--alt,86px) + var(--sab))}
 /* ---- mapa novo (js/mapa.js): fotos soltas sobre o fundo e cartões que passam com o dedo ---- */
 [data-tab=mapa] :is(.topo,.tabs,#v-mapa .ctl,#v-mapa .cred,#v-mapa .mapmsg){touch-action:none}#v-mapa :is(.carr,.chips){touch-action:pan-x}#v-mapa.novo #map{overflow:hidden}#v-mapa.novo .maplibregl-canvas{outline:none}#v-mapa.novo .sobre{z-index:4}
+/* A imagem guardada do fundo cobre a espera; "adianta" desenha o mapa com a aba ainda escondida. */
+#v-mapa .fundo{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block}#v-mapa.espera #map{background:none}#v-mapa .maplibregl-canvas{transition:opacity .25s}#v-mapa.espera .maplibregl-canvas{opacity:0;transition:none}
+#v-mapa.adianta[hidden]{display:block!important;visibility:hidden!important;pointer-events:none}
 #v-mapa .palco{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
 #v-mapa.novo{--pe:0px}#v-mapa.aberta{--pe:-122px}#v-mapa.novo :is(.cred,.ctl){transform:translateY(var(--pe));transition:transform .4s cubic-bezier(.2,.75,.2,1)}
 #v-mapa .cred{position:absolute;max-width:calc(100% - 82px);z-index:1;left:10px;bottom:calc(92px + var(--sab));font-size:9.5px;line-height:1.3;color:#6b6457;background:#fffefbb3;border-radius:6px;padding:1px 5px}#v-mapa .cred a{color:inherit;text-decoration:none}
