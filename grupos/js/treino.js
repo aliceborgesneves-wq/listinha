@@ -75,7 +75,7 @@ window.supabase={createClient:()=>Banco.cliente};window.LISTINHA={url:"teste",ke
     {p:1,t:"Aqui ficam as ideias",x:"É tudo o que vocês querem fazer algum dia. Os corações mostram a vontade de cada um.",alvo:()=>q("#v-lista .it"),b:"Próximo"},
     {p:1,t:"Toque no mais",x:"É por ele que entra tudo o que é novo.",alvo:()=>q("#btnMais .bola"),clica:"#btnMais",toca:1,r:40},
     {p:1,t:"Agora toque em Ideia",x:"Ideia é o que vocês ainda querem fazer. Memória é o que já aconteceu.",alvo:()=>q("#livro.aberto #fNew"),toca:1,r:25},
-    {p:1,t:"Toque em Uma ideia",x:"As opções de baixo, como viagem, servem para juntar várias ideias num lugar só.",alvo:ov("#uma"),toca:1,r:14},
+    {p:1,t:"Toque em Uma ideia",x:"A opção de baixo junta várias ideias num lugar só, como uma viagem ou uma festa.",alvo:()=>q("#livro.escolhe #uma"),toca:1,r:20},
     {p:1,t:"Só o nome já basta",x:"Escrevemos um exemplo para você. Toque em Pôr na lista.",alvo:ov("#sv"),toca:1,r:14,leve:1,antes:()=>escreve(q(".ov:not(.indo) #ti"),IDEIA)},
     {p:1,t:"Na dúvida, sorteie",x:"O Sortear escolhe uma ideia da lista por vocês.",alvo:()=>linha(IDEIA)&&q("#fSort"),b:"Próximo",r:14},
     {p:2,t:"Já fizeram? Marque aqui",x:"Toque no quadradinho. A ideia é riscada e vira memória.",alvo:()=>linha(IDEIA)?.querySelector(".ck"),toca:1,r:14},

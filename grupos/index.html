@@ -50,6 +50,7 @@ noCelular.addEventListener?.("change",poeAparencia);poeAparencia();
     <div class="fabs" id="fabs"></div>
     <button class="veu" id="veu" type="button" tabindex="-1" aria-label="Fechar"></button>
     <div class="baloes" id="baloes" role="group" aria-label="Adicionar" inert><button type="button" id="fNew"></button><button type="button" id="fNewM"></button></div>
+    <div class="duas" id="duas" role="group" aria-label="O que vai entrar" inert><button type="button" id="uma"></button><button type="button" id="umaLista"></button></div>
     <nav class="tabs" id="abas" aria-label="Partes da listinha"><i class="mk1"></i></nav>
   </div>
 </div>
@@ -217,7 +218,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2027-01-01-letra-escura";
+const VERSAO="2027-01-01-lista-de-ideias";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -279,11 +280,16 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 /* ---------- render geral ---------- */
 $("#btnVolta").innerHTML=ic("Volta",8);$("#btnBusca").innerHTML=ic("Busca");$("#btnAjustes").innerHTML=ic("Ajustes");
 $("#fNew").innerHTML=ic("Ideia")+"Ideia";$("#fNewM").innerHTML=ic("Memorias")+"Memória";
+$("#uma").innerHTML=ic("Ideia")+"<span><b>Uma ideia</b><small>Um jantar, um passeio, um filme</small></span>";$("#umaLista").innerHTML=traco("Lista")+"<span><b>Uma lista de ideias</b><small>Viagem, festa, casa, o que for</small></span>";
 $("#abas").insertAdjacentHTML("beforeend",[["lista","Lista","Lista"],["mapa","Mapa","Mapa"],0,["mem","Memorias","Memórias"],["retro","Retro","Retrô"]].map(x=>x?`<button class="tb" data-tab="${x[0]}" type="button">${traco(x[1])}<span>${x[2]}</span></button>`:`<button class="mais" id="btnMais" type="button" aria-expanded="false" aria-controls="baloes" aria-label="Adicionar ideia ou memória"><span class="bola">${ic("Mais",9)}</span></button>`).join(""));
 document.querySelectorAll(".tb").forEach(b=>b.addEventListener("click",()=>vaiTab(b.dataset.tab)));
 $("#btnMais").onclick=e=>{if(ready())baloes(!$("#livro").classList.contains("aberto"),!e.detail)};
 $("#veu").onclick=()=>baloes(false,true);
-$("#fNew").onclick=e=>{nasce=e.currentTarget.getBoundingClientRect();nasce.el=$("#btnMais");baloes(false);S.tab==="lista"&&maiorAberta()?openItemForm():openTipo()};$("#fNewM").onclick=e=>{nasce=e.currentTarget.getBoundingClientRect();nasce.el=$("#btnMais");baloes(false);openMemForm(null,null)};
+// Dentro de uma lista de ideias só cabe ideia. Fora dela, os balões dão lugar às duas opções.
+const doBalao=(e,abre)=>{nasce=e.currentTarget.getBoundingClientRect();nasce.el=$("#btnMais");baloes(false);abre()};
+$("#fNew").onclick=e=>{if(S.tab==="lista"&&maiorAberta())doBalao(e,()=>openItemForm());else escolheIdeia()};
+$("#uma").onclick=e=>doBalao(e,()=>openItemForm());$("#umaLista").onclick=e=>doBalao(e,openNovaLista);
+$("#fNewM").onclick=e=>{nasce=e.currentTarget.getBoundingClientRect();nasce.el=$("#btnMais");baloes(false);openMemForm(null,null)};
 
 function renderAll(){
   const hub=!S.g,livro=$("#livro"),vh=$("#v-hub");
@@ -507,7 +513,7 @@ function openItemForm(it){
   const por=new Set(e.suggested_ids||[]);
   const quem=[...S.membros.map(m=>[m.id,m.name]),...[...por].filter(i=>!membro(i)).map(i=>[i,nomeDe(i)])];
   const html=`<label class="f" for="ti">O que entra na lista?</label><input class="t" id="ti" value="${esc(e.title)}" maxlength="140" autofocus placeholder="Ex.: Comer no japonês da Liberdade">
-  <label class="f">Categoria</label>${catPickHtml(e.category_id,g?catsDe(g):S.cats)}
+  <label class="f">Categoria</label>${catPickHtml(e.category_id,g?[...new Set([...catsDe(g),...S.cats.filter(c=>c.id!==g.category_id)])]:S.cats)}
   ${gs.length?`<label class="f">Onde fica</label>${seg("pai",[["","Na lista"],...gs.map(x=>[x.id,x.title])],paiDe(e)?.id||"")}`:""}
   ${it?"":`<label class="f">Sua vontade</label><div class="hearts row" id="hearts"></div>`}
   <label class="f">Quem sugeriu</label><div class="seg" id="by" role="group">${quem.map(([i,n])=>`<button type="button" data-q="${esc(i)}" aria-pressed="${por.has(i)}">${esc(n)}</button>`).join("")}<button type="button" data-q="outro" aria-pressed="${!!outro}">Outra pessoa</button></div><input class="t" id="byo" value="${esc(outro)}" maxlength="60" placeholder="Quem foi?" aria-label="Nome de quem sugeriu" autocomplete="off" style="margin-top:6px${outro?"":";display:none"}">

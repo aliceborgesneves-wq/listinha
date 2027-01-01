@@ -211,11 +211,17 @@ async function vaiTab(t){
 }
 function baloes(v,foco){
   const l=$("#livro");if(v===l.classList.contains("aberto"))return;
-  l.classList.toggle("aberto",v);const b=$("#btnMais"),g=$("#baloes");b.setAttribute("aria-expanded",String(v));b.setAttribute("aria-label",v?"Fechar":"Adicionar ideia ou memória");g.inert=!v;
+  l.classList.toggle("aberto",v);l.classList.remove("escolhe");$("#duas").inert=true;const b=$("#btnMais"),g=$("#baloes");b.setAttribute("aria-expanded",String(v));b.setAttribute("aria-label",v?"Fechar":"Adicionar ideia ou memória");g.inert=!v;
   if(v){$("#abas").classList.remove("curta");const c=R(b),cx=c.x+c.w/2,cy=c.y+c.h/2;
     g.querySelectorAll("button").forEach((e,i)=>{const q=R(e);A(e,[{opacity:0,transform:TR(cx-q.x-q.w/2,cy-q.y-q.h/2,.2)},{opacity:1,offset:.25},{opacity:1,transform:"none"}],{duration:620,delay:i*55,easing:mola})});
     if(foco)g.querySelector("button").focus({preventScroll:true})}
   else if(foco)b.focus({preventScroll:true});
+}
+// Tocou em Ideia: Ideia e Memória dão lugar a Uma ideia e Uma lista de ideias, que saem de dentro do balão tocado.
+function escolheIdeia(){
+  const d=$("#duas"),o=R($("#fNew"));$("#livro").classList.add("escolhe");$("#baloes").inert=true;d.inert=false;
+  d.querySelectorAll("button").forEach((e,i)=>{const q=R(e);A(e,[{opacity:0,transform:TR(o.x+o.w/2-q.x-q.w/2,o.y+o.h/2-q.y-q.h/2,.3)},{opacity:1,offset:.3},{opacity:1,transform:"none"}],{duration:520,delay:(1-i)*50,easing:mola})});
+  $("#uma").focus({preventScroll:true});
 }
 
 /* ---------- a capa cresce e vira o cabeçalho; ao fechar, volta para o lugar ---------- */

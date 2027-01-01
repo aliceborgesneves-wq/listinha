@@ -140,6 +140,9 @@ img{max-width:100%;-webkit-user-drag:none}i{font-style:normal}a{color:var(--ink)
 .veu{position:absolute;inset:0;z-index:6;width:100%;border:0;background:#fffdf8b8;opacity:0;pointer-events:none;cursor:default;transition:opacity .28s}.aberto .veu{opacity:1;pointer-events:auto}.aberto .fabs{opacity:0;pointer-events:none}
 .baloes{position:absolute;z-index:8;left:50%;bottom:calc(98px + var(--sab));translate:-50% 0;display:grid;grid-template-columns:1fr 1fr;gap:10px;visibility:hidden;opacity:0;transition:opacity .18s,visibility 0s .18s}.aberto .baloes{visibility:visible;opacity:1;transition:none}
 .baloes button{min-width:124px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 18px 0 15px;border:0;font-size:15.5px;font-weight:500;white-space:nowrap;background:var(--k);border-radius:25px 25px 7px 25px;box-shadow:inset 0 1px 0 #ffffff8c,0 0 0 1px #2c2f3a17,0 16px 24px -12px #32313b80}.baloes button+button{background:var(--kl);border-radius:25px 25px 25px 7px}.baloes .ic{width:20px;height:20px}
+.escolhe .baloes{visibility:hidden;opacity:0;transition:none}
+.duas{position:absolute;z-index:8;left:16px;right:16px;max-width:420px;margin:0 auto;bottom:calc(98px + var(--sab));display:grid;gap:10px;visibility:hidden;opacity:0;transition:opacity .18s,visibility 0s .18s}.escolhe .duas{visibility:visible;opacity:1;transition:none}
+.duas button{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 18px;border:1.5px solid var(--ink);border-radius:20px;background:var(--liso);text-align:left;box-shadow:0 14px 22px -14px #32313b80}.duas button+button{background:var(--k)}.duas .ic{width:22px;height:22px}.duas b,.duas small{display:block;line-height:1.35}.duas b{font-size:16px}.duas small{font-size:13px;color:#45474f}
 @media(max-width:379px){.tabs{grid-template-columns:1fr 1fr 56px 1fr 1fr;padding-inline:5px}.tb{font-size:12.5px}.bola{width:48px;height:48px}.fabs{right:16px}}
 
 /* ---- controles ---- */
@@ -454,7 +457,7 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 [data-tab=dentro] .tt h1{font-size:20.5px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
 [data-tab=dentro] #v-lista{--fim:calc(92px + var(--sab));padding-top:var(--alto,calc(72px + var(--sat)));padding-bottom:calc(116px + var(--sab))}
 .abrindo{position:absolute;inset:0;z-index:6;background:var(--desk);pointer-events:none}
-.tipos{display:grid;grid-template-columns:1fr 1fr;gap:9px}.btn.tipo{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:58px;padding:8px 14px;text-align:left}.tipo .ic{flex:none;width:23px;height:23px}.tipo b{font-size:16px;font-weight:600}.tipo small{font-weight:400}.tipos .tipo{background:var(--kl)}
+.poe{display:flex;gap:6px}.poe .t{flex:1}.postas{list-style:none;margin:0;padding:0}.postas li{display:flex;align-items:center;min-height:46px;border-bottom:1px dashed var(--risca);font-family:var(--tit);font-weight:600;font-size:16px;line-height:1.3}.postas span{flex:1;min-width:0;padding:6px 0;overflow-wrap:anywhere}.postas button{flex:none;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center}.postas .ic{width:16px;height:16px}
 @media(min-width:700px){[data-tab=dentro] .topo{padding-left:var(--lado);padding-right:var(--lado)}}
 
 /* ---- excluir: segurar um caderninho, ele sai da estante e o balão aparece embaixo ---- */
