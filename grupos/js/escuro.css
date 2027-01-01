@@ -31,7 +31,7 @@ html[data-escuro] [data-tab=lista] .hfoto{border-color:var(--moldura);background
 html[data-escuro] .nib{mix-blend-mode:normal;background:var(--c)}
 html[data-escuro] .logo [stroke="#2c2f3a"]{stroke:var(--ink)}
 html[data-escuro] .logo [stroke="#FFD666"]{stroke:var(--mel);stroke-opacity:1}
-html[data-escuro] .tgr path{stroke:var(--mel)}
+html[data-escuro] .tgr path{stroke:var(--mel)}html[data-escuro] #v-mem .tgr path{stroke:color-mix(in srgb,var(--k) 44%,#000)}
 html[data-escuro] .ranos [aria-pressed=true]:after{background:var(--mel)}
 html[data-escuro] .ranos button{color:var(--muted)}html[data-escuro] .ranos [aria-pressed=true]{color:var(--ink)}
 html[data-escuro] .bar span{color:#ffd98a}
