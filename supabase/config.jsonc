@@ -460,6 +460,8 @@
   "functions": {
     // Quem abre um link de memória não tem conta: o código do link é a chave.
     "memoria": { "verify_jwt": false },
+    // Quem chama é o banco, com a senha de private.push_config.
+    "avisos": { "verify_jwt": false },
   },
 
   "edge_runtime": {

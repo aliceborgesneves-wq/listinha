@@ -13,6 +13,8 @@ Caderno de ideias e memórias em listinhas privadas: do casal, da família, dos 
 - `grupos/js/mapa.js`: a aba Mapa, com fotos e cartões. A biblioteca e o primeiro pedaço do fundo são adiantados com a lista na tela (`aquece`), menos para quem economiza dados. O fundo é desenhado pelo MapLibre com dados do OpenFreeMap (`tiles.openfreemap.org`), gratuito, sem conta e sem garantia de funcionamento. Aparelho sem WebGL 2 fica no mapa simples, com o Leaflet, em `index.html`
 - `grupos/js/fotos.js`: fotos guardadas no aparelho, por listinha. Some ao sair da conta, ao sair da listinha e quando a foto é apagada
 - `grupos/js/treino.js`, `treino.css` e `grupos/treino/`: o tutorial da primeira vez. É o próprio app numa moldura (`?treino`), com banco de exemplo só na memória. Abre sozinho para conta nova (`tutorial` nos dados da conta: `ver` ou `visto`) e fica em Meu perfil. Mudou uma tela que aparece nele, rode `test:tutorial`
+- `grupos/js/avisos.js`: o sininho, ligar a notificação no celular, escolher o que chega e abrir o lugar certo quando a pessoa toca (`#ir/...`)
+- `supabase/functions/avisos`: manda as notificações, cifradas, para Google, Apple, Mozilla e Microsoft
 - `grupos/js/escuro.css`: o modo escuro. A escolha (Claro, Escuro ou Igual ao celular) fica em Meu perfil, vale só no aparelho e começa em Claro. Cor nova no `estilo.css` ou no `treino.css` pede a versão escura aqui; as do mapa ficam em `mapa.js`
 - `grupos/config.js`: qual banco a versão em grupos usa.
 - `supabase/migrations`: tabelas, regras de acesso e funções. `supabase/voltar`: como desfazer
@@ -43,6 +45,7 @@ npm run test:capa         # capa da retrospectiva: com foto, sem foto, nome comp
 npm run test:tutorial    # tutorial: conta nova, convite, pular, rever e nada no banco
 npm run test:escuro      # modo escuro: escolher, reabrir sem piscar claro, seguir o celular e contraste das telas
 npm run test:selecao     # segurar não marca texto de azul; escrever e copiar seguem funcionando
+npm run test:avisos      # avisos: quem recebe, textos, datas, envio cifrado, sininho e o toque na notificação
 npm run test:convivencia # site atual e grupos no mesmo banco, entrada das memórias e volta
 npm run test:migracao    # ida e volta da atualização sobre linhas antigas inventadas
 ```
@@ -62,6 +65,17 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - Qualquer integrante que vê a memória pode criar. Desliga quem criou ou um administrador. Para de abrir se quem criou sair da listinha.
 - Para publicar, nesta ordem: migração `20261230000000_links.sql`, função `memoria` (com `verify_jwt` desligado, porque quem abre não tem conta), Worker, endereço do Worker em `grupos/config.js` e só então o site.
 - O Worker está no ar como `memoria`, na conta Cloudflare da Alice: `https://memoria.listinha-app.workers.dev`. Mudou `cloudflare/worker.js`, precisa subir de novo; não sai sozinho com o site.
+
+## Avisos
+
+- Quem cria cada aviso é o banco, com o texto pronto (`private.tell` para o que alguém faz, `private.dated` para datas). O sininho e o celular dizem a mesma coisa. O texto do comentário nunca vai no aviso.
+- Quem fez não recebe. Quem só vê "daqui pra frente" não recebe do que não enxerga. Apagou a ideia ou a memória, o aviso some.
+- Ideias e memórias esperam 2 minutos: várias seguidas da mesma pessoa viram um aviso só. Das 23h às 8h (Brasília) o celular fica quieto e toca às 8h; o sininho mostra na hora.
+- Datas saem a partir das 10h: véspera, aniversários (sem o ano; 29/2 cai no 28) e retrospectivas. A do mês sai no último dia dele e a do ano em 31/12, às 18h; nesse dia a de dezembro sai às 10h.
+- Quem some recebe um lembrete aos 3, 7, 14 e 30 dias, e depois mais nenhum.
+- No iPhone só funciona com a Listinha na tela de início (iOS 16.4 ou mais novo), e a pergunta tem que vir de um toque.
+- Para publicar, nesta ordem: migração `20270103000000_avisos.sql`; função `avisos` (com `verify_jwt` desligado); `update private.push_config set url = '<endereço da função>'`; uma chamada à função, que cria as chaves e guarda em `private.push_config`; a chave `publica` de lá em `push`, no `grupos/config.js`; e só então o site. A privada não sai do banco. Sem `push`, o app mostra só o sininho.
+- Para calar tudo sem desfazer nada: `update private.push_config set url = null`. Para desfazer: `supabase/voltar/20270103000000_avisos.sql`.
 
 ## Regras da Fase 1
 
@@ -96,4 +110,4 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - Cores: 12, em `CORES` (`grupos/js/grupos.js`), no `estilo.css` e na regra do banco. Cor nova entra primeiro no banco. Desfaz com `supabase/voltar/20261230230000_cores.sql`.
 - Para desfazer: `supabase/voltar/20261229000000_curtidas.sql` (só as curtidas) e depois `supabase/voltar/20261228000000_memorias.sql`, antes de `private.return_legacy` ou da volta da Fase 1.
 
-Ficam para depois: foto de capa em ideia, copiar uma memória maior inteira, IA, notificações, "nesse dia" e widgets (Fase 4), cobrança (Fase 5), entrar com Google ou Apple.
+Ficam para depois: foto de capa em ideia, copiar uma memória maior inteira, IA, "nesse dia" e widgets (Fase 4), cobrança (Fase 5), entrar com Google ou Apple.
