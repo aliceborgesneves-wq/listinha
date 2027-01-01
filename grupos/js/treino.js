@@ -75,7 +75,7 @@ window.supabase={createClient:()=>Banco.cliente};window.LISTINHA={url:"teste",ke
     {p:1,t:"Aqui ficam as ideias",x:"É tudo o que vocês querem fazer algum dia. Os corações mostram a vontade de cada um.",alvo:()=>q("#v-lista .it"),b:"Próximo"},
     {p:1,t:"Toque no mais",x:"É por ele que entra tudo o que é novo.",alvo:()=>q("#btnMais .bola"),clica:"#btnMais",toca:1,r:40},
     {p:1,t:"Agora toque em Ideia",x:"Ideia é o que vocês ainda querem fazer. Memória é o que já aconteceu.",alvo:()=>q("#livro.aberto #fNew"),toca:1,r:25},
-    {p:1,t:"Toque em Uma ideia",x:"A opção de baixo junta várias ideias num lugar só, como uma viagem ou uma festa.",alvo:()=>q("#livro.escolhe #uma"),toca:1,r:20},
+    {p:1,t:"Toque em Uma ideia",x:"A opção de baixo junta várias ideias num lugar só, como uma viagem ou uma festa.",alvo:()=>q("#livro.escolhe #uma"),toca:1,r:20,cima:1},
     {p:1,t:"Só o nome já basta",x:"Escrevemos um exemplo para você. Toque em Pôr na lista.",alvo:ov("#sv"),toca:1,r:14,leve:1,antes:()=>escreve(q(".ov:not(.indo) #ti"),IDEIA)},
     {p:1,t:"Na dúvida, sorteie",x:"O Sortear escolhe uma ideia da lista por vocês.",alvo:()=>linha(IDEIA)&&q("#fSort"),b:"Próximo",r:14},
     {p:2,t:"Já fizeram? Marque aqui",x:"Toque no quadradinho. A ideia é riscada e vira memória.",alvo:()=>linha(IDEIA)?.querySelector(".ck"),toca:1,r:14},
@@ -129,7 +129,7 @@ window.supabase={createClient:()=>Banco.cliente};window.LISTINHA={url:"teste",ke
     const c=cena.getBoundingClientRect(),w=bal.offsetWidth,h=bal.offsetHeight,s=PASSOS[n];
     if(!s.alvo){bal.style.transform=`translate(${(c.width-w)/2}px,${Math.max(14,(c.height-h)*.46)}px)`;return}
     const f=caixa,cx=f.x+f.w/2,x=Math.max(14,Math.min(c.width-w-14,cx-w/2)),emCima=f.y,emBaixo=c.height-f.y-f.h,folga=h+30;
-    const cima=emBaixo<folga&&emCima>emBaixo;let y=cima?f.y-h-18:f.y+f.h+18;y=Math.max(10,Math.min(c.height-h-10,y));
+    const cima=(s.cima&&emCima>=folga)||emBaixo<folga&&emCima>emBaixo;let y=cima?f.y-h-18:f.y+f.h+18;y=Math.max(10,Math.min(c.height-h-10,y));
     bal.classList.toggle("cima",cima);bal.classList.toggle("baixo",!cima);
     // Alvo grande demais para caber o balão fora dele: o balão entra na borda de baixo, sem bico.
     bal.querySelector(".bico").style.cssText=`left:${Math.max(28,Math.min(w-28,cx-x))}px;${Math.max(emCima,emBaixo)<folga?"display:none":""}`;
