@@ -107,7 +107,7 @@ test("fases 2 e 3",{timeout:150000},async t=>{
   });
   await passo("7. linha do tempo, uma a uma, juntar e soltar",async()=>{
     ok(await alice.from("memories").insert([{listinha_id:l,title:"Show no parque",date:"2026-05-02"},{listinha_id:l,title:"Feira de domingo",date:"2026-05-10"}]));await atualiza(pa);await pa.getByText("Show no parque").waitFor();
-    A.equal(await pa.locator("#v-mem [data-mem]").count(),2);await shot(pa,"12-aba-memorias");await b(pa,"Uma a uma").click();A.equal(await pa.locator("#v-mem [data-mem]").count(),5);await b(pa,"Tudo").click();
+    A.equal(await pa.locator("#v-mem [data-mem]:not(.gs)").count(),2);A.equal(await pa.locator(".gcard .gs[data-mem]").count(),3);await shot(pa,"12-aba-memorias");await b(pa,"Uma a uma").click();A.equal(await pa.locator("#v-mem [data-mem]").count(),5);await b(pa,"Tudo").click();
     await pa.locator(".gcard").click();await b(pa,"Juntar as que já existem").click();await pa.locator(".lin",{hasText:"Show no parque"}).click();await b(pa,"Salvar").click();await pa.getByText("4 memórias dentro").first().waitFor();
     await b(pa,"Desfazer memória maior").click();await b(pa,"Desfazer").click();await pa.getByText("Pronto. As memórias").waitFor();A.equal(await pa.locator("#v-mem [data-mem]").count(),5);await pa.getByText("Foi uma viagem inteira?").waitFor();
   });

@@ -338,7 +338,7 @@ function openMemory(id,de){
     const cobre=b=>b?.querySelector(".cover")||b,um=()=>ov.querySelector('.gal .um [data-v]'),d=cobre(de);
     if(naTela(d)&&d.querySelector("img")&&um()&&naTela(um())&&voar(d,um(),500))[...ov.querySelectorAll(".pg>*:not(.gal)")].forEach((e,k)=>A(e,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:380,delay:160+Math.min(k,8)*28}));
     else entraPagina(ov);
-    ov._sai=()=>{const h=um(),serve=x=>naTela(x)&&x.querySelector("img"),fora=serve(d)?d:[...document.querySelectorAll(`.corpo:not([hidden]) [data-mem="${CSS.escape(id)}"],.full [data-mem="${CSS.escape(id)}"]`)].filter(x=>!ov.contains(x)).map(cobre).filter(serve).at(-1);
+    ov._sai=()=>{const h=um(),serve=x=>naTela(x)&&x.querySelector("img")&&!x.closest(".gs:not(.vez)"),fora=serve(d)?d:[...document.querySelectorAll(`.corpo:not([hidden]) [data-mem="${CSS.escape(id)}"],.full [data-mem="${CSS.escape(id)}"]`)].filter(x=>!ov.contains(x)).map(cobre).filter(serve).at(-1);
       if(!(de&&fora&&h&&naTela(h)&&voar(h,fora,440)))voo?.fim();saiSuave(ov)};
   });
 }
@@ -450,12 +450,34 @@ function openColForm(c){
       comBotao(ev.currentTarget,"Salvando…",async()=>{await save("collections",o,c||undefined);close();await loadAll();if(!c)openColecao(o.id)},er)};
   });
 }
-// Na aba Memórias o ano já está escrito em cima, então o período vai sem ele.
+/* Cartão da memória maior: o nome e a fileira de miniaturas ficam parados, e a foto grande é que troca. Arrastar a foto passa
+   da capa para cada memória de dentro; a miniatura leva direto, e tocar na que está marcada volta para a capa. Embaixo do nome
+   aparece qual memória está à vista. Na aba Memórias o ano já está escrito em cima, então o período vai sem ele. */
 function colCard(c,semAno){
   const fs=filhas(c),m=comoMem(c),f=m.media.filter(x=>x.kind==="photo").length,tem=temImg(capaMedia(m));
-  return `<button class="gcard" type="button" data-col="${esc(c.id)}"><span class="cover">${tem?imgF(chaveThumb(capaMedia(m)),capaStyle(capaOf(m))):`<span aria-hidden="true">${ic("Memorias",4)}</span>`}<span class="etq">memória maior</span></span>
-  <span class="ct"><b>${esc(c.title)}</b><small>${esc([semAno?periodo(c).replace(/ de \d{4}$/,""):periodo(c),pl(fs.length,"memória dentro","memórias dentro"),f?pl(f,"foto","fotos"):""].filter(Boolean).join(" · "))}</small>
-  ${fs.length?`<span class="minis" aria-hidden="true">${fs.slice(0,5).map(x=>{const k=capaMedia(x);return `<i>${temImg(k)?imgF(chaveThumb(k)):(cat(x.category_id)?esc(cat(x.category_id).emoji):ic("Memorias",5))}</i>`}).join("")}${fs.length>5?`<i>+${fs.length-5}</i>`:""}</span>`:""}</span></button>`;
+  const um=c.starts_on||fs.map(x=>x.date).filter(Boolean).sort()[0],diaDe=d=>{const n=d?Math.round((parseD(d)-parseD(um))/864e5)+1:0;return n>0&&n<=60?`Dia ${n}`:d?fmtShort(d):""};
+  return `<div class="gcard" role="group" aria-label="${esc(c.title)}" data-gc="${esc(c.id)}"><div class="folhas"><button class="gs vez" type="button" data-col="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"><span class="cover">${tem?imgF(chaveThumb(capaMedia(m)),capaStyle(capaOf(m)),' draggable="false"'):`<span aria-hidden="true">${ic("Memorias",4)}</span>`}</span></button>${fs.map(x=>`<button class="gs" type="button" data-mem="${esc(x.id)}" aria-label="${esc(x.title)}" data-leg="${esc([diaDe(x.date),x.title].filter(Boolean).join(" · "))}">${memCover(x)}</button>`).join("")}</div><span class="etq">memória maior</span>
+  <button class="ct" type="button" data-col="${esc(c.id)}"><b>${esc(c.title)}</b><span class="lg"><small>${esc([semAno?periodo(c).replace(/ de \d{4}$/,""):periodo(c),pl(fs.length,"memória dentro","memórias dentro"),f?pl(f,"foto","fotos"):""].filter(Boolean).join(" · "))}</small><small class="leg"></small></span></button>
+  ${fs.length?`<div class="minis" aria-hidden="true">${fs.map(x=>{const k=capaMedia(x);return `<button type="button" tabindex="-1">${temImg(k)?imgF(chaveThumb(k),"",' draggable="false"'):(cat(x.category_id)?esc(cat(x.category_id).emoji):ic("Memorias",5))}</button>`}).join("")}</div>`:""}</div>`;
+}
+// Onde cada memória maior parou, para dado novo ou troca de aba não devolver a pessoa para a capa.
+const folhaVez=new Map();
+const olhoFolhas=new ResizeObserver(es=>es.forEach(({target:t})=>{if(t.clientWidth)t._volta?.()}));
+function ligaFolhas(g){
+  const r=g.querySelector(".folhas"),fs=[...r.children],ms=[...g.querySelectorAll(".minis button")],lg=g.querySelector(".lg"),leg=g.querySelector(".leg"),id=g.dataset.gc;let n=0,p=null;if(!ms.length)return;
+  const marca=i=>{if(i===n)return;n=i;folhaVez.set(id,fs[i].dataset.mem||"");fs.forEach((f,k)=>f.classList.toggle("vez",k===i));ms.forEach((b,k)=>b.classList.toggle("on",k===i-1));lg.classList.toggle("com",!!i);if(i){leg.textContent=fs[i].dataset.leg;if(!reduced())leg.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:260,easing:"ease-out"})}
+    const b=ms[i-1],t=b?.parentElement;if(t)t.scrollTo({left:b.offsetLeft+b.offsetWidth/2-t.clientWidth/2,behavior:suave()})};
+  const vai=(i,como=suave())=>r.scrollTo({left:fs[i].offsetLeft,behavior:como});
+  r._volta=()=>{const i=Math.max(0,fs.findIndex(f=>f.dataset.mem&&f.dataset.mem===folhaVez.get(id)));vai(i,"instant");marca(i)};
+  r.addEventListener("scroll",()=>{if(r.clientWidth)marca(Math.max(0,Math.min(fs.length-1,Math.round(r.scrollLeft/r.clientWidth))))},{passive:true});
+  ms.forEach((b,i)=>b.onclick=()=>vai(n===i+1?0:i+1));
+  // O dedo usa a rolagem do aparelho. Com o mouse, arrastar faz o mesmo, e soltar não abre a memória.
+  r.onpointerdown=e=>{p=e.pointerType==="mouse"&&!e.button?{x:e.clientX,s:r.scrollLeft,n,d:0}:null};
+  r.onpointermove=e=>{if(!p)return;p.d=e.clientX-p.x;if(!p.foi&&Math.abs(p.d)>6){p.foi=true;r.setPointerCapture(e.pointerId);r.classList.add("pega")}if(p.foi)r.scrollLeft=p.s-p.d};
+  const larga=()=>{const q=p;p=null;if(!q?.foi)return;const i=Math.abs(q.d)>40&&n===q.n?n-Math.sign(q.d):n;vai(Math.max(0,Math.min(fs.length-1,i)));r._arrastou=true;setTimeout(()=>{r._arrastou=false},0);setTimeout(()=>{if(!p)r.classList.remove("pega")},reduced()?0:450)};
+  r.onpointerup=r.onpointercancel=larga;
+  r.addEventListener("click",e=>{if(r._arrastou){e.preventDefault();e.stopPropagation()}},true);
+  olhoFolhas.observe(r);r._volta();
 }
 function openColecao(id){
   const acha=()=>colDe(id);if(!acha())return;
@@ -522,6 +544,7 @@ function renderMem(){
   el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{if(S.memMode===b.dataset.md)return;S.memMode=b.dataset.md;mesAlvo=null;el.scrollTop=0;renderMem();rolou();el.querySelector(`[data-md="${S.memMode}"]`)?.focus({preventScroll:true});desdobra(el.querySelectorAll(".card,.gcard"))});
   el.querySelectorAll("[data-mem]").forEach(b=>{b.onclick=()=>openMemory(b.dataset.mem,b);olho.observe(b)});
   el.querySelectorAll("[data-col]").forEach(b=>b.onclick=()=>openColecao(b.dataset.col));
+  olhoFolhas.disconnect();el.querySelectorAll(".gcard").forEach(ligaFolhas);
   el.querySelectorAll("[data-ir]").forEach(b=>b.onclick=()=>{const i=+b.dataset.ir,s=el.querySelectorAll(".mg")[i],r=el.querySelector(".regua");mesAlvo=i;reguaRola();
     el.scrollTo({top:i?Math.max(0,s.offsetTop-r.offsetHeight-parseFloat(getComputedStyle(r).top)-6):0,behavior:suave()})});
   const cc=el.querySelector("#cc");if(cc)cc.onclick=()=>openColForm(null);
@@ -534,7 +557,7 @@ function revelaMem(el){
   olhoMem?.disconnect();olhoMem=new IntersectionObserver(es=>{let n=0;for(const x of es){if(!x.isIntersecting)continue;const e=x.target;olhoMem.unobserve(e);memVistos.add(e._k);
     if(e.matches(".tgr"))e.classList.add("v");else{e.classList.remove("espera");A(e,[{opacity:0,transform:"translateY(30px)"},{opacity:1,offset:.45},{opacity:1,transform:"none"}],{duration:600,delay:Math.min(n++,5)*60})}}},{root:el,rootMargin:"0px 0px -4% 0px"});
   const fim=el.getBoundingClientRect().bottom;
-  el.querySelectorAll(".cards>*").forEach(e=>{e._k=S.g?.id+(e.dataset.mem||e.dataset.col);if(memVistos.has(e._k))return;
+  el.querySelectorAll(".cards>*").forEach(e=>{e._k=S.g?.id+(e.dataset.mem||e.dataset.gc);if(memVistos.has(e._k))return;
     if(reduced()||!el.clientHeight||e.getBoundingClientRect().top<fim)memVistos.add(e._k);else{e.classList.add("espera");olhoMem.observe(e)}});
   el.querySelectorAll(".tgr").forEach(e=>{e._k=S.g?.id+S.memMode+e.closest(".mg").dataset.k;if(reduced()||memVistos.has(e._k))e.classList.add("v","ja");else olhoMem.observe(e)});
 }
