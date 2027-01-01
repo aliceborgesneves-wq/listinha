@@ -266,7 +266,9 @@ const Mapa=(()=>{
   }
   function revela(){
     const v=$("#v-mapa");if(!v.classList.contains("espera"))return;
-    clearTimeout(tempo);v.classList.remove("espera");tempo=setTimeout(()=>v.querySelector(".fundo")?.remove(),320);
+    clearTimeout(tempo);v.classList.remove("espera");
+    // A imagem só sai com o mapa já inteiro na frente dela, por mais devagar que o aparelho esteja.
+    const tira_=n=>{const c=v.querySelector(".maplibregl-canvas");if(n&&c&&getComputedStyle(c).opacity<1)tempo=setTimeout(tira_,120,n-1);else v.querySelector(".fundo")?.remove()};tempo=setTimeout(tira_,450,20);
   }
   // Guarda o fundo só se o mapa ainda estiver onde abriu e tudo tiver chegado.
   function guarda(){
@@ -309,14 +311,13 @@ const Mapa=(()=>{
   function mostra(){
     if(estado==="simples")return false;
     $("#v-mapa").classList.remove("adianta");
-    if(estado==="pronto"){const novo=!mapaSig.startsWith(S.g.id+S.mapMode);if(novo)acabou=false;if(!acabou)cobre();ajusta();atualiza();if(!caiu)cai(220);if(novo)assenta();return true}
+    if(estado==="pronto"){const novo=!mapaSig.startsWith(S.g.id+S.mapMode);if(novo)acabou=false;if(!acabou)cobre();ajusta();atualiza();if(!caiu)cai(40);if(novo)assenta();return true}
     if(!estado){
       if(!pecas&&!podeGL()){estado="simples";return false}estado="abrindo";cobre();
       // Tocou antes de a imagem chegar: ela ainda entra, se o mapa não tiver terminado.
       leGuardada(chaveDe(comeco())).then(ok=>{if(ok&&S.tab==="mapa"&&S.g&&!acabou&&!$("#v-mapa.espera"))cobre()});
-// Montar o mapa no instante do toque seguraria o movimento. Com a imagem no lugar, espera a aba terminar de subir.
-      const sobe=()=>new Promise(r=>$("#v-mapa.espera")&&!reduced()?setTimeout(r,540):requestAnimationFrame(()=>requestAnimationFrame(r)));
-      Promise.all([traz(),sobe()]).then(()=>{liga(S.g?comeco():LONGE);estado="pronto";assenta()}).catch(e=>{console.warn("mapa simples",e);estado="simples";revela();$("#v-mapa").classList.remove("novo");$("#map").innerHTML=""}).then(()=>{if(S.tab==="mapa"&&S.g)renderMapa()})}
+      // Espera só a aba começar a subir: as fotos caem junto com a chegada dela, com a imagem ainda no lugar do fundo.
+      traz().then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))).then(()=>{liga(S.g?comeco():LONGE);estado="pronto";assenta()}).catch(e=>{console.warn("mapa simples",e);estado="simples";revela();$("#v-mapa").classList.remove("novo");$("#map").innerHTML=""}).then(()=>{if(S.tab==="mapa"&&S.g)renderMapa()})}
     return true;
   }
   return{mostra,aquece,fecha,get novo(){return estado!=="simples"}};
