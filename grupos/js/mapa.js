@@ -1,14 +1,14 @@
 "use strict";
 /* A aba Mapa: fundo em cores calmas e as fotos nos lugares. Abre com a região que tem mais lugares inteira à vista.
    De longe as fotos se juntam; da altura de uma cidade para perto, cada lugar tem a sua, sem uma esconder a outra.
-   Tocar numa foto abre embaixo o cartão dela, e passar o cartão leva ao próximo. Tocar fora da foto fecha.
+   Tocar numa foto abre embaixo o cartão dela, e passar o cartão leva o mapa junto, sempre com a foto no meio. Tocar fora da foto fecha.
    O fundo é desenhado pelo MapLibre (vendor/) com dados do OpenFreeMap, que não pede conta nem chave.
    Em aparelho que não abre esse desenho, fica o mapa simples do index.html, com o Leaflet. */
 const Mapa=(()=>{
   const LL=o=>[o.lng,o.lat],R=Math.PI/180;
   const km=(a,b)=>{const x=(b[0]-a[0])*R*Math.cos((a[1]+b[1])/2*R),y=(b[1]-a[1])*R;return Math.hypot(x,y)*6371};
   const PT=(ll,p)=>({type:"Feature",properties:p,geometry:{type:"Point",coordinates:ll}});
-  let gl=null,estado="",palco,tira,todosB,pins=[],sel=null,cartas=[],atual=-1,aberta=false,temTira=false,todos=false,rodando=0,ultT=0,zc=0,marcas="",cidade=false,tam=1,mundo=null,largo=0,alto=0;
+  let gl=null,estado="",palco,tira,todosB,pins=[],sel=null,cartas=[],atual=-1,aberta=false,indo=-1,temTira=false,todos=false,rodando=0,ultT=0,zc=0,marcas="",cidade=false,tam=1,mundo=null,largo=0,alto=0;
   // Desta altura para perto os lugares não se juntam mais: cabe uma cidade inteira na tela.
   const CIDADE=9.5;
 
@@ -49,7 +49,6 @@ const Mapa=(()=>{
 
   /* ---------- câmera ---------- */
   const dur=ms=>reduced()?0:ms;
-  function voa(c,z,ms){gl.stop();gl.flyTo({center:c,zoom:z,offset:[0,-60],duration:dur(ms),curve:1.25,essential:true})}
   const merc=ll=>{const s=Math.sin(ll[1]*R);return[(ll[0]+180)/360,.5-Math.log((1+s)/(1-s))/(4*Math.PI)]};
   // Centro e zoom que deixam os lugares inteiros à vista, longe do cabeçalho e da barra. Não precisa do mapa pronto.
   function vista(ps,{max=14.6,lado=56}={}){
@@ -68,11 +67,15 @@ const Mapa=(()=>{
     pins.forEach(p=>p.el.remove());sel=null;
     pins=gs.map((g,i)=>{
       const o=g[0],b=document.createElement("button");b.type="button";b.className="pino "+TINT[catIdx(o.category_id)%4];
-      // No mesmo lugar, a mais recente fica na frente e as duas seguintes atrás, em V. Com duas, só a da direita.
-      const atras=(q,lado)=>q?`<span class="pf tras ${lado} ${TINT[catIdx(q.category_id)%4]}">${bolaMapa(q,f)}</span>`:"";
-      b.classList.toggle("multi",!!g[1]);b.innerHTML=`<span class="pp">${g[2]?atras(g[1],"esq")+atras(g[2],"dir"):atras(g[1],"dir")}<span class="pf fr">${bolaMapa(o,f)}</span><b class="qt" hidden></b></span><em class="rot">${esc(g[1]?nomeLugar(g):(o.place_name||"").trim()||o.title)}</em>`;
-      const p={g,ll:LL(o),el:b,i,x:0,y:0,ox:0,oy:0,rx:0,ry:0,vx:0,vy:0,lider:null,k:0,novo:true,turma:[]};b.onclick=ev=>{ev.stopPropagation();tocaPino(p)};palco.append(b);return p});
+      b.innerHTML=`<span class="pp">${g.map(q=>`<span class="pf ${TINT[catIdx(q.category_id)%4]}">${bolaMapa(q,f)}</span>`).join("")}<b class="qt" hidden></b></span>`;
+      const p={g,ll:LL(o),el:b,i,x:0,y:0,ox:0,oy:0,rx:0,ry:0,vx:0,vy:0,lider:null,k:0,novo:true,turma:[],fotos:[...b.querySelectorAll(".pf")]};poeFrente(p,0);b.onclick=ev=>{ev.stopPropagation();tocaPino(p)};palco.append(b);return p});
     hidrata(palco);
+  }
+  /* No mesmo lugar, a memória escolhida fica na frente e duas aparecem atrás, em V: a seguinte à esquerda e a anterior
+     à direita. Sem escolha, a da frente é a mais recente. Com duas, a outra fica à direita. */
+  function poeFrente(p,j){
+    if(p.j===j)return;p.j=j;const n=p.g.length,esq=n>2?(j+1)%n:-1,dir=n>2?(j?j-1:2):n>1?1-j:-1;
+    p.fotos.forEach((e,i)=>{const c=e.classList;c.toggle("fr",i===j);c.toggle("tras",i!==j);c.toggle("esq",i===esq);c.toggle("dir",i===dir);c.toggle("oc",i!==j&&i!==esq&&i!==dir)});
   }
   function junta(parado){
     const z=zc=gl.getZoom(),e=512*2**z,lid=[],f=S.mapMode==="fomos";
@@ -92,7 +95,7 @@ const Mapa=(()=>{
       if(p.n!==n||b.hidden!==(!!p.lider||n<2)){p.n=n;b.hidden=!!p.lider||n<2;b.textContent=n}p.el.tabIndex=p.lider?-1:0;p.el.setAttribute("aria-hidden",String(!!p.lider));
       p.el.setAttribute("aria-label",p.turma.length?`${pl(p.turma.length+1,"lugar","lugares")} juntos, aproximar`:p.g[1]?`${nomeLugar(p.g)}, ${quantos(p.g,f)}`:p.g[0].title);
       p.el.style.zIndex=p===sel?900:p.lider?50-Math.min(p.k,40):Math.max(100,400-p.i)}
-    nomes(lid);if(parado)vagas(lid);acorda();
+    if(parado)vagas(lid);acorda();
   }
   // Empurra de leve as fotos que se cobririam, só o bastante para dar para ver e tocar em todas.
   function afasta(ps){
@@ -106,18 +109,8 @@ const Mapa=(()=>{
   }
   // Refazer os nomes do fundo é pesado: só com o mapa parado, nunca no meio do movimento.
   function vagas(lid){
-    const fs=lid.map(p=>{const a=gl.project(p.ll),l=p.ox||p.oy?gl.unproject([a.x+p.ox,a.y+p.oy]).toArray():p.ll;return PT(l.map(v=>+v.toFixed(5)),{v:p===sel?"vaga-sel":p.turma.length||p.semrot?"vaga-so":"vaga"})}),m=JSON.stringify(fs);
+    const fs=lid.map(p=>{const a=gl.project(p.ll),l=p.ox||p.oy?gl.unproject([a.x+p.ox,a.y+p.oy]).toArray():p.ll;return PT(l.map(v=>+v.toFixed(5)),{v:p===sel||p.turma.length?"vaga-g":"vaga"})}),m=JSON.stringify(fs);
     if(m!==marcas&&gl.getSource("vagas")){marcas=m;gl.getSource("vagas").setData({type:"FeatureCollection",features:fs})}
-  }
-  // O nome embaixo da foto só aparece onde não encosta em outra foto nem em outro nome.
-  const medidas=new WeakMap();
-  function nomes(lid){
-    const bate=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1],ok=[],caixas=lid.map(p=>{const r=(p.g[1]||p.turma.length?38:30)*tam,x=p.m[0]+p.ox,y=p.m[1]+p.oy;return[p,[x-r,y-r,x+r,y+r]]});
-    for(const p of lid){
-      const e=p.rot||=p.el.querySelector(".rot");let q=medidas.get(e);
-      if(!q){const g=document.createRange();g.selectNodeContents(e);const z=g.getBoundingClientRect();q=[z.width/2+2,z.height];if(z.width)medidas.set(e,q)}
-      const x=p.m[0]+p.ox,y=p.m[1]+p.oy+4+(p.g[1]?37:27)*tam,b=[x-q[0],y,x+q[0],y+q[1]],livre=p===sel||!caixas.some(([o,c])=>o!==p&&bate(b,c))&&!ok.some(c=>bate(b,c));
-      p.semrot=!livre;p.el.classList.toggle("semrot",!livre);if(livre&&!p.turma.length)ok.push(b)}
   }
   function quadro(t){
     const dt=Math.min(.034,Math.max(.001,(t-ultT)/1e3)),W=largo,H=alto;ultT=t;let vivo=false;
@@ -148,25 +141,30 @@ const Mapa=(()=>{
     const w=passo(),m=tira.scrollLeft/w,k=Math.round(m);
     for(let i=Math.max(0,k-2);i<=Math.min(cartas.length-1,k+2);i++){const b=tira.children[i],d=Math.max(-1,Math.min(1,i-m)),im=b.querySelector("img");b.style.setProperty("--d",Math.abs(d).toFixed(3));if(im)im.style.translate=`${(d*-16).toFixed(1)}px 0`}
   }
-  function escolhe(i){atual=i;sel=cartas[i].p;junta(true);leva(sel)}
-  // Só mexe no mapa se a foto estiver escondida atrás do cartão, do cabeçalho ou de uma turma.
+  function escolhe(i){
+    const c=cartas[i];if(sel&&sel!==c.p)poeFrente(sel,0);atual=i;sel=c.p;poeFrente(sel,c.j);junta();leva(sel)}
+  // A foto escolhida vai sempre para o meio da parte livre do mapa, entre o cabeçalho e o cartão.
   function leva(p){
-    const a=gl.project(p.ll),W=largo,x=a.x+p.ox,y=a.y+p.oy,topo=$("#mapChips").getBoundingClientRect().bottom-palco.getBoundingClientRect().top,pe=tira.offsetTop;
-    if(!p.lider&&!p.turma.length&&x>36&&x<W-76&&y>topo+40&&y<pe-46)return;
-    const longe=km(gl.getCenter().toArray(),p.ll)>40;todosAceso(false);voa(p.ll,Math.max(longe?11.5:CIDADE+.3,gl.getZoom()),longe?1500:800);
+    const a=gl.project(p.ll),x=a.x+p.ox,y=a.y+p.oy,topo=$("#mapChips").getBoundingClientRect().bottom-palco.getBoundingClientRect().top,meio=(topo+tira.offsetTop)/2+8,d=Math.hypot(x-largo/2,y-meio);
+    const solto=!p.lider&&!p.turma.length;if(solto&&d<6&&!gl.isMoving()){junta(true);return}
+    const longe=km(gl.getCenter().toArray(),p.ll)>40,offset=[0,meio-alto/2];todosAceso(false);gl.stop();
+    if(longe)gl.flyTo({center:p.ll,zoom:Math.max(11.5,gl.getZoom()),offset,duration:dur(1300),curve:1.25,essential:true});
+    else gl.easeTo({center:solto?gl.unproject([x,y]):p.ll,zoom:solto?gl.getZoom():Math.max(CIDADE+.3,gl.getZoom()),offset,duration:dur(Math.min(700,380+d*.5)),easing:t=>1-(1-t)**3,essential:true});
   }
   function mostraCarta(i){
     if(i<0)return;const era=aberta;if(!temTira)montaTira();
     aberta=true;tira.inert=false;$("#v-mapa").classList.add("aberta");
     if(era)vai(i);else{tira.scrollLeft=i*passo();inclina()}escolhe(i);
   }
-  function fecha(){if(!aberta)return;aberta=false;atual=-1;sel=null;tira.inert=true;$("#v-mapa").classList.remove("aberta");junta(!gl.isMoving())}
-  function parou(){if(!aberta)return;const k=Math.max(0,Math.min(cartas.length-1,Math.round(tira.scrollLeft/passo())));if(cartas[k]&&k!==atual)escolhe(k)}
-  function vai(i){tira.scrollTo({left:i*passo(),behavior:reduced()?"auto":"smooth"})}
+  function fecha(){if(!aberta)return;const sai=sel;indo=-1;aberta=false;atual=-1;sel=null;tira.inert=true;if(sai)poeFrente(sai,0);$("#v-mapa").classList.remove("aberta");junta(!gl.isMoving())}
+  // A troca acontece assim que o cartão passa da metade, sem esperar ele parar.
+  function segue(){if(!aberta||indo>=0)return;const k=Math.max(0,Math.min(cartas.length-1,Math.round(tira.scrollLeft/passo())));if(cartas[k]&&k!==atual)escolhe(k)}
+  // Quando é o app que leva a tira até um cartão, os do caminho não contam.
+  function vai(i){if(Math.abs(tira.scrollLeft-i*passo())<2)return;indo=i;tira.scrollTo({left:i*passo(),behavior:reduced()?"auto":"smooth"})}
   const todosAceso=v=>{todos=v;todosB.setAttribute("aria-pressed",String(v));todosB.setAttribute("aria-label",v?"Voltar para perto":"Ver todos os lugares")};
   // Memórias do mesmo lugar ficam uma ao lado da outra.
   function fazCartas(f){
-    const perto=new Set(regiao());cartas=[...pins].sort((a,b)=>perto.has(b)-perto.has(a)||a.i-b.i).flatMap(p=>p.g.map(o=>({o,p})));
+    const perto=new Set(regiao());cartas=[...pins].sort((a,b)=>perto.has(b)-perto.has(a)||a.i-b.i).flatMap(p=>p.g.map((o,j)=>({o,p,j})));
     temTira=false;tira.innerHTML="";tira.hidden=!cartas.length;$("#v-mapa").classList.toggle("vazio",!cartas.length);
   }
   // Os cartões só são montados no primeiro toque numa foto: a aba abre mais leve.
@@ -181,16 +179,16 @@ const Mapa=(()=>{
     const casa=$("#map"),v=$("#v-mapa"),svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
     gl=new maplibregl.Map({container:casa,style:estilo(),...cam,minZoom:1.5,maxZoom:18.5,attributionControl:false,dragRotate:false,pitchWithRotate:false,fadeDuration:160,refreshExpiredTiles:false,pixelRatio:Math.min(2,devicePixelRatio||1)});
     gl.touchZoomRotate.disableRotation();gl.touchPitch.disable();gl.keyboard.disableRotation();v.classList.add("novo");
-    const vaga=(w,h)=>({width:w,height:h,data:new Uint8Array(w*h*4)});gl.on("styleimagemissing",e=>{const m={vaga:[104,116],"vaga-so":[58,58],"vaga-sel":[110,144]}[e.id];if(m&&!gl.hasImage(e.id))gl.addImage(e.id,vaga(...m))});
+    const vaga=(w,h)=>({width:w,height:h,data:new Uint8Array(w*h*4)});gl.on("styleimagemissing",e=>{const m={vaga:[58,58],"vaga-g":[84,84]}[e.id];if(m&&!gl.hasImage(e.id))gl.addImage(e.id,vaga(...m))});
     palco=document.createElement("div");palco.className="palco";casa.append(palco);largo=casa.clientWidth;alto=casa.clientHeight;
     casa.insertAdjacentHTML("beforeend",`<small class="cred"><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>, dados do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small>`);
     v.insertAdjacentHTML("beforeend",`<div class="ctl"><button type="button" class="tudo">${svg("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5")}</button><div><button type="button" aria-label="Aproximar">${svg("M12 5v14M5 12h14")}</button><button type="button" aria-label="Afastar">${svg("M5 12h14")}</button></div></div><div class="carr" role="group" aria-label="Lugares, deslize para o lado" hidden inert></div>`);
     const [t,mais,menos]=v.querySelectorAll(".ctl button");todosB=t;tira=v.querySelector(".carr");todosAceso(false);
     const zoom=d=>gl.zoomTo(gl.getZoom()+d,{duration:dur(380),essential:true});mais.onclick=()=>zoom(1);menos.onclick=()=>zoom(-1);
     t.onclick=()=>{todosAceso(!todos);enquadra(todos?pins:regiao(),1300,todos?{lado:74}:{})};
-    let espera_;tira.onclick=e=>{if(e.target===tira)fecha()};tira.addEventListener("scroll",()=>{if(!temTira)return;inclina();clearTimeout(espera_);espera_=setTimeout(parou,130)},{passive:true});
+    let espera_;tira.onclick=e=>{if(e.target===tira)fecha()};tira.addEventListener("scroll",()=>{if(!temTira)return;inclina();segue();clearTimeout(espera_);espera_=setTimeout(()=>{indo=-1;segue()},130)},{passive:true});tira.addEventListener("touchstart",()=>{indo=-1},{passive:true});
     // No computador, a rodinha do mouse em cima dos cartões passa um de cada vez.
-    let roda=0;tira.addEventListener("wheel",e=>{if(Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;e.preventDefault();const ag=Date.now(),i=Math.round(tira.scrollLeft/passo())+Math.sign(e.deltaY);if(ag-roda<350||!cartas[i])return;roda=ag;vai(i)},{passive:false});
+    let roda=0;tira.addEventListener("wheel",e=>{if(Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;e.preventDefault();const ag=Date.now(),i=Math.round(tira.scrollLeft/passo())+Math.sign(e.deltaY);if(ag-roda<350||!cartas[i])return;roda=ag;vai(i);escolhe(i)},{passive:false});
     gl.on("move",()=>{if(Math.abs(gl.getZoom()-zc)>.12)junta();quadro(performance.now())});gl.on("moveend",()=>{junta(true);quadro(performance.now())});gl.on("click",fecha);gl.on("resize",()=>quadro(performance.now()));
     gl.on("load",()=>{marcas="";junta(true)});gl.on("error",e=>console.warn("mapa",e.error?.message||e));
     new ResizeObserver(()=>{largo=casa.clientWidth;alto=casa.clientHeight;if(largo){gl.resize();quadro(performance.now());if(aberta)tira.scrollLeft=atual*passo()}}).observe(casa);
@@ -210,11 +208,11 @@ const Mapa=(()=>{
     if(novos)fecha();fazPinos(juntaLugares(os),f);fazCartas(f);marcas="";
     // Só chegou um dado novo: troca as fotos no lugar, sem mexer no mapa nem fechar o cartão aberto.
     const i=era?cartas.findIndex(c=>c.o.id===era):-1;
-    if(i>=0){atual=i;sel=cartas[i].p;montaTira();tira.scrollLeft=i*passo();inclina()}else fecha();
+    if(i>=0){atual=i;sel=cartas[i].p;poeFrente(sel,cartas[i].j);montaTira();tira.scrollLeft=i*passo();inclina()}else fecha();
     if(novos){todosAceso(false);if(cartas.length)enquadra(regiao(),0);else gl.jumpTo(LONGE)}
     junta(true);quadro(performance.now());
     $("#mapMsg").innerHTML=os.length?"":semLugar(f);if(!novos||!cartas.length)return;
-    pins.filter(p=>!p.fora&&!(p.lider&&p.k>2)).sort((a,b)=>a.x-b.x).slice(0,24).forEach((p,i)=>{A(p.el.lastChild,[{opacity:0},{}],{duration:260,delay:360+i*22});A(p.el.firstChild,[{opacity:0,transform:"translateY(-36px) scale(.5)"},{opacity:1,offset:.3},{opacity:1,transform:"none"}],{duration:560,delay:60+i*22,easing:mola})});
+    pins.filter(p=>!p.fora&&!(p.lider&&p.k>2)).sort((a,b)=>a.x-b.x).slice(0,24).forEach((p,i)=>{A(p.el.firstChild,[{opacity:0,transform:"translateY(-36px) scale(.5)"},{opacity:1,offset:.3},{opacity:1,transform:"none"}],{duration:560,delay:60+i*22,easing:mola})});
   }
 
   // Trocar entre claro e escuro redesenha o fundo; as fotos ficam onde estão.

@@ -33,7 +33,8 @@ for(const [W,H] of [[390,844],[320,568],[820,1180]])test(`mapa, ${W}x${H}`,{time
   A.deepEqual(await p.locator(".mct b").allTextContents(),["Piquenique","Café de novo","Primeiro café","Praça","Padaria A","Padaria B","Viagem"],"a região vem antes da viagem, da mais nova para a mais antiga");
   let a=await agora();A.equal(a.cartao,"Piquenique");await livre("abre");
   await passa(.8,.2);a=await agora();A.equal(a.cartao,"Café de novo");A.equal(a.foto,"Café, 2 memórias");await livre("passou");await shot("2-passou");
-  await passa(.8,.2);A.equal((await agora()).cartao,"Primeiro café");await passa(.2,.8);A.equal((await agora()).cartao,"Café de novo");
+  A.equal(await p.locator(".rot").count(),0);const frente=()=>p.locator(".pino.sel").evaluate(e=>[...e.querySelectorAll(".pf")].findIndex(x=>x.classList.contains("fr")));A.equal(await frente(),0);
+  await passa(.8,.2);A.equal((await agora()).cartao,"Primeiro café");A.equal(await frente(),1,"a do cartão vem para a frente");await passa(.2,.8);A.equal((await agora()).cartao,"Café de novo");
   // Ver todos junta São Paulo numa foto só; tocar nela aproxima e separa
   await p.tap("#v-mapa .tudo");await p.waitForTimeout(2600);await shot("3-todos");A.equal(await p.locator(".pino:not(.atr)").count(),2);A.equal(await p.locator(".pino.lid .qt").textContent(),"6");
   await p.locator(".pino.lid .fr").tap();await p.waitForTimeout(2200);A.ok(await p.locator(".pino:not(.atr)").count()>2,"a turma se separa");
