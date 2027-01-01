@@ -1,4 +1,4 @@
-// Aba Memórias: régua dos meses, ano em cima do primeiro mês, cartões sem fundo, claro e escuro, celular e iPad.
+// Aba Memórias: régua dos meses, ano em cima do primeiro mês, cartões brancos, claro e escuro, celular e iPad.
 // Com FOTOS=pasta guarda as telas; com CENAS=pasta usa as fotos .jpg dela.
 const test=require("node:test"),A=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const {chromium}=require("playwright"),{createClient}=require("@supabase/supabase-js");
@@ -26,7 +26,7 @@ test("régua dos meses",{timeout:110000},async t=>{
   const p=await abre(390,780);await foto(p,"claro");
   A.deepEqual(await p.locator(".mg").evaluateAll(s=>s.map(e=>(e.querySelector(".sec")?.textContent||"")+" "+e.querySelector(".tgr").textContent.trim())),["2026 Dezembro"," Novembro"," Outubro"," Agosto"," Junho","2025 Dezembro"," Setembro"," Março","2024 Julho"]);
   A.deepEqual(await vez(p),["Dezembro de 2026","2026",true]);A.equal(await larga(p),0);
-  A.equal(await p.locator("#v-mem .card").first().evaluate(e=>getComputedStyle(e).backgroundColor),"rgba(0, 0, 0, 0)","cartão sem o branco");
+  A.equal(await p.locator("#v-mem .card").first().evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(252, 252, 250)","cartão com o branco");
   A.equal(await p.locator("#v-mem .card b").evaluateAll(b=>b.filter(e=>e.scrollWidth>e.clientWidth+1).length),0,"nome cortado");
   // Tocar no mês leva até ele, e o título fica logo abaixo da régua.
   await p.locator('[data-ir="5"].rm').evaluate(e=>e.click());await p.waitForTimeout(1300);A.deepEqual(await vez(p),["Dezembro de 2025","2025",true]);

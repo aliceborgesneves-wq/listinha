@@ -194,7 +194,7 @@ dl.det{margin:8px 0 2px;display:grid;grid-template-columns:31px 1fr}dl.det>*{bor
 .frente{min-height:44px;padding:0 8px;border:0;background:none;font-size:14px;color:#4c4f59;text-decoration:underline;text-decoration-color:#2c2f3a40;text-underline-offset:3px;white-space:nowrap}.punho{width:44px;height:50px;padding:0;border:0;background:none;display:grid;place-items:center;touch-action:none;cursor:grab;color:var(--muted)}
 
 /* ---- memórias: o desenho de hoje, com movimento ---- */
-/* ---- aba Memórias: régua dos meses, ano em cima do primeiro mês e cartão sem fundo, só com a foto ---- */
+/* ---- aba Memórias: régua dos meses, ano em cima do primeiro mês e nome da memória inteiro ---- */
 #v-mem{--m:16px;padding-top:0;padding-left:var(--m);padding-right:var(--m)}#v-mem:before{content:"";display:block;height:calc(72px + var(--sat))}[data-tab=mem] .topo{padding-right:16px}
 .modos{position:relative;display:grid;grid-template-columns:repeat(3,1fr);max-width:460px;margin:8px 0 4px;padding:4px;border-radius:25px;background:var(--liso);box-shadow:0 0 0 1px #2c2f3a1f}
 .modos .pil{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/3);border-radius:21px;background:var(--k)}
@@ -208,7 +208,7 @@ dl.det{margin:8px 0 2px;display:grid;grid-template-columns:31px 1fr}dl.det>*{bor
 .mg{padding:4px 0 14px}.cab{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}.cab small{font-size:13.5px;color:var(--muted);white-space:nowrap}
 h2.sec{font:600 28px/36px var(--tit);margin:0;padding:18px 0 0 2px}
 #v-mem .tgr{padding:16px 0 0;font-size:34px;line-height:1.25}#v-mem .sec+.cab .tgr{padding-top:8px}#v-mem .tgr span{margin-left:4px}#v-mem .tgr.ja path{transition:none}
-#v-mem .cards{gap:18px 12px}#v-mem .card{background:none;box-shadow:none;overflow:visible}#v-mem .card .cover{border-radius:8px;box-shadow:var(--leve)}#v-mem .card .ct{padding:8px 2px 0}#v-mem .card b{white-space:normal;overflow-wrap:break-word;text-wrap:pretty}#v-mem .espera{opacity:0}
+#v-mem .card .ct{padding:7px 10px 10px}#v-mem .card b{white-space:normal;overflow-wrap:break-word;text-wrap:pretty}#v-mem .espera{opacity:0}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 /* Em coluna, a capa fica encostada no topo. Sem isso, o botão centraliza o conteúdo e sobra uma faixa branca em cima quando o cartão ao lado é mais alto. */
 .card{background:var(--paper);border:0;box-shadow:var(--leve);border-radius:8px;padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;min-width:0;transition:transform .3s var(--solta),box-shadow .3s}.card:active,.gcard:active,.menor:active{transform:scale(.98)}
