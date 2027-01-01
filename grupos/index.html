@@ -201,7 +201,7 @@ async function carrega(){
         /* Os dados chegam no meio da abertura do caderninho: espera a animação acabar
            para desenhar a lista, senão o iPhone engasga no meio do movimento. */
         if(fimAbre){const t0=Date.now();while(fimAbre&&Date.now()-t0<1200)await espera(40);if(!meu())return}
-        S.ready=true;S.failed=false;renderAll();
+        S.ready=true;S.failed=false;renderAll();chegaIr(true);
         const novas=await signMissing([S.g.cover_path,...S.mems.flatMap(x=>x.media.flatMap(y=>[y.id,y.thumb]))]);if(novas&&meu())renderAll();
         if(meu()){adianta();limpaFotos(gid,S.mems)}
         if(meu()&&await encolhe([S.g.cover_path])&&meu())renderAll();
@@ -210,14 +210,14 @@ async function carrega(){
   }catch(e){if(meu()){if(!ready()){S.failed=true;renderAll()}else toast("Sem internet agora. Mostrando o que já tinha carregado.")}}
 }
 function startRealtime(){
-  sb.channel("listinha").on("postgres_changes",{event:"*",schema:"public"},()=>{if(S.g)scheduleLoad(500)}).subscribe();
+  sb.channel("listinha").on("postgres_changes",{event:"*",schema:"public"},m=>{if(m.table==="notices"){carregaAvisos();if(!S.g)scheduleLoad(500)}else if(S.g)scheduleLoad(500)}).subscribe();
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")scheduleLoad(100)});
   setInterval(()=>{if(document.visibilityState==="visible"&&!stack.length)scheduleLoad(0)},60e3);
 }
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2027-01-01-regua";
+const VERSAO="2027-01-01-regua2";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -949,5 +949,6 @@ function openRaffle(){
 <script src="js/ordem-ideias.js"></script>
 <script src="js/vitrine.js"></script>
 <script src="js/excluir.js"></script>
+<script src="js/avisos.js"></script>
 <script src="js/grupos.js"></script>
 </body></html>
