@@ -72,7 +72,7 @@ function telaNovaSenha(){
     el.querySelector("#fs").onsubmit=ev=>{ev.preventDefault();const v=el.querySelector("#pw").value,er=el.querySelector("#er");if(v.length<8){er.textContent=ERROS["Password should"];return}
       comBotao(el.querySelector("#ir"),"Salvando…",async()=>{const {error}=await sb.auth.updateUser({password:v});if(error)throw error;toast("Senha trocada.");await entrou()},er)}});
 }
-async function logout(){await soltaPush();try{localStorage.removeItem(HUBG+S.me);apagaDados();await caches.delete(CAPAS);await apagaFotos()}catch(_){}await sb.auth.signOut({scope:"local"});location.hash="";location.reload()}
+async function logout(){await soltaPush();try{localStorage.removeItem(HUBG+S.me);apagaDados();await caches.delete(CAPAS);await caches.delete(FUNDO);await apagaFotos()}catch(_){}await sb.auth.signOut({scope:"local"});location.hash="";location.reload()}
 
 /* ---------- perfil ---------- */
 async function fotoPequena(src,w,h,k){

@@ -64,6 +64,7 @@ async function limpaFotos(gid,mems){
   try{const fica=new Set(mems.flatMap(m=>m.media.flatMap(x=>[x.id,x.thumb,"m:"+(x.thumb||x.id)]))),c=await caches.open(FOTOS+gid);
     for(const q of await c.keys()){const k=decodeURIComponent(new URL(q.url).pathname.slice(6));if(!fica.has(k)){locais.delete(k);await c.delete(q)}}}catch(_){}
 }
+const FUNDO="fundo-do-mapa-1";
 async function apagaFotos(fica=[]){try{for(const n of await caches.keys())if(n.startsWith(FOTOS)&&!fica.includes(n.slice(FOTOS.length))){lidas.delete(n.slice(FOTOS.length));await caches.delete(n)}}catch(_){}}
 
 /* ---------- adiantar ---------- */
