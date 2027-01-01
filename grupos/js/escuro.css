@@ -71,7 +71,6 @@ html[data-escuro] .rver{color:var(--desk)}
 html[data-escuro] :is(#v-mapa,#map){background:var(--desk)}
 html[data-escuro] #v-mapa .cred{color:var(--muted);background:color-mix(in srgb,var(--desk) 70%,transparent)}
 html[data-escuro] #v-mapa .cred a{color:inherit}
-html[data-escuro] #v-mapa .rot{color:var(--ink);text-shadow:0 0 3px var(--desk),0 0 3px var(--desk),0 0 5px var(--desk),0 1px 2px var(--desk)}
 html[data-escuro] :is(.mkf>.qt,#v-mapa .pino .qt){color:var(--desk);border-color:var(--desk)}
 html[data-escuro] #v-mapa .ctl div button+button{border-color:var(--fio)}
 /* mapa simples (Leaflet) */
