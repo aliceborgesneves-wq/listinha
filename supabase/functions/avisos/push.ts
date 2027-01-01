@@ -20,6 +20,10 @@ export async function cifra(texto: string, p256dh: string, auth: string, par?: C
   return cola(sal, new Uint8Array([0, 0, 16, 0, meu.length]), meu, corpo);
 }
 export type Vapid = { publica: string; privada: string; site: string };
+export async function novasChaves() {
+  const k = await S.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]) as CryptoKeyPair;
+  return { publica: b64(await S.exportKey("raw", k.publicKey)), privada: (await S.exportKey("jwk", k.privateKey)).d! };
+}
 export async function assina(endpoint: string, v: Vapid) {
   const p = deB64(v.publica), chave = await S.importKey("jwk", { kty: "EC", crv: "P-256", x: b64(p.slice(1, 33)), y: b64(p.slice(33)), d: v.privada }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   const parte = (o: unknown) => b64(T.encode(JSON.stringify(o)));

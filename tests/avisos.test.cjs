@@ -52,7 +52,7 @@ test("quem recebe o quê",{timeout:60000},async t=>{
   await t.test("cada um só vê e só marca os seus, e ninguém inventa aviso",async()=>{
     A.equal(ok(await fora.from("notices").select("id")).length,0);const [n]=await avisos(ana,"comentario");
     A.equal(ok(await rui.from("notices").update({read_at:new Date().toISOString()}).eq("id",n.id).select("id")).length,0);err(await ana.from("notices").update({title:"x"}).eq("id",n.id),"42501");err(await ana.from("notices").insert({user_id:rui.uid,kind:"ideia",title:"x",body:"x"}),"42501");
-    for(const f of ["claim_pushes","forget_pushes"])err(await ana.rpc(f,f==="claim_pushes"?{p_token:"x"}:{p_endpoints:[]}),"42501");err(await cli(PUB).from("notices").select("id"),"42501");err(await cli(PUB).rpc("seen"),"42501");
+    for(const f of ["claim_pushes","forget_pushes","push_keys"])err(await ana.rpc(f,f==="forget_pushes"?{p_endpoints:[]}:{p_token:"x"}),"42501");err(await cli(PUB).from("notices").select("id"),"42501");err(await cli(PUB).rpc("seen"),"42501");
     err(await ana.rpc("save_push",{p_endpoint:"https://exemplo.test/x",p_p256dh:"A".repeat(87),p_auth:"A".repeat(22)}),"APARELHO");err(await ana.rpc("save_push",{p_endpoint:"https://fcm.googleapis.com.mal.test/x",p_p256dh:"A".repeat(87),p_auth:"A".repeat(22)}),"APARELHO");
     err(await ana.from("profiles").update({birthday:"13-01"}).eq("id",ana.uid),"birthday");err(await ana.from("notice_prefs").insert({user_id:rui.uid,off:["ideia"]}),"42501");
   });
@@ -95,20 +95,22 @@ test("avisos de data",{timeout:60000},async t=>{
 
 test("envio para o celular",{timeout:60000},async t=>{
   const {responde}=await import("../supabase/functions/avisos/index.ts"),[ana,rui]=await Promise.all(["Noa","Ivo"].map(conta)),l=ok(await ana.rpc("create_listinha",{p_name:"Nós",p_color:"sun"}));await entra(ana,l,rui);
-  const v=await wc.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]),vapid={publica:b64(await wc.subtle.exportKey("raw",v.publicKey)),privada:(await wc.subtle.exportKey("jwk",v.privateKey)).d,site:"https://exemplo.test/listinha/grupos/"};
-  const token=sql("select token from private.push_config"),caixa=[],resposta=new Map(),env={url:URL_,chave:SECRET,vapid,manda:async(u,o)=>{caixa.push([u,o]);return new Response(null,{status:resposta.get(u)?.shift()??201})}};
+  const site="https://exemplo.test/listinha/grupos/",guardadas=sql("select publica||' '||privada from private.push_config");sql("update private.push_config set publica=null,privada=null");t.after(()=>{if(guardadas){const [p,d]=guardadas.split(" ");sql(`update private.push_config set publica='${p}',privada='${d}'`)}});
+  const token=sql("select token from private.push_config"),caixa=[],resposta=new Map(),env={url:URL_,chave:SECRET,site,manda:async(u,o)=>{caixa.push([u,o]);return new Response(null,{status:resposta.get(u)?.shift()??201})}};
   const chama=(t=token)=>responde(new Request("http://x/",{method:"POST",headers:{"x-avisos":t}}),env),tudo=()=>sql(`update notices set due_at=now()-interval '1 second' where sent_at is null and user_id in ('${ana.uid}','${rui.uid}')`);
   const ap=await aparelho(),velho=await aparelho(),E=n=>`https://fcm.googleapis.com/fcm/send/${n}-${id}`;
   // O banco local não chama ninguém: aqui quem chama a função é o teste. Outras contas do banco ficam de fora.
   sql(`update notices set sent_at=now() where sent_at is null; delete from private.push_devices; update private.push_config set url='http://127.0.0.1:9/'`);t.after(()=>sql("update private.push_config set url=null"));
   ok(await ana.rpc("save_push",{p_endpoint:E("a"),p_p256dh:ap.p256dh,p_auth:ap.segredo}));ok(await ana.rpc("save_push",{p_endpoint:E("velho"),p_p256dh:velho.p256dh,p_auth:velho.segredo}));resposta.set(E("velho"),[410]);
   ok(await rui.from("items").insert({listinha_id:l,title:"Café às cegas"}));A.equal((await chama("errada")).status,403);
+  A.equal(sql("select count(*) from private.push_config where publica is null"),"1","senha errada não cria chave");
   await chama();A.equal(caixa.length,0,"a ideia espera 2 minutos");tudo();
+  const publica=sql("select publica from private.push_config"),chaveV=await wc.subtle.importKey("raw",de(publica),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
   A.deepEqual(await(await chama()).json(),{foram:1,mortos:1});A.equal(caixa.length,2);
   const [,o]=caixa.find(([u])=>u===E("a")),msg=await abre(ap,o.body);A.equal(msg.web_push,8030);A.equal(msg.notification.title,"Ivo adicionou uma ideia");A.match(msg.notification.navigate,new RegExp(`^https://exemplo.test/listinha/grupos/#ir/l/${l}/i/`));
-  const [,tk,k]=o.headers.authorization.match(/^vapid t=(.+), k=(.+)$/),[h,c,s]=tk.split(".");A.equal(k,vapid.publica);A.ok(await wc.subtle.verify({name:"ECDSA",hash:"SHA-256"},v.publicKey,de(s),new TextEncoder().encode(h+"."+c)));A.equal(JSON.parse(Buffer.from(c,"base64url")).aud,"https://fcm.googleapis.com");
+  const [,tk,k]=o.headers.authorization.match(/^vapid t=(.+), k=(.+)$/),[h,c,s]=tk.split(".");A.equal(k,publica);A.ok(await wc.subtle.verify({name:"ECDSA",hash:"SHA-256"},chaveV,de(s),new TextEncoder().encode(h+"."+c)));A.equal(JSON.parse(Buffer.from(c,"base64url")).aud,"https://fcm.googleapis.com");
   A.equal(sql(`select count(*) from private.push_devices where user_id='${ana.uid}'`),"1","o aparelho que sumiu foi esquecido");
-  caixa.length=0;tudo();await chama();A.equal(caixa.length,0,"não repete");
+  caixa.length=0;tudo();await chama();A.equal(caixa.length,0,"não repete");A.equal(sql("select publica from private.push_config"),publica,"a chave não muda");
   // Falha passageira tenta de novo uma vez.
   ok(await rui.from("items").insert({listinha_id:l,title:"Outra"}));tudo();resposta.set(E("a"),[503]);A.equal((await(await chama()).json()).foram,1);A.equal(caixa.length,2);
   // Quem desmarcou não recebe, mas o sininho guarda. Lido antes de sair também não toca.

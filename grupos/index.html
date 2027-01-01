@@ -16,6 +16,17 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..600&family=Klee+One:wght@600&display=swap">
 <link rel="preload" href="fonte/letra-da-listinha.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/estilo.css">
+<link rel="stylesheet" href="js/escuro.css">
+<script>
+/* Aparência: claro (o de sempre), escuro ou celular, que segue o ajuste do aparelho. Fica só neste aparelho e entra
+   antes do primeiro desenho, para a tela não piscar clara. As cores estão em js/escuro.css. */
+const APARENCIA="listinha-aparencia",noCelular=matchMedia("(prefers-color-scheme:dark)");
+let aparencia="claro";try{const v=localStorage.getItem(APARENCIA);if(v==="escuro"||v==="celular")aparencia=v}catch(_){}
+const escuro=()=>aparencia==="escuro"||aparencia==="celular"&&noCelular.matches;
+function poeAparencia(){document.documentElement.toggleAttribute("data-escuro",escuro());document.querySelector("meta[name=theme-color]").content=escuro()?"#000000":"#f8f2e6";dispatchEvent(new Event("aparencia"))}
+function mudaAparencia(v){aparencia=v;try{localStorage.setItem(APARENCIA,v)}catch(_){}poeAparencia()}
+noCelular.addEventListener?.("change",poeAparencia);poeAparencia();
+</script>
 </head><body>
 <div class="app" id="app">
   <div class="faixa" id="faixa" hidden>Versão de teste. Não guarde memória de verdade aqui.</div>
@@ -207,7 +218,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2026-12-31-avisos";
+const VERSAO="2027-01-01-avisos";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -307,7 +318,7 @@ function renderAll(){
   if(S.tab==="mapa")renderMapa();
   if(S.tab==="retro")renderRetro();
   for(const f of [...S.telas])f();
-  hidrata(document);
+  hidrata(document);Mapa.aquece();
 }
 
 /* ---------- lista ---------- */

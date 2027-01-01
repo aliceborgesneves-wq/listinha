@@ -55,7 +55,8 @@ create table private.push_devices (
 );
 create index push_devices_user on private.push_devices(user_id);
 create table private.presence (user_id uuid primary key references public.profiles(id) on delete cascade, seen_at timestamptz not null default now());
-create table private.push_config (id boolean primary key default true check (id), url text, token text not null default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''));
+create table private.push_config (id boolean primary key default true check (id), url text, token text not null default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+  publica text, privada text);
 insert into private.push_config default values;
 alter table private.push_devices enable row level security;
 alter table private.presence enable row level security;
@@ -252,6 +253,15 @@ begin
     select p.title, p.body, p.go, p.kind, d.endpoint, d.p256dh, d.auth from pegos p join private.push_devices d on d.user_id = p.user_id
     where not exists (select 1 from public.notice_prefs f where f.user_id = p.user_id and p.kind = any(f.off));
 end $$;
+-- As chaves que assinam os envios. Nascem na função, na primeira chamada, e ficam aqui: ninguém precisa ver nem copiar a privada.
+-- Gravadas, não mudam mais: trocar a chave desligaria os avisos em todos os celulares.
+create function public.push_keys(p_token text, p_publica text default null, p_privada text default null) returns table (publica text, privada text)
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_token is distinct from (select c.token from private.push_config c) then raise exception 'SEM_PERMISSAO' using errcode = '42501'; end if;
+  if p_publica is not null and p_privada is not null then update private.push_config c set publica = p_publica, privada = p_privada where c.publica is null; end if;
+  return query select c.publica, c.privada from private.push_config c where c.publica is not null;
+end $$;
 create function public.forget_pushes(p_endpoints text[]) returns void language sql security definer set search_path = '' as $$
   delete from private.push_devices where endpoint = any(p_endpoints) $$;
 
@@ -279,9 +289,9 @@ create function private.sweep() returns void language sql security definer set s
 revoke execute on function private.hoje(), private.due(timestamptz), private.viewers(uuid,timestamptz,uuid), private.curto(text),
   private.join_or_add(uuid,text,uuid,uuid,uuid,boolean,interval,text,text,text,text,text,text), private.tell(), private.untell(), private.dated(date,int),
   private.memories_between(date,date), private.tick(), private.sweep(),
-  public.claim_pushes(text), public.forget_pushes(text[]), public.save_push(text,text,text), public.drop_push(text), public.seen() from public, anon, authenticated;
+  public.claim_pushes(text), public.push_keys(text,text,text), public.forget_pushes(text[]), public.save_push(text,text,text), public.drop_push(text), public.seen() from public, anon, authenticated;
 grant execute on function public.save_push(text,text,text), public.drop_push(text), public.seen() to authenticated;
-grant execute on function public.claim_pushes(text), public.forget_pushes(text[]) to service_role;
+grant execute on function public.claim_pushes(text), public.push_keys(text,text,text), public.forget_pushes(text[]) to service_role;
 
 -- Horários em UTC: 13h às 23h é das 10h às 20h em Brasília.
 select cron.schedule('listinha-avisos', '* * * * *', 'select private.tick()');

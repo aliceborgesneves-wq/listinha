@@ -194,7 +194,7 @@ async function vaiTab(t){
   baloes(false);
   if(t===S.tab){corpoDe(t).scrollTo({top:0,behavior:reduced()?"auto":"smooth"});return}
   fimAba?.();const de=S.tab,o=corpoDe(de),n=corpoDe(t),s=ORDEM.indexOf(t)>ORDEM.indexOf(de)?1:-1;
-  S.tab=t;$("#abas").classList.remove("curta");renderAll();ultimoY=n.scrollTop;rolou();marcaAba(true);
+  S.tab=t;if(t==="mapa")Mapa.fecha();$("#abas").classList.remove("curta");renderAll();ultimoY=n.scrollTop;rolou();marcaAba(true);
   if(reduced()||!ready())return;
   const g=[],fim=fimAba=()=>{if(fimAba!==fim)return;fimAba=null;g.forEach(a=>a.cancel());o.classList.remove("saindo");o.style.zIndex=n.style.zIndex="";o.inert=false};
   o.classList.add("saindo");o.inert=true;
@@ -242,7 +242,7 @@ async function cresce(abre,c){
      esticada): o enquadramento acompanha o formato da caixa a cada quadro e chega
      igualzinho ao da foto de destino, sem pulo na troca. */
   const vf=document.createElement("div"),vi=document.createElement("img"),pi=hp.querySelector("img")||fo.querySelector("img");
-  vf.className="vfoto";vf.setAttribute("aria-hidden","true");vf.style.cssText="background:#fffefb;border-style:solid;border-color:#fffefb;box-shadow:0 5px 9px -4px #32313b66;z-index:61";
+  vf.className="vfoto";vf.setAttribute("aria-hidden","true");vf.style.cssText="background:var(--moldura,#fffefb);border-style:solid;border-color:var(--moldura,#fffefb);box-shadow:0 5px 9px -4px #32313b66;z-index:61";
   if(pi){vi.alt="";vi.src=pi.currentSrc||pi.src;vi.decoding="sync";vi.style.cssText=pi.getAttribute("style")||"";vf.append(vi)}
   const fim=fimAbre=()=>{if(fimAbre!==fim)return;fimAbre=null;g.forEach(a=>a.cancel());vf.remove();alb.style.visibility="";h.style.zIndex="";livro.style.backgroundColor="";hp.style.visibility=fo.style.visibility="";
     livro.inert=false;if(!abre){livro.classList.remove("fechando");livro.hidden=true}hub.classList.toggle("fora",!!S.g)};
