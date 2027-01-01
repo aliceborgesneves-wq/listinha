@@ -1,4 +1,4 @@
-// Aba Mapa: abre na região com mais lugares, cartões que passam com o dedo, fotos que se juntam, ideias, dado novo e listinha sem lugar.
+// Aba Mapa: abre na região com mais lugares e sem cartão, tocar abre e tocar fora fecha, V no mesmo lugar, cartões que passam com o dedo, fotos que se juntam, ideias, dado novo e listinha sem lugar.
 // O fundo do mapa fica bloqueado de propósito: sem ele, fotos e cartões têm de funcionar. Com FOTOS=pasta guarda as telas.
 const test=require("node:test"),A=require("node:assert/strict"),fs=require("node:fs");
 const {chromium}=require("playwright"),{createClient}=require("@supabase/supabase-js");
@@ -24,23 +24,29 @@ for(const [W,H] of [[390,844],[320,568],[820,1180]])test(`mapa, ${W}x${H}`,{time
   const livre=async n=>{const q=await p.evaluate(()=>({t:document.querySelector("#mapChips").getBoundingClientRect().bottom,c:document.querySelector(".mct").getBoundingClientRect().top})),a=await agora();A.ok(a.y>q.t&&a.y<q.c&&a.x>0&&a.x<W,n+": a foto acesa fica à vista "+JSON.stringify([a,q]))};
   await p.goto(`http://127.0.0.1:${porta}/grupos/#/l/${l}`);if(!await p.locator("#em").isVisible().catch(()=>0)){const b=p.getByRole("button",{name:"Já tenho conta"});await p.locator("#em").or(b).first().waitFor();if(await b.isVisible())await b.tap()}
   await p.fill("#em",email);await p.fill("#pw","senha-de-teste");await p.locator("form button[type=submit]").tap();await p.waitForFunction(l=>typeof S!=="undefined"&&S.g?.id===l||document.querySelector(`[data-l="${l}"]`),l);if(!await p.evaluate(l=>S.g?.id===l,l))await p.evaluate(l=>irPara(l),l);await p.locator("#v-lista .it").first().waitFor();await parado();
-  await p.tap('.tb[data-tab="mapa"]');await p.locator(".mct").first().waitFor();await p.waitForTimeout(2200);await shot("1-abre");
+  await p.tap('.tb[data-tab="mapa"]');await p.locator(".pino").first().waitFor();await p.waitForTimeout(2200);await shot("1-abre");
+  const aberta=()=>p.locator("#v-mapa.aberta").count(),fora=async()=>{const q=await p.evaluate(()=>{for(let y=innerHeight*.25;y<innerHeight*.6;y+=9)for(let x=20;x<innerWidth-90;x+=9)if(document.elementFromPoint(x,y)?.classList.contains("maplibregl-canvas"))return[x,y]});await p.touchscreen.tap(...q);await p.waitForTimeout(700)};
+  // Abre sem cartão, com cada lugar da região separado, e o lugar de duas memórias com a outra atrás, no alto
+  A.equal(await aberta(),0);A.equal(await p.locator(".pino.sel,.mct").count(),0);A.equal(await p.locator(".pino.atr").count(),0,"na altura da cidade ninguém se junta");
+  const v=await p.locator('.pino[aria-label="Café, 2 memórias"]').evaluate(e=>{const c=q=>{const b=e.querySelector(q).getBoundingClientRect();return[b.x+b.width/2,b.y+b.height/2]};return{f:c(".fr"),d:c(".dir"),n:c(".qt")}});A.ok(v.d[0]>v.f[0]+8&&v.d[1]<v.f[1]-5&&v.n[1]>v.f[1]+8,"não é um V: "+JSON.stringify(v));
+  await p.locator('.pino[aria-label="Piquenique"] .fr').tap();await p.waitForTimeout(1500);A.equal(await aberta(),1);
   A.deepEqual(await p.locator(".mct b").allTextContents(),["Piquenique","Café de novo","Primeiro café","Praça","Padaria A","Padaria B","Viagem"],"a região vem antes da viagem, da mais nova para a mais antiga");
   let a=await agora();A.equal(a.cartao,"Piquenique");await livre("abre");
   await passa(.8,.2);a=await agora();A.equal(a.cartao,"Café de novo");A.equal(a.foto,"Café, 2 memórias");await livre("passou");await shot("2-passou");
   await passa(.8,.2);A.equal((await agora()).cartao,"Primeiro café");await passa(.2,.8);A.equal((await agora()).cartao,"Café de novo");
   // Ver todos junta São Paulo numa foto só; tocar nela aproxima e separa
   await p.tap("#v-mapa .tudo");await p.waitForTimeout(2600);await shot("3-todos");A.equal(await p.locator(".pino:not(.atr)").count(),2);A.equal(await p.locator(".pino.lid .qt").textContent(),"6");
-  await p.locator(".pino.lid .pp").tap();await p.waitForTimeout(2200);A.ok(await p.locator(".pino:not(.atr)").count()>2,"a turma se separa");
-  // Lugares quase colados: a foto aproxima, os dois se separam, e tocar no outro leva ao cartão dele
+  await p.locator(".pino.lid .fr").tap();await p.waitForTimeout(2200);A.ok(await p.locator(".pino:not(.atr)").count()>2,"a turma se separa");
+  // Lugares quase colados: na altura da cidade já dá para tocar em cada um, e tocar no outro leva ao cartão dele
   await p.locator(".mct",{hasText:"Padaria A"}).evaluate(e=>e.click());await p.waitForTimeout(2400);A.equal((await agora()).cartao,"Padaria A");
-  await p.locator(".pino.sel .pp").tap();await p.waitForTimeout(2200);await shot("3b-colados");await p.locator('.pino[aria-label="Padaria B"] .pp').tap();await p.waitForTimeout(2400);A.equal((await agora()).cartao,"Padaria B");
+  await shot("3b-colados");await p.locator('.pino[aria-label="Padaria B"] .fr').tap();await p.waitForTimeout(2400);A.equal((await agora()).cartao,"Padaria B");
   // Dado novo não tira a pessoa do lugar
   const antes=await agora();ok(await c.from("memories").insert({listinha_id:l,title:"Cinema",date:"2026-10-01",lat:-23.56,lng:-46.66,place_name:"Cinema",category_id:cats[0].id}));await p.evaluate(()=>loadAll());await p.waitForTimeout(700);const depois=await agora();A.equal(depois.cartao,"Padaria B");A.ok(Math.abs(depois.x-antes.x)<2&&Math.abs(depois.y-antes.y)<2);A.equal(await p.locator(".mct").count(),8);
   // O cartão abre a memória e a volta encontra tudo igual, também trocando de aba
   await p.locator(".mct",{hasText:"Padaria B"}).tap();await p.locator(".mh h1",{hasText:"Padaria B"}).waitFor();await parado();await p.locator("#bk").tap();await parado();A.equal((await agora()).cartao,"Padaria B");
-  await p.tap('.tb[data-tab="mem"]');await p.waitForTimeout(900);await p.tap('.tb[data-tab="mapa"]');await p.waitForTimeout(1300);A.equal((await agora()).cartao,"Padaria B");await livre("volta da aba");
-  await p.tap('[data-m="queremos"]');await p.waitForTimeout(1500);A.equal((await agora()).cartao,"Pedalinho");await livre("ideias");await shot("4-ideias");await p.locator(".mct").tap();await p.locator(".sheet").waitFor();await p.keyboard.press("Escape");await parado();await p.waitForTimeout(500);
+  await p.tap('.tb[data-tab="mem"]');await p.waitForTimeout(900);await p.tap('.tb[data-tab="mapa"]');await p.waitForTimeout(1300);A.equal(await aberta(),0,"voltar para a aba vem sem cartão");
+  await p.locator('.pino[aria-label="Padaria B"] .fr').tap();await p.waitForTimeout(1200);await livre("toca de novo");await fora();A.equal(await aberta(),0,"tocar fora fecha");A.equal(await p.locator(".pino.sel").count(),0);
+  await p.tap('[data-m="queremos"]');await p.waitForTimeout(1500);A.equal(await aberta(),0);await p.locator(".pino .fr").first().tap();await p.waitForTimeout(1200);A.equal((await agora()).cartao,"Pedalinho");await livre("ideias");await shot("4-ideias");await p.locator(".mct").tap();await p.locator(".sheet").waitFor();await p.keyboard.press("Escape");await parado();await p.waitForTimeout(500);
   await p.evaluate(l=>irPara(l),vazia);await p.waitForFunction(l=>S.g?.id===l,vazia);await parado();await p.evaluate(()=>vaiTab("mapa"));await p.locator(".mapmsg").waitFor();await p.waitForTimeout(900);await shot("5-vazia");A.equal(await p.locator(".mct,.pino").count(),0);
   A.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);A.deepEqual(erros,[]);
 });
