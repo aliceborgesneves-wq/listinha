@@ -194,7 +194,7 @@ async function vaiTab(t){
   baloes(false);
   if(t===S.tab){corpoDe(t).scrollTo({top:0,behavior:reduced()?"auto":"smooth"});return}
   fimAba?.();const de=S.tab,o=corpoDe(de),n=corpoDe(t),s=ORDEM.indexOf(t)>ORDEM.indexOf(de)?1:-1;
-  S.tab=t;$("#abas").classList.remove("curta");renderAll();ultimoY=n.scrollTop;rolou();marcaAba(true);
+  S.tab=t;if(t==="mapa")Mapa.fecha();$("#abas").classList.remove("curta");renderAll();ultimoY=n.scrollTop;rolou();marcaAba(true);
   if(reduced()||!ready())return;
   const g=[],fim=fimAba=()=>{if(fimAba!==fim)return;fimAba=null;g.forEach(a=>a.cancel());o.classList.remove("saindo");o.style.zIndex=n.style.zIndex="";o.inert=false};
   o.classList.add("saindo");o.inert=true;

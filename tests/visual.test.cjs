@@ -64,7 +64,7 @@ test("visual e movimentos",{timeout:100000},async t=>{
     await li.locator(".itb").click();await p.locator("#mv [data-h='3']").click();await shot("13-ideia");await b("Fechar").click();await p.click("#fSort");await b("Sortear").click();await p.locator("#bora").waitFor();await shot("14-sorteio");await b("Fechar").click();await vazio();
   });
   await passo("mapa: o cartão abre a memória e a volta encontra o mapa igual",async()=>{
-    await p.click('[data-tab="mapa"]');await vazio();const c=p.locator("#v-mapa .mct").first(),onde=()=>p.locator("#v-mapa .pino").evaluateAll(es=>es.map(e=>e.style.transform).join());await c.waitFor();await p.waitForTimeout(1800);const antes=await onde();await shot("15-mapa-lugar");
+    await p.click('[data-tab="mapa"]');await vazio();const c=p.locator("#v-mapa .mct").first(),onde=()=>p.locator("#v-mapa .pino").evaluateAll(es=>es.map(e=>e.style.transform).join());await p.locator("#v-mapa .pino").first().waitFor();await p.waitForTimeout(1800);await p.locator("#v-mapa .pino:not(.atr) .fr").first().click();await c.waitFor();await p.waitForTimeout(1800);const antes=await onde();await shot("15-mapa-lugar");
     await c.click();await p.locator(".mh h1").waitFor();await vazio();await p.locator("#bk").click();await vazio();await p.evaluate(()=>loadAll());await p.waitForTimeout(400);A.equal(await onde(),antes,"o mapa não se mexe quando os dados chegam de novo");
   });
   await passo("memória: a foto cresce, amplia e volta",async()=>{

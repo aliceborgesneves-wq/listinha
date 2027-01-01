@@ -10,7 +10,7 @@ Caderno de ideias e memórias em listinhas privadas: do casal, da família, dos 
 - `m/`: página de quem recebe uma memória pelo WhatsApp, só para ver e sem conta
 - `supabase/functions/memoria`: abre o link pelo código. É o único caminho de quem não tem conta até uma foto
 - `cloudflare/worker.js`: entrega `m/` com a capa no cartão do WhatsApp. O endereço dele vai em `link`, no `grupos/config.js`; vazio, o link funciona, mas o cartão mostra só o ícone
-- `grupos/js/mapa.js`: a aba Mapa, com fotos e cartões. O fundo é desenhado pelo MapLibre com dados do OpenFreeMap (`tiles.openfreemap.org`), gratuito, sem conta e sem garantia de funcionamento. Aparelho sem WebGL 2 fica no mapa simples, com o Leaflet, em `index.html`
+- `grupos/js/mapa.js`: a aba Mapa, com fotos e cartões. A biblioteca e o primeiro pedaço do fundo são adiantados com a lista na tela (`aquece`), menos para quem economiza dados. O fundo é desenhado pelo MapLibre com dados do OpenFreeMap (`tiles.openfreemap.org`), gratuito, sem conta e sem garantia de funcionamento. Aparelho sem WebGL 2 fica no mapa simples, com o Leaflet, em `index.html`
 - `grupos/js/fotos.js`: fotos guardadas no aparelho, por listinha. Some ao sair da conta, ao sair da listinha e quando a foto é apagada
 - `grupos/js/treino.js`, `treino.css` e `grupos/treino/`: o tutorial da primeira vez. É o próprio app numa moldura (`?treino`), com banco de exemplo só na memória. Abre sozinho para conta nova (`tutorial` nos dados da conta: `ver` ou `visto`) e fica em Meu perfil. Mudou uma tela que aparece nele, rode `test:tutorial`
 - `grupos/js/escuro.css`: o modo escuro. A escolha (Claro, Escuro ou Igual ao celular) fica em Meu perfil, vale só no aparelho e começa em Claro. Cor nova no `estilo.css` ou no `treino.css` pede a versão escura aqui; as do mapa ficam em `mapa.js`
@@ -37,7 +37,7 @@ npm run test:rapidez      # rede lenta: memórias, mosaico e retrospectiva na ho
 npm run test:retro        # aba Retrô: ano cheio, ano com uma memória, celular e iPad
 npm run test:link         # link do WhatsApp: criar, abrir sem conta, tentar furar e desligar
 npm run test:ideias      # ideia maior: criar, entrar, categorias, desfazer, regras do banco, celular e iPad
-npm run test:mapa        # mapa: cartões com o dedo, fotos que se juntam, dado novo, ideias, celular e iPad
+npm run test:mapa        # mapa: cartões com o dedo, abrir e fechar tocando, fotos que se juntam e o V, dado novo, ideias, celular e iPad
 npm run test:pilha       # mapa simples, sem WebGL 2: memórias do mesmo lugar numa bolinha só, com a lista
 npm run test:capa         # capa da retrospectiva: com foto, sem foto, nome comprido, celular e iPad
 npm run test:tutorial    # tutorial: conta nova, convite, pular, rever e nada no banco
@@ -86,7 +86,8 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - "Quem estava" aceita integrantes e nomes de fora. Marcar alguém não dá acesso a nada.
 - Ideia maior (viagem, festa, casa ou outra coisa) é uma ideia com `is_list`; as de dentro apontam para ela em `parent_id`, um nível só. Na lista ela tem duas folhinhas no lugar do quadradinho, e tocar abre a página dela, com as categorias escolhidas (`list_cats`, sempre categorias da listinha). Ela não conta como ideia, não entra no sorteio nem no retrô. Desfazer solta as ideias de dentro na lista; nenhuma é apagada.
 - Para desfazer no banco: voltar o site e rodar `supabase/voltar/20261231000000_ideias_maiores.sql`.
-- No mapa, memórias (ou ideias) do mesmo lugar viram uma bolinha só: a mais recente na frente, duas atrás em V e o número embaixo. Mesmo lugar é estar a até 40 m, ou ter o mesmo nome a até 300 m. Tocar abre a lista.
+- No mapa, memórias (ou ideias) do mesmo lugar viram uma bolinha só: a mais recente na frente, duas atrás em V e o número embaixo. Mesmo lugar é estar a até 40 m, ou ter o mesmo nome a até 300 m. Tocar abre o cartão da mais recente, e as outras vêm ao lado (no mapa simples, abre a lista).
+- O mapa abre sem nenhum cartão. Tocar numa foto abre o cartão dela, tocar de novo abre a memória e tocar fora fecha. De longe os lugares se juntam; do zoom `CIDADE` (`mapa.js`) para perto cada um tem a sua foto, afastada só o bastante para não esconder a vizinha.
 - Memória maior tem um nível só. Qualquer integrante cria, edita e põe memórias dentro. Desfaz quem criou ou um administrador, e as memórias de dentro continuam.
 - Memória com foto ou comentário de outra pessoa só um administrador apaga inteira.
 - Cópia para outra listinha: vai o que é seu, o de quem também está no destino e o de quem liberou em Ajustes. O resto fica de fora. As fotos são duplicadas, então uma cópia não depende da outra, e a origem não aparece.
