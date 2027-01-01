@@ -210,6 +210,13 @@ const Mapa=(()=>{
   }
   // Onde o mapa abre, já sabido antes de ele existir: o fundo pedido da primeira vez é o que vai aparecer.
   const comeco=()=>{const ps=regiao(lugares().map(o=>({ll:LL(o)})));return ps.length?vista(ps):LONGE};
+  // As fotos caem no mapa uma a uma, da esquerda para a direita. Só quando a pessoa está vendo: montado por trás da
+  // lista, o mapa espera o toque para soltá-las, já com a aba quase no lugar.
+  let caiu=true;
+  function cai(antes){
+    caiu=true;
+    pins.filter(p=>!p.fora&&!(p.lider&&p.k>2)).sort((a,b)=>a.x-b.x).slice(0,24).forEach((p,i)=>{A(p.el.firstChild,[{opacity:0,transform:"translateY(-36px) scale(.5)"},{opacity:1,offset:.3},{opacity:1,transform:"none"}],{duration:560,delay:antes+60+i*22,easing:mola})});
+  }
   function atualiza(){
     const f=S.mapMode==="fomos",os=lugares(),chave=S.g.id+S.mapMode;
     // Nada mudou: o mapa fica como a pessoa deixou.
@@ -222,7 +229,7 @@ const Mapa=(()=>{
     if(novos){todosAceso(false);if(cartas.length)enquadra(regiao(),0);else gl.jumpTo(LONGE)}
     junta(true);quadro(performance.now());
     $("#mapMsg").innerHTML=os.length?"":semLugar(f);if(!novos||!cartas.length)return;
-    pins.filter(p=>!p.fora&&!(p.lider&&p.k>2)).sort((a,b)=>a.x-b.x).slice(0,24).forEach((p,i)=>{A(p.el.firstChild,[{opacity:0,transform:"translateY(-36px) scale(.5)"},{opacity:1,offset:.3},{opacity:1,transform:"none"}],{duration:560,delay:60+i*22,easing:mola})});
+    caiu=false;if(S.tab==="mapa")cai(0);
   }
 
   // No Mapa, abrir os dedos nunca amplia a página, nem em cima do cabeçalho, da barra ou dos cartões: o iPhone só obedece por aqui.
@@ -302,7 +309,7 @@ const Mapa=(()=>{
   function mostra(){
     if(estado==="simples")return false;
     $("#v-mapa").classList.remove("adianta");
-    if(estado==="pronto"){const novo=!mapaSig.startsWith(S.g.id+S.mapMode);if(novo)acabou=false;if(!acabou)cobre();ajusta();atualiza();if(novo)assenta();return true}
+    if(estado==="pronto"){const novo=!mapaSig.startsWith(S.g.id+S.mapMode);if(novo)acabou=false;if(!acabou)cobre();ajusta();atualiza();if(!caiu)cai(220);if(novo)assenta();return true}
     if(!estado){
       if(!pecas&&!podeGL()){estado="simples";return false}estado="abrindo";cobre();
       // Tocou antes de a imagem chegar: ela ainda entra, se o mapa não tiver terminado.
