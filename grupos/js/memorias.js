@@ -446,22 +446,22 @@ function openColForm(c){
       comBotao(ev.currentTarget,"Salvando…",async()=>{await save("collections",o,c||undefined);close();await loadAll();if(!c)openColecao(o.id)},er)};
   });
 }
-/* Cartão da memória maior: a capa é a primeira folha, e arrastar para o lado passa as memórias de dentro, cada uma com a
-   foto, o nome e a data no lugar da capa. As miniaturas ficam paradas embaixo e levam direto; tocar na que está marcada volta
-   para a capa. Na aba Memórias o ano já está escrito em cima, então o período vai sem ele. */
+/* Cartão da memória maior: o nome e a fileira de miniaturas ficam parados, e a foto grande é que troca. Arrastar a foto passa
+   da capa para cada memória de dentro; a miniatura leva direto, e tocar na que está marcada volta para a capa. Embaixo do nome
+   aparece qual memória está à vista. Na aba Memórias o ano já está escrito em cima, então o período vai sem ele. */
 function colCard(c,semAno){
   const fs=filhas(c),m=comoMem(c),f=m.media.filter(x=>x.kind==="photo").length,tem=temImg(capaMedia(m));
-  const linha=x=>[semAno?fmtShort(x.date):fmtDate(x.date),x.place_name,conversa(x).length?pl(conversa(x).length,"comentário","comentários"):""].filter(Boolean).join(" · ");
-  return `<div class="gcard" role="group" aria-label="${esc(c.title)}" data-gc="${esc(c.id)}"><div class="folhas"><button class="gs vez" type="button" data-col="${esc(c.id)}"><span class="cover">${tem?imgF(chaveThumb(capaMedia(m)),capaStyle(capaOf(m)),' draggable="false"'):`<span aria-hidden="true">${ic("Memorias",4)}</span>`}</span>
-  <span class="ct"><b>${esc(c.title)}</b><small>${esc([semAno?periodo(c).replace(/ de \d{4}$/,""):periodo(c),pl(fs.length,"memória dentro","memórias dentro"),f?pl(f,"foto","fotos"):""].filter(Boolean).join(" · "))}</small></span></button>${fs.map(x=>`<button class="gs" type="button" data-mem="${esc(x.id)}">${memCover(x)}<span class="ct"><b>${esc(x.title)}</b><small>${esc(linha(x))}</small></span></button>`).join("")}</div><span class="etq" data-t="${esc(c.title)}">memória maior</span>
+  const um=c.starts_on||fs.map(x=>x.date).filter(Boolean).sort()[0],diaDe=d=>{const n=d?Math.round((parseD(d)-parseD(um))/864e5)+1:0;return n>0&&n<=60?`Dia ${n}`:d?fmtShort(d):""};
+  return `<div class="gcard" role="group" aria-label="${esc(c.title)}" data-gc="${esc(c.id)}"><div class="folhas"><button class="gs vez" type="button" data-col="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"><span class="cover">${tem?imgF(chaveThumb(capaMedia(m)),capaStyle(capaOf(m)),' draggable="false"'):`<span aria-hidden="true">${ic("Memorias",4)}</span>`}</span></button>${fs.map(x=>`<button class="gs" type="button" data-mem="${esc(x.id)}" aria-label="${esc(x.title)}" data-leg="${esc([diaDe(x.date),x.title].filter(Boolean).join(" · "))}">${memCover(x)}</button>`).join("")}</div><span class="etq">memória maior</span>
+  <button class="ct" type="button" data-col="${esc(c.id)}"><b>${esc(c.title)}</b><span class="lg"><small>${esc([semAno?periodo(c).replace(/ de \d{4}$/,""):periodo(c),pl(fs.length,"memória dentro","memórias dentro"),f?pl(f,"foto","fotos"):""].filter(Boolean).join(" · "))}</small><small class="leg"></small></span></button>
   ${fs.length?`<div class="minis" aria-hidden="true">${fs.map(x=>{const k=capaMedia(x);return `<button type="button" tabindex="-1">${temImg(k)?imgF(chaveThumb(k),"",' draggable="false"'):(cat(x.category_id)?esc(cat(x.category_id).emoji):ic("Memorias",5))}</button>`}).join("")}</div>`:""}</div>`;
 }
 // Onde cada memória maior parou, para dado novo ou troca de aba não devolver a pessoa para a capa.
 const folhaVez=new Map();
 const olhoFolhas=new ResizeObserver(es=>es.forEach(({target:t})=>{if(t.clientWidth)t._volta?.()}));
 function ligaFolhas(g){
-  const r=g.querySelector(".folhas"),fs=[...r.children],ms=[...g.querySelectorAll(".minis button")],etq=g.querySelector(".etq"),id=g.dataset.gc;let n=0,p=null;if(!ms.length)return;
-  const marca=i=>{if(i===n)return;n=i;folhaVez.set(id,fs[i].dataset.mem||"");fs.forEach((f,k)=>f.classList.toggle("vez",k===i));ms.forEach((b,k)=>b.classList.toggle("on",k===i-1));etq.textContent=i?etq.dataset.t:"memória maior";
+  const r=g.querySelector(".folhas"),fs=[...r.children],ms=[...g.querySelectorAll(".minis button")],lg=g.querySelector(".lg"),leg=g.querySelector(".leg"),id=g.dataset.gc;let n=0,p=null;if(!ms.length)return;
+  const marca=i=>{if(i===n)return;n=i;folhaVez.set(id,fs[i].dataset.mem||"");fs.forEach((f,k)=>f.classList.toggle("vez",k===i));ms.forEach((b,k)=>b.classList.toggle("on",k===i-1));lg.classList.toggle("com",!!i);if(i){leg.textContent=fs[i].dataset.leg;if(!reduced())leg.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:260,easing:"ease-out"})}
     const b=ms[i-1],t=b?.parentElement;if(t)t.scrollTo({left:b.offsetLeft+b.offsetWidth/2-t.clientWidth/2,behavior:suave()})};
   const vai=(i,como=suave())=>r.scrollTo({left:fs[i].offsetLeft,behavior:como});
   r._volta=()=>{const i=Math.max(0,fs.findIndex(f=>f.dataset.mem&&f.dataset.mem===folhaVez.get(id)));vai(i,"instant");marca(i)};

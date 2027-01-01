@@ -19,15 +19,15 @@ test("folhas da memória maior",{timeout:90000},async t=>{
     await p.evaluate(i=>irPara(i),l);await p.waitForFunction(()=>S.g&&S.ready);await p.waitForTimeout(700);await p.click('.tb[data-tab="mem"]');await p.locator(".gcard").first().waitFor();await p.waitForTimeout(1200);return p};
   const foto=async(p,n)=>{if(FOTOS){fs.mkdirSync(FOTOS,{recursive:true});await p.screenshot({path:path.join(FOTOS,"folhas-"+n+".png")})}};
   // A folha que está à vista, o que a etiqueta diz e qual miniatura está marcada.
-  const vez=p=>p.evaluate(()=>{const g=document.querySelector(".gcard"),r=g.querySelector(".folhas"),q=r.getBoundingClientRect(),v=[...r.children].filter(f=>Math.abs(f.getBoundingClientRect().left-q.left)<2);return [v.map(f=>f.querySelector("b").textContent).join(),g.querySelector(".gs.vez b").textContent===v[0]?.querySelector("b").textContent,g.querySelector(".etq").textContent,[...g.querySelectorAll(".minis button")].findIndex(b=>b.matches(".on"))]});
-  const CAPA=["Uma semana na praia",true,"memória maior",-1],na=i=>[DENTRO[i],true,"Uma semana na praia",i],aberta=p=>p.locator(".full:not(#porta):not(.indo)").count();
+  const vez=p=>p.evaluate(()=>{const g=document.querySelector(".gcard"),r=g.querySelector(".folhas"),q=r.getBoundingClientRect(),v=[...r.children].filter(f=>Math.abs(f.getBoundingClientRect().left-q.left)<2);return [v.map(f=>f.ariaLabel).join(),g.querySelector(".gs.vez")===v[0],g.querySelector(".ct b").textContent,[...g.querySelectorAll(".lg small")].filter(x=>getComputedStyle(x).visibility==="visible").map(x=>x.textContent).join(),[...g.querySelectorAll(".minis button")].findIndex(b=>b.matches(".on"))]});
+  const NOME="Uma semana na praia",CAPA=["Abrir "+NOME,true,NOME,"14 nov a 20 nov · 7 memórias dentro · 6 fotos",-1],na=(i,t=DENTRO[i])=>[t,true,NOME,`Dia ${i+1} · ${t}`,i],aberta=p=>p.locator(".full:not(#porta):not(.indo)").count();
   const meio=p=>p.evaluate(()=>{const r=document.querySelector(".gcard .cover").parentElement.parentElement.getBoundingClientRect();return [r.left+r.width/2,r.top+80,r.width]});
 
   const p=await abre(390,844,true),cdp=await p.context().newCDPSession(p),larga=()=>p.evaluate(()=>{const e=document.querySelector("#v-mem");return e.scrollWidth-e.clientWidth});
   const dedo=async(dx,dy=0)=>{const [x,y]=await meio(p),x0=x-dx/2,t=(type,a,b)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x:a,y:b}]});await t("touchStart",x0,y);for(let i=1;i<=10;i++){await t("touchMove",x0+dx*i/10,y+dy*i/10);await p.waitForTimeout(16)}await t("touchEnd");await p.waitForTimeout(900)};
   await foto(p,"capa");A.deepEqual(await vez(p),CAPA);A.equal(await larga(),0);
   const alt=await p.locator(".gcard").first().evaluate(e=>e.offsetHeight);
-  await dedo(-200);A.deepEqual(await vez(p),na(0));await dedo(-200);A.deepEqual(await vez(p),na(1));A.match(await p.locator(".gs.vez small").first().textContent(),/^15 nov · Pedra do mar$/);await foto(p,"dedo");
+  await dedo(-200);A.deepEqual(await vez(p),na(0));await dedo(-200);A.deepEqual(await vez(p),na(1));await foto(p,"dedo");
   A.equal(await aberta(p),0,"arrastar não abre a memória");A.equal(await p.locator(".gcard").first().evaluate(e=>e.offsetHeight),alt,"o cartão não muda de tamanho");
   await dedo(200);A.deepEqual(await vez(p),na(0));
   // Dedo para cima em cima do cartão rola a aba, sem trocar a folha.
@@ -36,13 +36,14 @@ test("folhas da memória maior",{timeout:90000},async t=>{
   const mini=i=>p.locator(".gcard").first().locator(".minis button").nth(i);
   await mini(6).tap();await p.waitForTimeout(1300);A.deepEqual(await vez(p),na(6));A.ok(await mini(6).evaluate(b=>{const a=b.getBoundingClientRect(),r=b.parentElement.getBoundingClientRect();return a.left>=r.left&&a.right<=r.right+1}));await foto(p,"ultima");
   await dedo(-200);A.deepEqual(await vez(p),na(6),"depois da última não vai a lugar nenhum");
-  await mini(6).tap();await p.waitForTimeout(1300);A.deepEqual(await vez(p),CAPA);
+  await mini(3).tap();await p.waitForTimeout(1300);A.deepEqual(await vez(p),na(3));A.equal(await p.locator(".gcard").first().evaluate(e=>e.offsetHeight),alt,"título comprido não muda o tamanho");await foto(p,"longo");await mini(3).tap();await p.waitForTimeout(1300);A.deepEqual(await vez(p),CAPA);
   // Dado novo, troca de aba e virar a tela não tiram a pessoa da folha.
-  await mini(2).tap();await p.waitForTimeout(1000);await p.evaluate(()=>{S.mems.find(m=>m.title==="Feira").title="Feira de domingo";renderMem()});A.deepEqual(await vez(p),na(2));
+  await mini(2).tap();await p.waitForTimeout(1000);await p.evaluate(()=>{S.mems.find(m=>m.title==="Feira").title="Feira de domingo";renderMem()});A.deepEqual(await vez(p),na(2,"Noite no quiosque"));
   await p.tap('.tb[data-tab="retro"]');await p.waitForTimeout(900);await p.tap('.tb[data-tab="mem"]');await p.waitForTimeout(1000);A.deepEqual(await vez(p),na(2));
   await p.setViewportSize({width:844,height:390});await p.waitForTimeout(500);A.deepEqual(await vez(p),na(2));await p.setViewportSize({width:390,height:844});await p.waitForTimeout(500);A.deepEqual(await vez(p),na(2));
-  // Tocar abre aquela memória e a volta é para a mesma folha. Na capa, abre a memória maior.
+  // Tocar abre aquela memória e a volta é para a mesma folha. O nome e a capa abrem a memória maior.
   await p.locator(".gs.vez").first().tap();await p.locator(".full:not(#porta) .mh h1",{hasText:DENTRO[2]}).waitFor();await p.waitForTimeout(700);await p.locator(".full:not(#porta) #bk").tap();await p.waitForTimeout(900);A.deepEqual(await vez(p),na(2));A.equal(await p.locator(".vfoto,.vmold").count(),0);
+  await p.locator(".gcard .ct").first().tap();await p.getByText("7 memórias dentro",{exact:true}).waitFor();await p.waitForTimeout(600);await p.locator(".full:not(#porta) #bk").tap();await p.waitForTimeout(700);A.deepEqual(await vez(p),na(2));
   await mini(2).tap();await p.waitForTimeout(1000);await p.locator(".gs.vez").first().tap();await p.getByText("7 memórias dentro",{exact:true}).waitFor();await p.waitForTimeout(600);await p.locator(".full:not(#porta) #bk").tap();await p.waitForTimeout(700);
   // A vazia continua abrindo.
   await p.locator(".gcard",{hasText:"Ainda vazia"}).tap();await p.locator(".full .empty").waitFor();await p.locator(".full:not(#porta) #bk").tap();await p.waitForTimeout(600);
