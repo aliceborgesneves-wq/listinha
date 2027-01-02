@@ -14,7 +14,7 @@ const Mapa=(()=>{
 
   /* ---------- o desenho do mapa ---------- */
   const CLARO={terra:"#f8f1e3",agua:"#cbe1ee",mata:"#dbe8cf",verde:"#dce9cd",areia:"#fbe6bd",gelo:"#fbfaf6",predio:"#f2e8d5",r:["#ffffff","#ffffff","#ffffff","#fffdf8","#fffdf8"],b:["#ecdcbf","#eee1c8","#efe5d1","#efe7d6","#f1eadb"],longe:"#fffdf8",txt:"#6b6457",rua:"#8d8677",mar:"#6d98b4",halo:"#fbf6ecee",divisa:"#dccfb8"};
-  const ESCURO={terra:"#0b0b0b",agua:"#0b1c28",mata:"#0d1710",verde:"#101a13",areia:"#2a2415",gelo:"#1c1f21",predio:"#161616",r:["#474747","#3c3c3c","#323232","#282828","#202020"],b:["#0b0b0b","#0b0b0b","#0b0b0b","#0b0b0b","#0b0b0b"],longe:"#3c3c3c",txt:"#cfcac0",rua:"#8f8b84",mar:"#6f9bb8",halo:"#000000e6",divisa:"#4a463f"};
+  const ESCURO={terra:"#232427",agua:"#1b3a4d",mata:"#25332a",verde:"#293a2e",areia:"#3d3724",gelo:"#34383b",predio:"#2e2f32",r:["#6a6a6c","#5b5b5e","#4e4f52","#424346","#393a3d"],b:["#1c1d1f","#1c1d1f","#1c1d1f","#1c1d1f","#1c1d1f"],longe:"#58595c",txt:"#e0dbd1",rua:"#b0aca4",mar:"#8ab4cf",halo:"#1a1b1de6",divisa:"#66625a"};
   const MUNDO="https://tiles.openfreemap.org/planet";
   function estilo(){
     const C=escuro()?ESCURO:CLARO;
@@ -251,7 +251,7 @@ const Mapa=(()=>{
      mapa de verdade assume por cima quando termina de desenhar. Só vale se lugar, zoom, tela e cores forem os mesmos. */
   let guardada=null,falhou=false,acabou=false,ultimo="",tempo;
   const exemplo=window.parent!==window,onde=()=>new URL(`fundo/${S.g.id}/${S.mapMode}/${escuro()?"escuro":"claro"}`,location.href).href;
-  const chaveDe=c=>JSON.stringify([S.g.id,S.mapMode,escuro(),...medida(),c.zoom.toFixed(2),...c.center.map(v=>v.toFixed(3))]);
+  const chaveDe=c=>JSON.stringify([S.g.id,S.mapMode,escuro()&&ESCURO.terra,...medida(),c.zoom.toFixed(2),...c.center.map(v=>v.toFixed(3))]);
   const agora=()=>({center:gl.getCenter().toArray(),zoom:gl.getZoom()});
   // Traz a imagem do aparelho para a memória. Se serve ou não, quem decide é a chave, na hora de cobrir.
   async function leGuardada(k){
