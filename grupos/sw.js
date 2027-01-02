@@ -1,4 +1,4 @@
-const V="grupos-v96";
+const V="grupos-v97";
 const SHELL=["./","index.html","config.js","js/desenhos.js","js/fotos.js","js/mapa.js","js/movimento.js","js/capas.js","js/memorias.js","js/ideias-maiores.js","js/ordem-ideias.js","js/vitrine.js","js/excluir.js","js/avisos.js","js/grupos.js","js/estilo.css","js/escuro.css","fonte/letra-da-listinha.woff2","fonte/letra-da-listinha-forte.woff2","manifest.webmanifest","../vendor/leaflet.js","../vendor/leaflet.css","../vendor/supabase.js","../icons/icon-192.png","../icons/icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 // Só limpa os próprios caches: a Listinha original mora no mesmo endereço.

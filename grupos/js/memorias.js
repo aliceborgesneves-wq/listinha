@@ -600,8 +600,13 @@ function openBusca(){
       const l=tudo.filter(o=>ps.every(p=>o.x.includes(p))&&(!qc.value||o.cats.includes(qc.value))&&(!qa.value||o.d.startsWith(qa.value))).sort((a,b)=>b.d.localeCompare(a.d));
       rs.innerHTML=l.length?`<p class="hint">${pl(l.length,"resultado","resultados")}</p><ul class="pess">${l.slice(0,60).map((o,i)=>`<li><button class="itb" type="button" data-i="${i}"><span class="tx"><b>${esc(o.t)}</b><small>${esc([o.tipo,o.d&&fmtDate(o.d),o.lugar].filter(Boolean).join(" · "))}</small></span><span aria-hidden="true">›</span></button></li>`).join("")}</ul>${l.length>60?`<p class="hint">Mostrando 60. Escreve mais alguma palavra para achar o resto.</p>`:""}`:`<div class="empty"><b>Não achei nada</b>Tenta outra palavra ou tira o filtro.</div>`;
       rs.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{close();l[+b.dataset.i].abre()})};
-    q.oninput=qc.onchange=qa.onchange=draw;draw();
-  },{alta:true});
+    /* A folha tem o tamanho do que mostra. Com resultados ela cresce de uma vez só, de leve, e não encolhe a cada letra:
+       só volta ao tamanho do começo quando a procura fica vazia. */
+    const fo=r.closest(".sheet");let anda=[];
+    const muda=()=>{const h=fo.offsetHeight;anda.forEach(a=>a.cancel());anda=[];fo.style.minHeight=q.value.trim()||qc.value||qa.value?`min(${h}px,92vh,92dvh)`:"";draw();
+      const n=fo.offsetHeight;if(n!==h)A(fo,[{height:h+"px",minHeight:0},{height:n+"px",minHeight:0}],{duration:260,guarda:anda})};
+    q.oninput=qc.onchange=qa.onchange=muda;draw();
+  });
 }
 $("#btnBusca").onclick=()=>{if(ready())openBusca()};
 
