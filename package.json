@@ -30,6 +30,7 @@
     "test:regua": "node --test tests/regua.test.cjs",
     "test:folhas": "node --test tests/folhas.test.cjs",
     "test:busca": "node --test tests/busca-topo.test.cjs",
+    "test:enquadrar": "node --test tests/enquadrar.test.cjs",
     "test:selecao": "node --test tests/selecao.test.cjs",
     "test:avisos": "node --test --test-concurrency=1 tests/avisos.test.cjs tests/avisos-telas.test.cjs"
   },

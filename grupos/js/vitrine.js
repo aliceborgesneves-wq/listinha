@@ -180,7 +180,7 @@ function openListaForm(g){
             const fonte=arquivo||await (await fetch(blob(g.cover_path))).blob();
             if(arquivo){const {full}=await resizeImage(arquivo);const p=`${id}/capa-${uid()}.jpg`;
               const {error}=await sb.storage.from("media").upload(p,full,{contentType:"image/jpeg",cacheControl:"31536000"});if(error)throw error;muda.cover_path=p}
-            muda.cover_crop={x:Math.round(k.x),y:Math.round(k.y),z:Math.round(k.z*100)/100};
+            muda.cover_crop={x:Math.round(k.x)||.01,y:Math.round(k.y)||.01,z:Math.round(k.z*100)/100};
             muda.invite_cover=r.querySelector("#lp").checked?await fotoPequena(fonte,480,360,k):null;
           }catch(_){semCapa=true;delete muda.cover_path;delete muda.cover_crop;if(!r.querySelector("#lp").checked)muda.invite_cover=null}}
           if(Object.keys(muda).length){const {data,error}=await sb.from("listinhas").update(muda).eq("id",id).select("id");if(error)throw error;if(!data.length)throw new Error("SEM_PERMISSAO")}
