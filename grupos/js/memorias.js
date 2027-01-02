@@ -474,9 +474,19 @@ function colCard(c,semAno){
 // Onde cada memória maior parou, para dado novo ou troca de aba não devolver a pessoa para a capa.
 const folhaVez=new Map();
 const olhoFolhas=new ResizeObserver(es=>es.forEach(({target:t})=>{if(t.clientWidth){t._cabe?.();t._volta?.()}}));
+/* As fotos também passam sozinhas: cada uma fica um tempo e dá lugar à próxima, até voltar para a capa. Só passa o cartão com a
+   foto à vista, sem nada aberto por cima. Quem mexe no cartão para a passagem por um tempo maior. Com movimento reduzido, não passa. */
+const PASSA={fica:4000,mexeu:9000},passaEm=new Map(),adia=(id,t)=>passaEm.set(id,Math.max(passaEm.get(id)||0,Date.now()+t));
+setInterval(()=>{
+  if(reduced()||document.hidden)return;
+  document.querySelectorAll("#v-mem .gcard").forEach((g,i)=>{if(!g._passa)return;
+    const id=g.dataset.gc,c=g.querySelector(".folhas").getBoundingClientRect(),aVista=c.width&&g.contains(document.elementFromPoint(c.left+c.width/2,c.top+c.height/2));
+    if(!aVista||g.querySelector(":focus-visible")){adia(id,PASSA.fica+i%3*700);return}
+    if(!passaEm.has(id))adia(id,PASSA.fica);else if(Date.now()>=passaEm.get(id))g._passa(passaEm.get(id))});
+},300);
 function ligaFolhas(g){
   const r=g.querySelector(".folhas"),fs=[...r.querySelectorAll(".gs:not(.volta)")],N=fs.length,ms=[...g.querySelectorAll(".minis button")],lg=g.querySelector(".lg"),leg=g.querySelector(".leg"),id=g.dataset.gc;let n=0,p=null;if(!ms.length)return;
-  const marca=i=>{if(i===n)return;n=i;folhaVez.set(id,fs[i].dataset.de||"");fs.forEach((f,k)=>f.classList.toggle("vez",k===i));ms.forEach((b,k)=>b.classList.toggle("on",k===i-1));lg.classList.toggle("com",!!i);if(i){leg.textContent=fs[i].dataset.leg;if(!reduced())leg.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:260,easing:"ease-out"})}
+  const marca=i=>{if(i===n)return;n=i;adia(id,PASSA.fica);folhaVez.set(id,fs[i].dataset.de||"");fs.forEach((f,k)=>f.classList.toggle("vez",k===i));ms.forEach((b,k)=>b.classList.toggle("on",k===i-1));lg.classList.toggle("com",!!i);if(i){leg.textContent=fs[i].dataset.leg;if(!reduced())leg.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:260,easing:"ease-out"})}
     const b=ms[i-1],t=b?.parentElement;if(t)t.scrollTo({left:b.offsetLeft+b.offsetWidth/2-t.clientWidth/2,behavior:suave()})};
   const vai=(i,como=suave())=>r.scrollTo({left:r.children[i].offsetLeft,behavior:como});
   r._volta=()=>{const i=Math.max(0,fs.findIndex(f=>f.dataset.de&&f.dataset.de===folhaVez.get(id)));vai(i,"instant");marca(i)};
@@ -493,6 +503,9 @@ function ligaFolhas(g){
   g.onpointerup=g.onpointercancel=larga;g.ondragstart=e=>e.preventDefault();
   g.addEventListener("click",e=>{if(g._arrastou){e.preventDefault();e.stopPropagation()}},true);
   r._cabe=()=>fila.classList.toggle("cabe",cabe());
+  // A próxima só entra com a foto pronta, mas não espera para sempre por uma que não chega.
+  g._passa=desde=>{if(p||r.classList.contains("pega"))return;const im=r.children[n+1].querySelector(".cover img");if(im&&!im.naturalWidth&&Date.now()<desde+6000)return;adia(id,PASSA.fica);vai(n+1)};
+  for(const t of["pointerdown","pointerup","pointercancel","wheel"])g.addEventListener(t,()=>adia(id,PASSA.mexeu),{passive:true});
   olhoFolhas.observe(r);r._volta();
 }
 function openColecao(id){
