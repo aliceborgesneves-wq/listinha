@@ -564,9 +564,9 @@ function renderMem(){
   for(const x of coisas){const k=x.d.slice(0,7),ant=meses.at(-1);if(ant?.k===k){ant.l.push(x);continue}
     const ano=k.slice(0,4);meses.push({k,ano,nome:Mes(+k.slice(5)-1),novo:ant?.ano!==ano,l:[x]})}
   const n=MODOS.findIndex(x=>x[0]===modo);
-  const mudou=poe(el,(S.cols.length?`<div class="modos" role="toolbar" aria-label="Como ver"><i class="pil" style="transform:translateX(${n*100}%)"></i>${MODOS.map(([v,t,a])=>`<button type="button" data-md="${v}" aria-label="${a}" aria-pressed="${modo===v}">${t}${v==="maiores"?` (${S.cols.length})`:""}</button>`).join("")}</div>`:"")+
-    (convida?`<div class="notice"><b>Foi uma viagem inteira?</b>Junte os passeios numa memória maior. Cada um continua com as suas fotos e comentários.<div class="row" style="margin-top:10px"><button class="btn" type="button" id="cc">Criar memória maior</button></div></div>`:"")+
-    `<nav class="regua" aria-label="Meses e anos"><div class="rol"><i class="mk"></i>${meses.map((g,i)=>`${g.novo?`<button type="button" class="ry" data-ir="${i}" data-a="${g.ano}" aria-label="Ir para ${g.ano}">${g.ano}</button>`:""}<button type="button" class="rm" data-ir="${i}" data-a="${g.ano}" aria-label="${g.nome} de ${g.ano}">${g.nome.slice(0,3).toLowerCase()}</button>`).join("")}</div></nav>`+
+  const escolha=S.cols.length?`<div class="modos" role="toolbar" aria-label="Como ver"><i class="pil" style="transform:translateX(${n*100}%)"></i>${MODOS.map(([v,t,a])=>`<button type="button" data-md="${v}" aria-label="${a}" aria-pressed="${modo===v}">${t}${v==="maiores"?` (${S.cols.length})`:""}</button>`).join("")}</div>`:"";
+  const mudou=poe(el,(convida?`<div class="notice"><b>Foi uma viagem inteira?</b>Junte os passeios numa memória maior. Cada um continua com as suas fotos e comentários.<div class="row" style="margin-top:10px"><button class="btn" type="button" id="cc">Criar memória maior</button></div></div>`:"")+
+    `<div class="fixo">${escolha}<nav class="regua" aria-label="Meses e anos"><div class="rol"><i class="mk"></i>${meses.map((g,i)=>`${g.novo?`<button type="button" class="ry" data-ir="${i}" data-a="${g.ano}" aria-label="Ir para ${g.ano}">${g.ano}</button>`:""}<button type="button" class="rm" data-ir="${i}" data-a="${g.ano}" aria-label="${g.nome} de ${g.ano}">${g.nome.slice(0,3).toLowerCase()}</button>`).join("")}</div></nav></div>`+
     meses.map(g=>`<section class="mg" data-k="${g.k}">${g.novo?`<h2 class="sec">${g.ano}</h2>`:""}<div class="cab">${titGrifo(g.nome,"h3")}<small>${pl(g.l.length,"memória","memórias")}</small></div><div class="cards">${g.l.map(x=>x.c?colCard(x.c,true):memCard(x.m)).join("")}</div></section>`).join(""));
   if(!mudou){reguaRola();return}
   if(modoAntes!==n){A(el.querySelector(".pil"),[{transform:`translateX(${modoAntes*100}%)`},{transform:`translateX(${n*100}%)`}],{duration:420,easing:"cubic-bezier(.62,.02,.2,1)"});modoAntes=n}
@@ -574,7 +574,7 @@ function renderMem(){
   el.querySelectorAll("[data-mem]").forEach(b=>{b.onclick=()=>openMemory(b.dataset.mem,b);olho.observe(b)});
   el.querySelectorAll("[data-col]").forEach(b=>b.onclick=()=>openColecao(b.dataset.col));
   olhoFolhas.disconnect();el.querySelectorAll(".gcard").forEach(ligaFolhas);
-  el.querySelectorAll("[data-ir]").forEach(b=>b.onclick=()=>{const i=+b.dataset.ir,s=el.querySelectorAll(".mg")[i],r=el.querySelector(".regua");mesAlvo=i;reguaRola();
+  el.querySelectorAll("[data-ir]").forEach(b=>b.onclick=()=>{const i=+b.dataset.ir,s=el.querySelectorAll(".mg")[i],r=el.querySelector(".fixo");mesAlvo=i;reguaRola();
     el.scrollTo({top:i?Math.max(0,s.offsetTop-r.offsetHeight-parseFloat(getComputedStyle(r).top)-6):0,behavior:suave()})});
   const cc=el.querySelector("#cc");if(cc)cc.onclick=()=>openColForm(null);
   revelaMem(el);reguaRola();
@@ -592,15 +592,15 @@ function revelaMem(el){
 }
 // Põe o grifo da régua no mês que está na tela. Ele espera o mês virar e desliza; não para no meio do caminho.
 function reguaRola(){
-  const el=$("#v-mem"),rg=el.querySelector(".regua");if(!rg||!el.clientHeight)return;
-  const r=rg.querySelector(".rol"),mk=rg.querySelector(".mk"),bs=rg.querySelectorAll(".rm"),y=el.scrollTop,cima=parseFloat(getComputedStyle(rg).top)||0;
+  const el=$("#v-mem"),fx=el.querySelector(".fixo"),rg=fx?.querySelector(".regua");if(!rg||!el.clientHeight)return;
+  const r=rg.querySelector(".rol"),mk=rg.querySelector(".mk"),bs=rg.querySelectorAll(".rm"),y=el.scrollTop,cima=parseFloat(getComputedStyle(fx).top)||0;
   // Perto do fim a linha de leitura desce, para os últimos meses também terem a vez deles.
-  const max=el.scrollHeight-el.clientHeight,ln=y+cima+rg.offsetHeight+22+Math.max(0,1-(max-y)/260)*el.clientHeight*.45;
+  const max=el.scrollHeight-el.clientHeight,ln=y+cima+fx.offsetHeight+22+Math.max(0,1-(max-y)/260)*el.clientHeight*.45;
   let n=0;el.querySelectorAll(".mg").forEach((s,i)=>{if(s.offsetTop<=ln)n=i});if(max<=0)n=0;if(mesAlvo!==null&&mesAlvo<bs.length)n=mesAlvo;
   const b=bs[n],x=b.offsetLeft,w=b.offsetWidth,chave=[x,w,r.clientWidth].join();
   if(mk._x!==chave){const anda=mk._x!=null&&!reduced();mk.style.transition=anda?"":"none";mk.style.transform=`translateX(${x}px)`;mk.style.width=w+"px";mk._x=chave;r.scrollTo({left:x+w/2-r.clientWidth/2,behavior:anda?"smooth":"auto"});
     rg.querySelectorAll("[data-ir]").forEach(e=>e===b||e.matches(".ry")&&e.dataset.a===b.dataset.a?e.setAttribute("aria-current","true"):e.removeAttribute("aria-current"))}
-  rg.classList.toggle("presa",y>4&&y+cima>=rg.offsetTop-1);
+  fx.classList.toggle("presa",y>4&&y+cima>=fx.offsetTop-1);
 }
 // Quem toca num mês vê o grifo ir direto para ele. Qualquer outro gesto devolve o grifo à rolagem.
 for(const t of ["touchmove","wheel","keydown","pointerdown"])addEventListener(t,e=>{if(mesAlvo!==null&&((t!=="pointerdown"&&t!=="keydown")||!e.target.closest?.(".regua")))mesAlvo=null},{passive:true,capture:true});

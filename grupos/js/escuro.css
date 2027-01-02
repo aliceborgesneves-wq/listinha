@@ -36,7 +36,7 @@ html[data-escuro] .tgr path{stroke:var(--mel)}html[data-escuro] :is(#v-mem,#v-re
 html[data-escuro] .ranos button{color:var(--muted)}html[data-escuro] .ranos [aria-pressed=true]{color:var(--ink)}
 html[data-escuro] .gr{background-image:linear-gradient(transparent 84%,var(--c) 84% 95%,transparent 95%)}
 html[data-escuro] .mk1{height:3px;bottom:6px;background:var(--k)}
-html[data-escuro] .mk{height:3px;bottom:9px}html[data-escuro] .modos{box-shadow:0 0 0 1px var(--fio)}html[data-escuro] .regua.presa{box-shadow:0 1px 0 var(--fio)}
+html[data-escuro] .mk{height:3px;bottom:9px}html[data-escuro] .modos{box-shadow:0 0 0 1px var(--fio)}html[data-escuro] .fixo.presa{box-shadow:0 1px 0 var(--fio)}
 
 /* Linhas, campos e peças soltas. */
 html[data-escuro] :is(.bt,.btn,.linhao,.seg button,.catgrid button,.voto,.sheet,.dentro,.notice,.convite,.cartao){border-color:color-mix(in srgb,var(--ink) 42%,transparent)}

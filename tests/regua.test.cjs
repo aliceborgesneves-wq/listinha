@@ -48,9 +48,9 @@ test("régua dos meses",{timeout:110000},async t=>{
     const m=document.querySelector("#v-mapa"),v=document.querySelector("#v-mem"),a=m.getAnimations()[0];a.pause();a.currentTime=ms;for(const e of [m,v]){e.inert=false;e.style.setProperty("pointer-events","auto","important")}
     const r=document.querySelector(".regua").getBoundingClientRect(),y=r.top+r.height/2;if(m.getBoundingClientRect().top>=r.top)return "o mapa ainda não chegou na régua";
     const e=document.elementFromPoint(30,y);for(const q of [m,v])q.style.pointerEvents="";a.play();return e.closest(".corpo").id},[t,ms]),"v-mapa","régua por cima do mapa: "+t);await p.waitForFunction(()=>!fimAba);await p.waitForTimeout(300)}
-  // Com a faixa do iPhone em cima, a régua para abaixo dela e nada aparece por trás da hora.
+  // Com a faixa do iPhone em cima, o cabeçalho continua na tela, a régua para abaixo dele e nada aparece por trás da hora.
   await p.evaluate(()=>{document.querySelector("#faixa").hidden=true;document.documentElement.style.setProperty("--sat","47px")});await rola(p,500);await p.waitForTimeout(900);
-  A.deepEqual(await p.evaluate(()=>[Math.round(document.querySelector(".regua").getBoundingClientRect().top),!!document.elementFromPoint(195,20).closest(".regua")]),[47,true]);await foto(p,"recorte");await p.evaluate(()=>document.documentElement.style.removeProperty("--sat"));
+  A.deepEqual(await p.evaluate(()=>[Math.round(document.querySelector("#topo").getBoundingClientRect().top),Math.round(document.querySelector(".fixo").getBoundingClientRect().top),!!document.elementFromPoint(195,20).closest("#topo"),document.elementFromPoint(...(r=>[r.x+22,r.y+22])(document.querySelector("#btnBusca").getBoundingClientRect())).closest("button")?.id]),[0,119,true,"btnBusca"]);await foto(p,"recorte");await p.evaluate(()=>document.documentElement.style.removeProperty("--sat"));
   // Com memória maior aparece a escolha de cima.
   const col=ok(await c.from("collections").insert({listinha_id:l,title:"Fim de ano juntos"}).select("id"))[0].id;ok(await c.from("memories").update({collection_id:col}).in("id",ms.slice(0,2).map(m=>m.id)).select("id"));
   await p.evaluate(()=>loadAll());await p.locator(".modos").waitFor();await rola(p,0);const b=n=>p.locator(".modos").getByRole("button",{name:n,exact:true});await p.waitForTimeout(700);await foto(p,"maior");

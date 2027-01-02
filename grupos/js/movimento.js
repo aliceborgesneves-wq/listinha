@@ -160,11 +160,11 @@ const ORDEM=["lista","mapa","mem","retro"],corpoDe=t=>$("#v-"+t);
 function rolou(){
   const p=corpoDe(S.tab),y=p.scrollTop,t=$("#topo");
   const e=S.tab==="lista"?Math.max(0,Math.min(1,y/110)).toFixed(2):"0";if(t._e!==e){t._e=e;t.style.setProperty("--e",e);t.classList.toggle("enrolado",e>.3)}
-  t.style.transform=S.tab==="mem"||S.tab==="retro"?`translateY(${-Math.min(y,140)}px)`:"";
+  t.style.transform=S.tab==="retro"?`translateY(${-Math.min(y,140)}px)`:"";
   if(S.tab==="mem")reguaRola();
 }
 // Quem chega ao cabeçalho pelo teclado traz ele de volta para a tela.
-$("#topo").addEventListener("focusin",()=>{if(S.tab==="mem"||S.tab==="retro"){corpoDe(S.tab).scrollTop=0;rolou()}});
+$("#topo").addEventListener("focusin",()=>{if(S.tab==="retro"){corpoDe(S.tab).scrollTop=0;rolou()}});
 let ultimoY=0;
 $("#livro").addEventListener("scroll",e=>{
   const p=e.target;if(!p.classList?.contains("corpo")||p.classList.contains("saindo")||$("#livro").classList.contains("fechando"))return;rolou();
