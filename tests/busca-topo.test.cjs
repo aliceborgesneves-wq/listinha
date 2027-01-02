@@ -26,11 +26,15 @@ test("procurar e botões do topo",{timeout:90000},async t=>{
   await p.evaluate(i=>irPara(i),l);await p.waitForFunction(()=>S.g&&S.ready);await p.waitForTimeout(1500);
   for(const tab of ["lista","mem","retro"]){if(tab!=="lista"){await p.click(`.tb[data-tab="${tab}"]`);await p.waitForTimeout(1200)}
     await abreFecha("#btnBusca","#livro","procurar-"+tab);await abreFecha("#btnAjustes","#livro","ajustes-"+tab)}
-  // O contorno do campo (2,5px mais 2px de folga) cabe inteiro na folha, e ela não muda de altura com os resultados.
+  // O contorno do campo (2,5px mais 2px de folga) cabe inteiro na folha, e ela tem o tamanho do que mostra.
   await p.click("#btnBusca");await p.waitForTimeout(900);
-  const caixa=()=>p.evaluate(()=>{const s=document.querySelector(".ov .sb").getBoundingClientRect(),q=document.querySelector("#q").getBoundingClientRect();return {cima:q.top-s.top,lado:q.left-s.left,fim:q.bottom,alto:document.querySelector(".ov .sheet").offsetHeight}});
-  const a=await caixa();A.equal(await p.evaluate(()=>document.activeElement.id),"q");A.ok(a.cima>=5&&a.lado>=5,JSON.stringify(a));A.ok(a.fim<844-340,"o campo fica acima do teclado");
-  await p.fill("#q","zzz");A.deepEqual(await caixa(),a);await p.fill("#q","a");await p.locator("#rs .itb").first().waitFor();A.deepEqual(await caixa(),a);await foto("resultados");
+  const caixa=()=>p.evaluate(()=>{const s=document.querySelector(".ov .sb").getBoundingClientRect(),q=document.querySelector("#q").getBoundingClientRect();return {cima:q.top-s.top,lado:q.left-s.left,fim:Math.floor(q.bottom),alto:document.querySelector(".ov .sheet").offsetHeight}});
+  const a=await caixa();A.equal(await p.evaluate(()=>document.activeElement.id),"q");A.ok(a.cima>=5&&a.lado>=5,JSON.stringify(a));const sobra=()=>p.evaluate(()=>document.querySelector(".ov .sheet").getBoundingClientRect().bottom-document.querySelector("#rs").getBoundingClientRect().bottom);A.ok(await sobra()<=24,"sem espaço vazio embaixo");
+  await foto("vazia");
+  // Cresce aos poucos com os resultados, não encolhe a cada letra e volta ao tamanho do começo sem nada escrito.
+  const passos=await p.evaluate(async()=>{const s=document.querySelector(".ov .sheet"),q=document.querySelector("#q"),l=[s.offsetHeight];q.value="a";q.oninput();const t=performance.now();while(performance.now()-t<500){await new Promise(requestAnimationFrame);l.push(s.offsetHeight)}return l});
+  A.ok(passos.at(-1)>a.alto+100&&passos.every((v,i)=>!i||v>=passos[i-1])&&new Set(passos).size>3,"cresce de leve "+passos);await foto("resultados");const cheia=await caixa();A.equal(cheia.cima,a.cima);
+  await p.fill("#q","zzz");await p.waitForTimeout(400);A.deepEqual(await caixa(),cheia);await p.fill("#q","");await p.waitForTimeout(400);A.deepEqual(await caixa(),a);
   await p.click(".ov .x");await p.waitForTimeout(700);
   await p.evaluate(()=>mudaAparencia("escuro"));await p.waitForTimeout(1000);await p.click("#btnBusca");await p.waitForTimeout(1100);await foto("escuro");
   A.deepEqual(erros,[]);

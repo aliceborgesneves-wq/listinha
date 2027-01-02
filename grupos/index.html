@@ -396,7 +396,7 @@ function brilha(el){
 const stack=[];let nasce=null;
 function openSheet(title,html,mount,opts={}){
   const ov=document.createElement("div");ov.className="ov";
-  ov.innerHTML=`<div class="sheet${opts.alta?" alta":""}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="shd"><h2>${esc(title)}</h2><button class="bt x${opts.volta?" volta":""}" type="button" aria-label="${opts.volta?"Voltar":"Fechar"}">${ic(opts.volta?"Volta":"Fecha",8)}</button></div><div class="sb">${html}</div></div>`;
+  ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="shd"><h2>${esc(title)}</h2><button class="bt x${opts.volta?" volta":""}" type="button" aria-label="${opts.volta?"Voltar":"Fechar"}">${ic(opts.volta?"Volta":"Fecha",8)}</button></div><div class="sb">${html}</div></div>`;
   if([...document.querySelectorAll(".full")].some(e=>e.id!=="porta"))ov.classList.add("cima");
   const foi=document.activeElement,n=nasce||deOnde();nasce=null;document.body.appendChild(ov);hidrata(ov);corDaFaixa();let aberta=true;
   const close=()=>{if(!aberta||opts.busy&&opts.busy())return;aberta=false;tiraFolha(ov,volta);const i=stack.indexOf(close);if(i>=0)stack.splice(i,1);if(foi?.isConnected&&!stack.length)foi.focus({preventScroll:true});opts.onClose&&opts.onClose()};
