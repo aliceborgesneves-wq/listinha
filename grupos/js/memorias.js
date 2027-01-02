@@ -475,8 +475,8 @@ function colCard(c,semAno){
 const folhaVez=new Map();
 const olhoFolhas=new ResizeObserver(es=>es.forEach(({target:t})=>{if(t.clientWidth){t._cabe?.();t._volta?.()}}));
 /* As fotos também passam sozinhas: cada uma fica um tempo e dá lugar à próxima, até voltar para a capa. Só passa o cartão com a
-   foto à vista, sem nada aberto por cima. Quem mexe no cartão para a passagem por um tempo maior. Com movimento reduzido, não passa. */
-const PASSA={fica:4000,mexeu:9000},passaEm=new Map(),adia=(id,t)=>passaEm.set(id,Math.max(passaEm.get(id)||0,Date.now()+t));
+   foto à vista, sem nada aberto por cima. Mexer no cartão recomeça a contagem. Com movimento reduzido, não passa. */
+const PASSA={fica:4000,mexeu:4000},passaEm=new Map(),adia=(id,t)=>passaEm.set(id,Math.max(passaEm.get(id)||0,Date.now()+t));
 setInterval(()=>{
   if(reduced()||document.hidden)return;
   document.querySelectorAll("#v-mem .gcard").forEach((g,i)=>{if(!g._passa)return;
