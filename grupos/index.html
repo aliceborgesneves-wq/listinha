@@ -218,7 +218,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2027-01-02-capas-enquadradas";
+const VERSAO="2027-01-02-busca-sem-corte-e-capas";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -227,13 +227,17 @@ function corDaFaixa(){
   if(TREINO)return;
   if(navigator.standalone!==true)return;
 
-  let el=document.elementFromPoint(innerWidth/2,innerHeight-2),c="";
+  /* O iOS também usa essa cor atrás do relógio. Com uma folha aberta, vale a cor do que está atrás dela, escurecida
+     igual ao resto da tela e no mesmo passo: pegar a cor da folha fazia o topo piscar escuro e depois branco. */
+  const veus=[...document.querySelectorAll(".ov:not(.indo),.exv:not(.indo)")];
+  let el=document.elementsFromPoint(innerWidth/2,innerHeight-2).find(e=>!e.closest(".ov,.exv")),c="";
   /* Só vale o fundo de algo largo (metade da tela ou mais). Selos e botões pequenos,
      como o "8 fotos" escuro de um cartão, eram pegos no meio da troca de aba e
      deixavam o topo escuro por um instante. */
   while(el&&el!==document.documentElement){const b=getComputedStyle(el).backgroundColor;
     if(b&&b!=="transparent"&&!/rgba\(.*,\s*0\)$/.test(b)&&el.getBoundingClientRect().width>=innerWidth*.5){c=b;break}el=el.parentElement}
-  if(c){document.documentElement.style.backgroundColor=c;document.body.style.backgroundColor=c}
+  for(const v of veus){const [r,g,b,a=1]=getComputedStyle(v).backgroundColor.match(/[\d.]+/g)||[];if(c&&a<1)c=`color-mix(in srgb,rgb(${r},${g},${b}) ${a*100}%,${c})`}
+  if(c)for(const e of [document.documentElement,document.body]){e.style.transition=reduced()?"":"background-color .28s";e.style.backgroundColor=c}
 }
 /* Além de pintar, tenta desenhar o app por cima da faixa: em vez de preso à
    área que o iOS informa (mais curta), o app passa a ter a altura real da tela. */
@@ -392,9 +396,9 @@ function brilha(el){
 const stack=[];let nasce=null;
 function openSheet(title,html,mount,opts={}){
   const ov=document.createElement("div");ov.className="ov";
-  ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="shd"><h2>${esc(title)}</h2><button class="bt x${opts.volta?" volta":""}" type="button" aria-label="${opts.volta?"Voltar":"Fechar"}">${ic(opts.volta?"Volta":"Fecha",8)}</button></div><div class="sb">${html}</div></div>`;
+  ov.innerHTML=`<div class="sheet${opts.alta?" alta":""}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="shd"><h2>${esc(title)}</h2><button class="bt x${opts.volta?" volta":""}" type="button" aria-label="${opts.volta?"Voltar":"Fechar"}">${ic(opts.volta?"Volta":"Fecha",8)}</button></div><div class="sb">${html}</div></div>`;
   if([...document.querySelectorAll(".full")].some(e=>e.id!=="porta"))ov.classList.add("cima");
-  const foi=document.activeElement,n=nasce||deOnde();nasce=null;document.body.appendChild(ov);hidrata(ov);recua();let aberta=true;
+  const foi=document.activeElement,n=nasce||deOnde();nasce=null;document.body.appendChild(ov);hidrata(ov);corDaFaixa();let aberta=true;
   const close=()=>{if(!aberta||opts.busy&&opts.busy())return;aberta=false;tiraFolha(ov,volta);const i=stack.indexOf(close);if(i>=0)stack.splice(i,1);if(foi?.isConnected&&!stack.length)foi.focus({preventScroll:true});opts.onClose&&opts.onClose()};
   puxa(ov,close);const fo=ov.querySelector(".sheet"),volta=n?.el;
   // Toda folha cresce de dentro do que foi tocado (balão, Sortear uma, a linha da ideia); os campos chegam um atrás do outro.

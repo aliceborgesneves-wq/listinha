@@ -592,7 +592,7 @@ function openBusca(){
     ...S.items.map(i=>({tipo:i.is_list?"Ideia maior":isDone(i)?"Ideia feita":"Ideia",t:i.title,d:i.planned_on||"",lugar:i.place_name,abre:()=>openItem(i.id),cats:[i.category_id],x:[i.title,i.notes,i.place_name,nomeCat(i),paiDe(i)?.title,quemSugeriu(i),i.planned_on&&fmtDate(i.planned_on)]}))].map(o=>({...o,x:liso(o.x.filter(Boolean).join(" "))}));
   const anos=[...new Set(tudo.map(o=>o.d.slice(0,4)).filter(Boolean))].sort().reverse();
   openSheet("Procurar",`<input class="t" type="search" id="q" autofocus aria-label="Procurar" placeholder="Palavra, lugar, pessoa, mês…" autocomplete="off" enterkeyhint="search">
-  <div class="dupla" style="margin-top:8px"><select class="t" id="qc" aria-label="Categoria"><option value="">Toda categoria</option>${S.cats.map(c=>`<option value="${esc(c.id)}">${esc(c.emoji+" "+c.name)}</option>`).join("")}</select><select class="t" id="qa" aria-label="Ano"><option value="">Todo ano</option>${anos.map(a=>`<option>${a}</option>`).join("")}</select></div>
+  <div class="dupla" style="margin-top:12px"><select class="t" id="qc" aria-label="Categoria"><option value="">Toda categoria</option>${S.cats.map(c=>`<option value="${esc(c.id)}">${esc(c.emoji+" "+c.name)}</option>`).join("")}</select><select class="t" id="qa" aria-label="Ano"><option value="">Todo ano</option>${anos.map(a=>`<option>${a}</option>`).join("")}</select></div>
   <div id="rs" aria-live="polite"></div>`,(r,close)=>{
     const q=r.querySelector("#q"),qc=r.querySelector("#qc"),qa=r.querySelector("#qa"),rs=r.querySelector("#rs");
     const draw=()=>{const ps=liso(q.value).split(/\s+/).filter(Boolean);
@@ -601,7 +601,7 @@ function openBusca(){
       rs.innerHTML=l.length?`<p class="hint">${pl(l.length,"resultado","resultados")}</p><ul class="pess">${l.slice(0,60).map((o,i)=>`<li><button class="itb" type="button" data-i="${i}"><span class="tx"><b>${esc(o.t)}</b><small>${esc([o.tipo,o.d&&fmtDate(o.d),o.lugar].filter(Boolean).join(" · "))}</small></span><span aria-hidden="true">›</span></button></li>`).join("")}</ul>${l.length>60?`<p class="hint">Mostrando 60. Escreve mais alguma palavra para achar o resto.</p>`:""}`:`<div class="empty"><b>Não achei nada</b>Tenta outra palavra ou tira o filtro.</div>`;
       rs.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{close();l[+b.dataset.i].abre()})};
     q.oninput=qc.onchange=qa.onchange=draw;draw();
-  });
+  },{alta:true});
 }
 $("#btnBusca").onclick=()=>{if(ready())openBusca()};
 

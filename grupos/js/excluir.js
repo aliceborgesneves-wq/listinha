@@ -33,11 +33,12 @@ function abreExcluir(id){
   // A cópia sobe para a frente do véu; a de verdade espera escondida.
   const c=alb.cloneNode(true);c.className="solto "+cor(l.color);c.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--cw:${V_.cw}px`;c.inert=true;c.setAttribute("aria-hidden","true");
   v.className="exv";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");v.setAttribute("aria-label",l.name);v.append(c);
-  const b=document.createElement("div");b.className="exb";v.append(b);document.body.append(v);alb.style.opacity=0;navigator.vibrate?.(12);
+  const b=document.createElement("div");b.className="exb";v.append(b);document.body.append(v);corDaFaixa();alb.style.opacity=0;navigator.vibrate?.(12);
   const nasceu=performance.now();let foi=false;
   const ajeita=()=>{const h=b.offsetHeight,H=innerHeight,k=Math.min(1,(H-h-24-16-20)/r.height),alt=r.height*k,y=Math.max(16,Math.min(r.top+(r.height-alt)/2,H-16-h-24-alt));c.style.transform=`translateY(${y-r.top}px) scale(${k})`;b.style.top=y+alt+22+"px"};
   const limpa=()=>{v.remove();if(alb.isConnected)alb.style.opacity="";exAberto=null;const i=stack.indexOf(fecha);if(i>=0)stack.splice(i,1)};
-  const fecha=()=>{if(foi)return;foi=true;const t=getComputedStyle(c).transform;A(b,[{opacity:1},{opacity:0,transform:"scale(.8)"}],{duration:160,fica:1});
+  const clareia=()=>{v.classList.add("indo");corDaFaixa()};
+  const fecha=()=>{if(foi)return;foi=true;clareia();const t=getComputedStyle(c).transform;A(b,[{opacity:1},{opacity:0,transform:"scale(.8)"}],{duration:160,fica:1});
     Promise.all([A(c,[{transform:t},{transform:"none"}],{duration:260,fica:1}),A(v,[{backgroundColor:"#1e1e246b"},{backgroundColor:"#1e1e2400"}],{duration:260,fica:1})]).then(()=>{limpa();capa.focus({preventScroll:true})})};
   exAberto={fecha};stack.push(fecha);
   // O dedo que segurou ainda vai soltar: esse toque não escolhe nada.
@@ -50,7 +51,7 @@ function abreExcluir(id){
     const [sim,nao]=b.querySelectorAll("button");nao.onclick=fecha;nao.focus({preventScroll:true});
     sim.onclick=async()=>{if(foi)return;foi=true;sim.disabled=nao.disabled=true;
       try{await (adm?excluiDeVez(id):rpc("leave_listinha",{p_listinha:id}))}catch(e){foi=false;sim.disabled=nao.disabled=false;toast(msgErro(e));return}
-      const t=getComputedStyle(c).transform,i=V_.ls.findIndex(x=>x.id===id),viz=V_.ls[i+1]||V_.ls[i-1];
+      clareia();const t=getComputedStyle(c).transform,i=V_.ls.findIndex(x=>x.id===id),viz=V_.ls[i+1]||V_.ls[i-1];
       A(b,[{opacity:1},{opacity:0,transform:"scale(.8)"}],{duration:180,fica:1});
       await Promise.all([A(c,[{transform:t,opacity:1},{transform:t+" translateY(-14px) rotate(-2deg)",opacity:1,offset:.28},{transform:t+" translateY(120px) rotate(9deg) scale(.55)",opacity:0}],{duration:620,easing:"cubic-bezier(.5,0,.7,1)",fica:1}),A(v,[{backgroundColor:"#1e1e246b"},{backgroundColor:"#1e1e2400"}],{duration:620,fica:1})]);
       V_.em=viz?.id||"nova";await loadHub();limpa();toast(adm?"Listinha excluída para sempre.":"Você saiu da listinha.");
