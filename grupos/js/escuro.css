@@ -14,7 +14,7 @@ html[data-escuro] body{background:var(--desk)}
 html[data-escuro] .full{background:var(--desk)}
 
 /* Em cima de cor viva a letra continua escura. */
-html[data-escuro] :is(.bola,.btn.sun,.btn.pri,.baloes button:first-child,#umaLista,.quais [aria-pressed=true] .qd,.etq,.faixa,.seg [aria-pressed=true],.catgrid [aria-pressed=true],.capa,.cores button,.chip[aria-pressed=true],.modos [aria-pressed=true]){--ink:var(--tinta);--muted:#5b5348;color:var(--tinta)}
+html[data-escuro] :is(.bola,.btn.sun,.btn.pri,.baloes button:first-child,#umaLista,.quais [aria-pressed=true] .qd,.faixa,.seg [aria-pressed=true],.catgrid [aria-pressed=true],.capa,.cores button,.chip[aria-pressed=true],.modos [aria-pressed=true]){--ink:var(--tinta);--muted:#5b5348;color:var(--tinta)}
 html[data-escuro] body:not([class*=cor-]) .btn.pri{background:#ffd36b}
 html[data-escuro] .chip[aria-pressed=true]{box-shadow:none}
 html[data-escuro] .novo .capa{--ink:inherit;color:var(--muted);border-color:var(--muted)!important;background:none}
@@ -63,7 +63,6 @@ html[data-escuro] .btn.danger.full{color:#2b1210}
 html[data-escuro] :is(.fts>*,.pick>button){border-color:var(--elevado);background:var(--elevado);box-shadow:0 0 0 1.5px var(--fio)}
 html[data-escuro] .it.solta{box-shadow:0 0 0 8px var(--liso),0 0 0 9px var(--fio),0 18px 26px -4px #000}
 html[data-escuro] .ordem li{border-color:var(--fio)}
-html[data-escuro] .gcard{box-shadow:4px 4px 0 color-mix(in srgb,#ffd36b 60%,var(--desk)),8px 8px 0 color-mix(in srgb,#f7a6a1 60%,var(--desk)),8px 20px 24px -12px #000}
 html[data-escuro] :is(.balao,.curte.mini:not(.nada) button:before){background:var(--elevado)}
 html[data-escuro] .balao{box-shadow:0 0 0 1px var(--fio),0 12px 26px -8px #000}
 html[data-escuro] .exb{box-shadow:0 0 0 1px var(--fio),0 18px 30px -12px #000}html[data-escuro] .exb .um:active{background:var(--t-coral)}
