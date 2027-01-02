@@ -39,7 +39,7 @@ test("roteiro completo",{timeout:100000},async t=>{
   await passo("2. Alice cria outra com capa e manda o link",async()=>{
     await hub(alice);await nova(alice,"Teste do casal");await b(alice,"Azul").click();await alice.setInputFiles("#lf",foto);await alice.check("#lp");await shot(alice,"04-nova-listinha");
     await alice.locator(".sheet #sv").click();await titulo(alice,"Teste do casal");
-    await maisIdeia(alice);await alice.fill("#ti","Ver o pôr do sol na praia");await alice.click("#by [data-q]");await alice.locator(".sheet .btn.pri",{hasText:"Pôr na lista"}).click();await alice.getByText("ideia de Alice").waitFor();await shot(alice,"05-dentro-da-listinha");
+    await maisIdeia(alice);await alice.fill("#ti","Ver o pôr do sol na praia");await alice.click("#by [data-q]");await alice.locator(".sheet .btn.pri",{hasText:"Adicionar à lista"}).click();await alice.getByText("ideia de Alice").waitFor();await shot(alice,"05-dentro-da-listinha");
     await ajustes(alice);await b(alice,/Convidar/).click();await b(alice,"Criar link").click();link=await alice.inputValue("#lk");await shot(alice,"06-convidar");A.match(link,/#convite=[0-9a-f]{64}$/);await b(alice,"Fechar").click();
   });
   await passo("3. Lucas abre o link sem conta e cai dentro da listinha",async()=>{
@@ -58,7 +58,7 @@ test("roteiro completo",{timeout:100000},async t=>{
     await caio.reload();await caio.getByText("Teste do casal").waitFor();await shot(caio,"09-convite-no-hub-tela-pequena");await b(caio,"Entrar").click();await titulo(caio,"Teste do casal");
     // Só daqui para a frente: não vê a ideia antiga e vê a nova chegar
     await caio.getByText("A primeira página está em branco").waitFor();
-    await maisIdeia(lucas);await lucas.fill("#ti","Ideia nova do Lucas");await lucas.locator(".sheet .btn.pri",{hasText:"Pôr na lista"}).click();
+    await maisIdeia(lucas);await lucas.fill("#ti","Ideia nova do Lucas");await lucas.locator(".sheet .btn.pri",{hasText:"Adicionar à lista"}).click();
     await caio.getByText("Ideia nova do Lucas").waitFor();A.equal(await caio.getByText("Ver o pôr do sol").count(),0);
   });
   await passo("5b. ideia vira memória com foto e capa",async()=>{

@@ -34,7 +34,7 @@ test("ideia maior",{timeout:180000},async t=>{
     const g=await acha("Viagem a Buenos Aires");A.ok(g.is_list);A.deepEqual(g.list_cats,[]);A.equal(ok(await alice.from("categories").select("id").eq("listinha_id",l)).length,cats.length);A.equal(g.category_id,c("Viagens"));
   });
   await passo("ideias dentro, filtro, categoria nova e nome comprido",async()=>{
-    for(const [n,k] of [["Parrilla em San Telmo","Comer"],["Pedalar em Palermo","Passeios"],["Medianeras","Filmes"],["Feira de domingo","Outras"]]){await mais(pa);await pa.fill("#ti",n);await pa.locator('.sheet [data-seg="cat"] button',{hasText:k}).click();await b(pa,"Pôr na lista").click();await pa.locator(".it",{hasText:n}).waitFor()}
+    for(const [n,k] of [["Parrilla em San Telmo","Comer"],["Pedalar em Palermo","Passeios"],["Medianeras","Filmes"],["Feira de domingo","Outras"]]){await mais(pa);await pa.fill("#ti",n);await pa.locator('.sheet [data-seg="cat"] button',{hasText:k}).click();await b(pa,"Adicionar à lista").click();await pa.locator(".it",{hasText:n}).waitFor()}
     A.equal((await linhas(pa)).length,4);await pa.locator("#resumo",{hasText:"4 ideias"}).waitFor();await shot(pa,"04-dentro");
     await pa.locator("#v-lista .chip",{hasText:"Passeios"}).click();A.deepEqual(await linhas(pa),["Pedalar em Palermo"]);
     await pa.locator("[data-nc]").click();await pa.fill("#cn","Praias");await b(pa,"Criar").click();await pa.locator('.chip[aria-pressed="true"]',{hasText:"Praias"}).waitFor();await pa.getByText("Nada por aqui ainda").waitFor();

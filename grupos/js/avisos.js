@@ -22,7 +22,7 @@ function openAvisos(){
   const vi=new Set(NT_.lista.filter(n=>!n.read_at).map(n=>n.id)),pessoas=new Map();
   const cara=n=>["vespera","retro"].includes(n.kind)||!n.actor_id?`<span class="av ico" aria-hidden="true">${n.kind==="retro"?traco("Retro"):ic(n.kind==="aniversario"?"Cora":"Data")}</span>`:av(pessoas.get(n.actor_id)||{name:n.kind==="aniversario"?n.title.replace("Hoje é aniversário de ",""):n.title});
   const html=()=>NT_.lista.length?`<ul class="avs">${NT_.lista.map((n,i)=>`<li><button type="button" data-n="${i}"${vi.has(n.id)?' class="novo"':""}>${cara(n)}<span class="tx"><b>${esc(n.title)}</b><small>${esc(n.body)}</small><small class="qd1">${esc(haQuanto(n.created_at))}</small></span>${vi.has(n.id)?'<i class="pt" role="img" aria-label="Novo"></i>':""}</button></li>`).join("")}</ul>`
-    :`<div class="empty"><b>${NT_.pronto?"Nada por aqui ainda":"Não consegui abrir os avisos"}</b>${NT_.pronto?"Quando alguém puser uma ideia, guardar uma memória ou comentar, aparece aqui.":"Confere a internet e tenta de novo."}</div>`;
+    :`<div class="empty"><b>${NT_.pronto?"Nada por aqui ainda":"Não consegui abrir os avisos"}</b>${NT_.pronto?"Quando alguém adicionar uma ideia, guardar uma memória ou comentar, aparece aqui.":"Confere a internet e tenta de novo."}</div>`;
   openSheet("Avisos",`<div id="lg"></div><div id="ls">${html()}</div><div class="actions"><button class="btn" type="button" id="ec">Escolher o que chega no celular</button></div>`,(r,close)=>{
     const liga=()=>r.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{const n=NT_.lista[+b.dataset.n];close();if(n)vaiAviso(n.go)});liga();
     r.querySelector("#ec").onclick=()=>{close();openEscolhas()};

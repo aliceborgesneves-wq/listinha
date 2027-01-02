@@ -26,7 +26,7 @@ test("fases 2 e 3",{timeout:150000},async t=>{
   let parou=false;const passo=(n,f)=>t.test(n,{skip:parou&&"passo anterior falhou"},async()=>{try{await f()}catch(e){parou=true;if(FOTOS)await Promise.all([pa,pl,pb].map((p,i)=>p.screenshot({path:`${FOTOS}/erro-${i}.png`}).catch(()=>{})));throw e}});
 
   await passo("1. votar: 3 e 1 dá média 2, quem não votou não conta",async()=>{
-    await pa.click("#btnMais");await pa.click("#fNew");await pa.click("#uma");await pa.fill("#ti","Ver o pôr do sol na serra");await pa.locator("#hearts [data-h='3']").click();await pa.fill("#dp","2027-02-14");await b(pa,"Pôr na lista").click();await pa.getByText("1 voto").waitFor();
+    await pa.click("#btnMais");await pa.click("#fNew");await pa.click("#uma");await pa.fill("#ti","Ver o pôr do sol na serra");await pa.locator("#hearts [data-h='3']").click();await pa.fill("#dp","2027-02-14");await b(pa,"Adicionar à lista").click();await pa.getByText("1 voto").waitFor();
     await pl.locator(".itb",{hasText:"pôr do sol"}).click();await pl.locator("#mv [data-h='1']").click();await pl.getByText("2 pessoas votaram").waitFor();A.match(await pl.locator(".vmedia").innerText(),/2 de média/);
     await atualiza(pb);await pb.locator(".itb",{hasText:"pôr do sol"}).click();await pb.locator("#mv [data-h='3']").click();await pb.getByText("3 pessoas votaram").waitFor();await Promise.all([pb.waitForResponse(r=>/idea_hearts/.test(r.url())),pb.check("#vs")]);
     await atualiza(pa);await pa.locator(".itb",{hasText:"pôr do sol"}).click();await pa.getByText("3 pessoas votaram").waitFor();await pa.locator("summary").click();await pa.getByText("1 voto sem nome").waitFor();A.equal(await pa.locator("details").getByText("Bia").count(),0);await shot(pa,"01-votos");

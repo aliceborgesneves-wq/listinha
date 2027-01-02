@@ -218,7 +218,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2027-01-02-topo-volta-048";
+const VERSAO="2027-01-02-textos-adicionar";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -357,7 +357,7 @@ function renderLista(){
   if(S.filter!=="all")list=list.filter(i=>i.category_id===S.filter);
   const chips=`<div class="chips" role="toolbar" aria-label="Filtrar"><button class="chip cl" type="button" data-f="all" aria-pressed="${S.filter==="all"}">Tudo</button>${usedCats.map(c=>`<button class="chip cl" type="button" data-f="${esc(c.id)}" aria-pressed="${S.filter===c.id}">${esc(c.emoji)} ${esc(c.name)}</button>`).join("")}${g&&!soLeitura()?`<button class="chip cl" type="button" data-nc>＋ Categoria</button>`:""}${nDone?`<button class="chip cl" type="button" data-done aria-pressed="${S.showDone}">✓ Feitas (${nDone})</button>`:""}</div>`;
   let body;
-  if(!S.items.length) body=`<div class="empty"><b>A primeira página está em branco</b>${soLeitura()?"":"Toque no botão de mais, ali embaixo, e coloque a primeira coisa para fazer algum dia. Só o nome já basta."}</div>`;
+  if(!S.items.length) body=`<div class="empty"><b>A primeira página está em branco</b>${soLeitura()?"":"Toque no botão de mais, ali embaixo, e adicione a primeira coisa para fazer algum dia. Só o nome já basta."}</div>`;
   else if(g&&!list.length&&!aqui.some(i=>isDone(i)&&(S.filter==="all"||i.category_id===S.filter))) body=`<div class="empty"><b>Nada por aqui ainda</b>${soLeitura()?"":"Toque no botão de mais para escrever a primeira. Ou segure uma ideia na lista e arraste para cá."}</div>`;
   else if(!list.length) body=`<div class="empty"><b>Nada por aqui</b>${S.showDone?"Nenhuma ideia nesse filtro.":"Tudo desse filtro já virou memória. Toque em “✓ Feitas” pra ver."}</div>`;
   else body=`<ul class="items">${list.map(it=>{if(it.is_list)return linhaMaior(it);const d=isDone(it);return `<li class="it cl${d?" done":""}"><button class="ck" type="button" data-ck="${esc(it.id)}" aria-label="${d?"Feita":"Marcar como feita"}: ${esc(it.title)}"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="${ICONES.Visto}"/></svg></button><button class="itb" type="button" data-open="${esc(it.id)}"><span class="tx"><b><span class="gr">${esc(it.title)}</span></b><small>${esc(itemMeta(it))||"&nbsp;"}</small></span>${d?"":coraLinha(it)}</button></li>`}).join("")}</ul>`;
@@ -527,7 +527,7 @@ function openItemForm(it){
   <label class="f">Tempo</label>${seg("dur",Object.entries(DUR),e.duration)}
   <label class="f" for="dp">Tem data marcada?</label><input class="t" type="date" id="dp" value="${esc(e.planned_on||"")}"><p class="hint">Só pra show, festa, coisa com dia certo. Pode deixar vazio.</p>
   <label class="f" for="no">Observação</label><textarea class="t" id="no" placeholder="Só abre de quinta a domingo, levar canga…">${esc(e.notes)}</textarea>
-  <div class="actions pe1"><button class="btn pri" type="button" id="sv">${it?"Salvar":"Pôr na lista"}</button></div>`;
+  <div class="actions pe1"><button class="btn pri" type="button" id="sv">${it?"Salvar":"Adicionar à lista"}</button></div>`;
   openSheet(it?"Editar ideia":g?`Nova ideia em “${g.title}”`:"Nova ideia",html,(r,close)=>{
     let voto=null;const hearts=r.querySelector("#hearts");if(hearts)bindCora(hearts,()=>voto,h=>voto=h);
     bindCatPick(r,v=>e.category_id=v);
