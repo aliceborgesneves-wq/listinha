@@ -456,27 +456,33 @@ function openColForm(c){
 function colCard(c,semAno){
   const fs=filhas(c),m=comoMem(c),f=m.media.filter(x=>x.kind==="photo").length,tem=temImg(capaMedia(m));
   const um=c.starts_on||fs.map(x=>x.date).filter(Boolean).sort()[0],diaDe=d=>{const n=d?Math.round((parseD(d)-parseD(um))/864e5)+1:0;return n>0&&n<=60?`Dia ${n}`:d?fmtShort(d):""};
-  return `<div class="gcard" role="group" aria-label="${esc(c.title)}" data-gc="${esc(c.id)}"><div class="folhas"><button class="gs vez" type="button" data-col="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"><span class="cover">${tem?imgF(chaveThumb(capaMedia(m)),capaStyle(capaOf(m)),' draggable="false"'):`<span aria-hidden="true">${ic("Memorias",4)}</span>`}</span></button>${fs.map(x=>`<button class="gs" type="button" data-col="${esc(c.id)}" data-de="${esc(x.id)}" aria-label="${esc(x.title)}" data-leg="${esc([diaDe(x.date),x.title].filter(Boolean).join(" · "))}">${memCover(x)}</button>`).join("")}</div><span class="etq">memória maior</span>
+  const capa=mais=>`<button class="gs ${mais} type="button" data-col="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"><span class="cover">${tem?imgF(chaveThumb(capaMedia(m)),capaStyle(capaOf(m)),' draggable="false"'):`<span aria-hidden="true">${ic("Memorias",4)}</span>`}</span></button>`;
+  return `<div class="gcard" role="group" aria-label="${esc(c.title)}" data-gc="${esc(c.id)}"><div class="folhas">${capa('vez"')}${fs.map(x=>`<button class="gs" type="button" data-col="${esc(c.id)}" data-de="${esc(x.id)}" aria-label="${esc(x.title)}" data-leg="${esc([diaDe(x.date),x.title].filter(Boolean).join(" · "))}">${memCover(x)}</button>`).join("")}${fs.length?capa('volta" tabindex="-1" aria-hidden="true"'):""}</div><span class="etq">memória maior</span>
   <button class="ct" type="button" data-col="${esc(c.id)}"><b>${esc(c.title)}</b><span class="lg"><small>${esc([semAno?periodo(c).replace(/ de \d{4}$/,""):periodo(c),pl(fs.length,"memória dentro","memórias dentro"),f?pl(f,"foto","fotos"):""].filter(Boolean).join(" · "))}</small><small class="leg"></small></span></button>
   ${fs.length?`<div class="minis" aria-hidden="true">${fs.map(x=>{const k=capaMedia(x);return `<button type="button" tabindex="-1">${temImg(k)?imgF(chaveThumb(k),"",' draggable="false"'):(cat(x.category_id)?esc(cat(x.category_id).emoji):ic("Memorias",5))}</button>`}).join("")}</div>`:""}</div>`;
 }
 // Onde cada memória maior parou, para dado novo ou troca de aba não devolver a pessoa para a capa.
 const folhaVez=new Map();
-const olhoFolhas=new ResizeObserver(es=>es.forEach(({target:t})=>{if(t.clientWidth)t._volta?.()}));
+const olhoFolhas=new ResizeObserver(es=>es.forEach(({target:t})=>{if(t.clientWidth){t._cabe?.();t._volta?.()}}));
 function ligaFolhas(g){
-  const r=g.querySelector(".folhas"),fs=[...r.children],ms=[...g.querySelectorAll(".minis button")],lg=g.querySelector(".lg"),leg=g.querySelector(".leg"),id=g.dataset.gc;let n=0,p=null;if(!ms.length)return;
+  const r=g.querySelector(".folhas"),fs=[...r.querySelectorAll(".gs:not(.volta)")],N=fs.length,ms=[...g.querySelectorAll(".minis button")],lg=g.querySelector(".lg"),leg=g.querySelector(".leg"),id=g.dataset.gc;let n=0,p=null;if(!ms.length)return;
   const marca=i=>{if(i===n)return;n=i;folhaVez.set(id,fs[i].dataset.de||"");fs.forEach((f,k)=>f.classList.toggle("vez",k===i));ms.forEach((b,k)=>b.classList.toggle("on",k===i-1));lg.classList.toggle("com",!!i);if(i){leg.textContent=fs[i].dataset.leg;if(!reduced())leg.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:260,easing:"ease-out"})}
     const b=ms[i-1],t=b?.parentElement;if(t)t.scrollTo({left:b.offsetLeft+b.offsetWidth/2-t.clientWidth/2,behavior:suave()})};
-  const vai=(i,como=suave())=>r.scrollTo({left:fs[i].offsetLeft,behavior:como});
+  const vai=(i,como=suave())=>r.scrollTo({left:r.children[i].offsetLeft,behavior:como});
   r._volta=()=>{const i=Math.max(0,fs.findIndex(f=>f.dataset.de&&f.dataset.de===folhaVez.get(id)));vai(i,"instant");marca(i)};
-  r.addEventListener("scroll",()=>{if(r.clientWidth)marca(Math.max(0,Math.min(fs.length-1,Math.round(r.scrollLeft/r.clientWidth))))},{passive:true});
+  // Depois da última vem a capa de novo: ela está repetida no fim e, quando o cartão para nela, troca pela do começo sem ninguém ver.
+  const emenda=()=>{if(!p&&r.clientWidth&&r.scrollLeft>N*r.clientWidth-2)vai(0,"instant")};
+  r.addEventListener("scroll",()=>{if(!r.clientWidth)return;marca(Math.max(0,Math.round(r.scrollLeft/r.clientWidth))%N);emenda()},{passive:true});
   ms.forEach((b,i)=>b.onclick=()=>vai(n===i+1?0:i+1));
-  // Dedo e mouse arrastam do mesmo jeito, sem depender da rolagem de cada aparelho. Para cima e para baixo continua sendo a rolagem da aba.
-  r.onpointerdown=e=>{if(e.button||!e.isPrimary)return;p={x:e.clientX,y:e.clientY,t:e.timeStamp,s:r.scrollLeft,n,d:0}};
-  r.onpointermove=e=>{if(!p)return;p.d=e.clientX-p.x;if(!p.foi){if(Math.abs(p.d)<=6||Math.abs(p.d)<Math.abs(e.clientY-p.y))return;p.foi=true;r.setPointerCapture(e.pointerId);r.classList.add("pega")}r.scrollLeft=p.s-p.d};
-  const larga=e=>{const q=p;p=null;if(!q?.foi)return;const i=Math.abs(q.d)>(e.timeStamp-q.t<300?18:40)?q.n-Math.sign(q.d):q.n;vai(Math.max(0,Math.min(fs.length-1,i)));r._arrastou=true;setTimeout(()=>{r._arrastou=false},80);setTimeout(()=>{if(!p)r.classList.remove("pega")},reduced()?0:450)};
-  r.onpointerup=r.onpointercancel=larga;r.ondragstart=e=>e.preventDefault();
-  r.addEventListener("click",e=>{if(r._arrastou){e.preventDefault();e.stopPropagation()}},true);
+  // Dedo e mouse arrastam do mesmo jeito, sem depender da rolagem de cada aparelho, e no cartão inteiro. Para cima e para baixo
+  // continua sendo a rolagem da aba. Quando as miniaturas não cabem, arrastar em cima delas rola a fileira.
+  const fila=g.querySelector(".minis"),cabe=()=>fila.scrollWidth<=fila.clientWidth+1;
+  g.onpointerdown=e=>{if(e.button||!e.isPrimary||fila.contains(e.target)&&!cabe())return;const w=r.clientWidth;if(r.scrollLeft>(N-.5)*w)r.scrollTo({left:Math.max(0,r.scrollLeft-N*w),behavior:"instant"});p={x:e.clientX,y:e.clientY,t:e.timeStamp,s:r.scrollLeft,n,d:0}};
+  g.onpointermove=e=>{if(p&&e.pointerType==="mouse"&&!e.buttons)p=null;if(!p)return;p.d=e.clientX-p.x;if(!p.foi){if(Math.abs(p.d)<=6||Math.abs(p.d)<Math.abs(e.clientY-p.y))return;p.foi=true;g.setPointerCapture(e.pointerId);r.classList.add("pega")}r.scrollLeft=p.s-p.d};
+  const larga=e=>{const q=p;p=null;if(!q?.foi)return;const i=Math.abs(q.d)>(e.timeStamp-q.t<300?18:40)?q.n-Math.sign(q.d):q.n;vai(Math.max(0,Math.min(N,i)));emenda();g._arrastou=true;setTimeout(()=>{g._arrastou=false},80);setTimeout(()=>{if(!p)r.classList.remove("pega")},reduced()?0:450)};
+  g.onpointerup=g.onpointercancel=larga;g.ondragstart=e=>e.preventDefault();
+  g.addEventListener("click",e=>{if(g._arrastou){e.preventDefault();e.stopPropagation()}},true);
+  r._cabe=()=>fila.classList.toggle("cabe",cabe());
   olhoFolhas.observe(r);r._volta();
 }
 function openColecao(id){
