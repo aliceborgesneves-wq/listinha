@@ -22,23 +22,26 @@ test("aba Retrô",{timeout:150000,concurrency:4},async t=>{
     const p=await x.newPage();p.setDefaultTimeout(9000);p.on("pageerror",e=>erros.push(e.stack));
     const foto=async n=>{if(FOTOS){fs.mkdirSync(FOTOS,{recursive:true});await p.screenshot({path:path.join(FOTOS,tela+"-"+n+".png")})}};
     await p.goto(SITE);await p.fill("#em",email);await p.fill("#pw",SENHA);await p.getByRole("button",{name:"Entrar",exact:true}).click();await p.locator(".alb.meio [data-l]").click();await p.waitForFunction(n=>S.mems.length===n,ANO.length+3);
-    await p.click('[data-tab="retro"]');await p.locator(".tgr.v").first().waitFor();await p.waitForTimeout(2600);await foto("1");
+    await p.click('[data-tab="retro"]');await p.locator("#v-retro .tgr.v").first().waitFor();await p.waitForTimeout(2600);await foto("1");
     const el=p.locator("#v-retro"),largura=()=>el.evaluate(e=>e.scrollWidth-e.clientWidth);
     A.deepEqual(await p.locator(".stat b").allTextContents(),["14","25","0","8"]);A.ok(await largura()<=0,"passa da largura");
-    A.deepEqual(await p.locator(".tgr").allTextContents(),["Memórias por mês","Destaques","Mosaico"]);
-    A.ok(await p.evaluate(async()=>{await document.fonts.ready;return document.fonts.check('30px "Letra da Listinha"')&&getComputedStyle(document.querySelector(".tgr")).fontFamily.startsWith('"Letra da Listinha"')}),"título fora da letra da logo");
-    A.equal(await p.locator(".bar i").evaluateAll(es=>new Set(es.map(e=>getComputedStyle(e).backgroundColor)).size),1,"gráfico de uma cor só");
-    // O sublinhado do ano tem o mesmo amarelo do grifo dos títulos, e não a cor da listinha.
-    A.deepEqual(await p.evaluate(()=>[getComputedStyle(document.querySelector(".ranos [aria-pressed=true]"),":after").backgroundColor,getComputedStyle(document.querySelector(".tgr path")).stroke,getComputedStyle(document.querySelector(".bar span")).color]),["rgb(255, 214, 102)","rgb(255, 214, 102)","rgb(138, 97, 0)"]);
+    A.deepEqual(await p.locator("#v-retro .tgr").allTextContents(),["Memórias por mês","Destaques","Mosaico"]);
+    A.ok(await p.evaluate(async()=>{await document.fonts.ready;return document.fonts.check('30px "Letra da Listinha"')&&getComputedStyle(document.querySelector("#v-retro .tgr")).fontFamily.startsWith('"Letra da Listinha"')}),"título fora da letra da logo");
+    A.equal(await p.locator(".bar i").evaluateAll(es=>es.filter(e=>getComputedStyle(e).backgroundColor==="rgb(154, 214, 180)").length),1,"só o mês mais cheio fica na cor forte da listinha");
+    // O sublinhado do ano, o grifo dos títulos e o quadro das memórias têm a cor da listinha.
+    A.deepEqual(await p.evaluate(()=>[getComputedStyle(document.querySelector(".ranos [aria-pressed=true]"),":after").backgroundColor,getComputedStyle(document.querySelector("#v-retro .tgr path")).stroke,getComputedStyle(document.querySelector(".stat.c0")).backgroundColor]),Array(3).fill("rgb(154, 214, 180)"));
     if(h>=800)A.ok(await p.evaluate(()=>document.querySelector("#v-retro .bl").getBoundingClientRect().bottom<=document.querySelector(".tabs").getBoundingClientRect().top),"o gráfico não aparece inteiro ao abrir");
     // O grifo só se desenha quando o título chega à tela.
-    if(w<700)A.equal(await p.locator(".tgr").last().evaluate(e=>e.classList.contains("v")),false);
-    for(const i of [1,2]){await p.locator(".tgr").nth(i).evaluate(e=>e.closest("#v-retro").scrollTop+=e.getBoundingClientRect().top-90);await p.waitForTimeout(1900);A.ok(await p.locator(".tgr").nth(i).evaluate(e=>e.classList.contains("v")));await foto(String(i+1))}
-    A.equal(await p.locator(".sobe:not(.v)").count(),0,"cartão ficou escondido");A.equal(await p.locator(".dcard").count(),6);A.equal(await p.locator(".mosaic button").count(),25);
-    const srcs=await p.locator(".dcard img").evaluateAll(es=>es.map(e=>e.dataset.f));A.equal(new Set(srcs).size,6,"foto repetida nos destaques");
+    if(w<700)A.equal(await p.locator("#v-retro .tgr").last().evaluate(e=>e.classList.contains("v")),false);
+    for(const i of [1,2]){await p.locator("#v-retro .tgr").nth(i).evaluate(e=>e.closest("#v-retro").scrollTop+=e.getBoundingClientRect().top-90);await p.waitForTimeout(1900);A.ok(await p.locator("#v-retro .tgr").nth(i).evaluate(e=>e.classList.contains("v")));await foto(String(i+1))}
+    for(let y=0;y<2400;y+=300){await el.evaluate((e,y)=>e.scrollTop=y,y);await p.waitForTimeout(60)}
+    A.equal(await p.locator(".sobe:not(.v)").count(),0,"cartão ficou escondido");A.equal(await p.locator(".dcard").count(),8);A.equal(await p.locator(".mosaic button").count(),25);
+    A.equal(await p.locator(".stat.cf img").count(),1);A.equal(await p.locator(".bolas img").count(),4);A.equal(await p.locator(".qds").count(),0);
+    A.deepEqual(await p.locator(".dcard").evaluateAll(es=>es.slice(6).map(e=>[...e.querySelectorAll("small,strong,em")].map(x=>x.textContent).join("|"))),["O dia de vocês|Sábado|11 de 14 memórias","Sem pular nenhum|6 meses seguidos|de julho a dezembro"]);
+    const srcs=await p.locator(".dcard img").evaluateAll(es=>es.map(e=>e.dataset.f));A.equal(new Set(srcs).size,8,"foto repetida nos destaques");
     await p.locator(".dcard",{hasText:"Primeira do ano"}).click();await p.getByRole("heading",{name:"Praia no fim da tarde"}).first().waitFor();await p.waitForTimeout(700);await p.keyboard.press("Escape");await p.waitForTimeout(900);
     // Ano com uma memória só, sem lugar e sem foto; e ano com duas.
-    for(const [a,cartoes,mosaico] of [[2025,2,0],[2024,6,1]]){await el.evaluate(e=>e.scrollTop=0);await p.locator(`[data-y="${a}"]`).click();await p.waitForTimeout(2300);await foto(String(a));A.equal(await p.locator(".dcard").count(),cartoes);A.equal(await p.locator(".mosaic button").count(),mosaico);A.ok(await largura()<=0);for(let y=300;y<2400;y+=300){await el.evaluate((e,y)=>e.scrollTop=y,y);await p.waitForTimeout(60)}await p.waitForTimeout(1300);await foto(a+"-fim");A.equal(await p.locator(".sobe:not(.v)").count(),0);A.equal(await p.locator(".tgr").last().evaluate(e=>e.classList.contains("v")),true)}
+    for(const [a,cartoes,mosaico] of [[2025,2,0],[2024,7,1]]){await el.evaluate(e=>e.scrollTop=0);await p.locator(`[data-y="${a}"]`).click();await p.waitForTimeout(2300);await foto(String(a));A.equal(await p.locator(".dcard").count(),cartoes);A.equal(await p.locator(".mosaic button").count(),mosaico);A.ok(await largura()<=0);for(let y=300;y<2400;y+=300){await el.evaluate((e,y)=>e.scrollTop=y,y);await p.waitForTimeout(60)}await p.waitForTimeout(1300);await foto(a+"-fim");A.equal(await p.locator(".sobe:not(.v)").count(),0);A.equal(await p.locator("#v-retro .tgr").last().evaluate(e=>e.classList.contains("v")),true)}
     await x.close();
   })));
   A.deepEqual(erros,[]);
