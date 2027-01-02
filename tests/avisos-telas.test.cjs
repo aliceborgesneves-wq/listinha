@@ -47,7 +47,16 @@ test("avisos nas telas",{timeout:150000},async t=>{
     await p.locator("#btnEu").click();A.equal(await p.inputValue("#nd"),"14");await p.click("#as");await p.locator("[data-t=ideia]").waitFor();A.equal(await p.locator("[data-t]").count(),9);await shot(p,"06-escolhas");
     await p.locator("[data-t=ideia]").click();await p.locator("[data-t=voltar]").click();await p.waitForTimeout(500);A.deepEqual(ok(await nina.from("notice_prefs").select("off"))[0].off.sort(),["ideia","voltar"]);
     await p.click("#cel");await p.getByText("Avisos desligados neste celular.").waitFor();A.equal(sql(`select count(*) from private.push_devices where endpoint='${FCM}'`),"0");
-    await p.click("#cel");await p.getByText("Avisos ligados neste celular.").waitFor();await p.evaluate(()=>fechaTudo());
+    A.equal(await p.locator("#ts").isVisible(),false);await p.click("#cel");await p.getByText("Avisos ligados neste celular.").waitFor();
+    await p.click("#ts");await p.getByText("Aviso de teste a caminho").waitFor();A.equal(sql(`select count(*) from notices where user_id='${nina.uid}' and kind='teste'`),"1");await shot(p,"06b-teste");await p.evaluate(()=>fechaTudo());
+  });
+  await passo("cadastro que falhou ou se perdeu se refaz ao abrir; quem desligou continua desligado",async()=>{
+    const tem=()=>sql(`select count(*) from private.push_devices where endpoint='${FCM}'`),volta=async()=>{await p.reload();await p.waitForFunction(()=>S.lists);await p.waitForTimeout(1500)};
+    await p.route("**/rpc/save_push",r=>r.abort());sql("delete from private.push_devices");await p.evaluate(()=>localStorage.removeItem("listinha-avisos:"+S.me));await p.evaluate(()=>ligaPush().catch(()=>{}));A.equal(await p.evaluate(()=>estadoPush()),"desligado");
+    await p.unroute("**/rpc/save_push");await volta();A.equal(tem(),"1");A.equal(await p.evaluate(()=>estadoPush()),"ligado");
+    await p.evaluate(()=>{localStorage.removeItem("listinha-avisos:"+S.me);localStorage.removeItem("listinha-avisos-depois:"+S.me)});await volta();await p.getByText("Quer receber avisos?").waitFor();
+    await p.evaluate(()=>desligaPush());await volta();A.equal(await p.locator(".avc").count(),0);A.equal(tem(),"0");
+    await p.evaluate(()=>ligaPush());A.equal(tem(),"1");
   });
   await passo("sair da conta solta o aparelho",async()=>{
     await p.waitForTimeout(600);await p.locator("#btnEu").click();await p.click("#out");await p.locator("#em").waitFor();A.equal(sql(`select count(*) from private.push_devices where endpoint='${FCM}'`),"0");await p.context().close();
@@ -56,7 +65,7 @@ test("avisos nas telas",{timeout:150000},async t=>{
     p=await abrir(nina,{hash:`#ir/l/${l}/m/${m}`});await p.locator(".full").getByText("Quero de novo").waitFor();await p.context().close();
   });
   await passo("iPhone fora da tela de início explica o que fazer; tela estreita cabe",async()=>{
-    p=await abrir(teo,{ap:"iPhone 13",semPush:true});await p.evaluate(()=>{delete window.PushManager});A.equal(await p.evaluate(()=>estadoPush()),"instalar");A.equal(await p.locator(".avc").count(),0);await p.locator("#btnSino").click();await p.getByText("Adicionar à Tela de Início").waitFor();await shot(p,"07-iphone");await p.context().close();
+    p=await abrir(teo,{ap:"iPhone 13",semPush:true});await p.evaluate(()=>{delete window.PushManager;renderHub()});A.equal(await p.evaluate(()=>estadoPush()),"instalar");await p.locator(".avc").getByText("Adicionar à Tela de Início").waitFor();await shot(p,"07a-iphone-inicio");await p.locator("[data-avs=nao]").click();await p.locator(".avc").waitFor({state:"detached"});await p.locator("#btnSino").click();await p.getByText("Adicionar à Tela de Início").waitFor();await shot(p,"07-iphone");await p.context().close();
     p=await abrir(teo,{tela:{width:320,height:568}});const b=await p.evaluate(()=>["#btnSino","#btnEu",".arroba"].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return[r.left,r.right]}));A.ok(b[0][1]<=b[1][0],"sininho por cima da foto");await shot(p,"08-estreita");
     await p.locator("[data-avs=nao]").click();await p.locator(".avc").waitFor({state:"detached"});await p.context().close();
   });
