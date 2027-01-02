@@ -96,7 +96,7 @@ function toast(msg,rotulo,faz){const t=document.createElement("div");t.className
 /* ---------- estado ---------- */
 const CFG=window.LISTINHA||{};
 const sb=CFG.url&&CFG.key?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"listinha-conta"}}):null;
-const S={cats:[],items:[],mems:[],cols:[],votos:new Map(),meus:new Map(),telas:new Set(),memMode:"tudo",arquivos:[],ready:false,failed:false,urls:{},
+const S={favs:null,cats:[],items:[],mems:[],cols:[],votos:new Map(),meus:new Map(),telas:new Set(),memMode:"tudo",arquivos:[],ready:false,failed:false,urls:{},
   me:null,perfil:null,ordem:[],lists:null,convites:[],g:null,membros:[],
   tab:"lista",filter:"all",showDone:false,mapMode:"fomos",retroYear:null,dentro:null,fora:null};
 const cat=id=>S.cats.find(c=>c.id===id);
@@ -114,7 +114,8 @@ const ready=()=>S.ready;
 const COLS={categories:["id","listinha_id","name","emoji","sort","created_at"],
   items:["id","listinha_id","title","category_id","suggested_by","suggested_ids","place_name","lat","lng","link","cost","duration","notes","planned_on","parent_id","is_list","list_cats","created_at"],
   memories:["id","listinha_id","item_id","category_id","collection_id","title","date","place_name","lat","lng","again","guests","created_at"],
-  collections:["id","listinha_id","title","description","starts_on","ends_on","created_at"]};
+  collections:["id","listinha_id","title","description","starts_on","ends_on","created_at"],
+  places:["id","listinha_id","name","lat","lng","created_at"]};
 const pick=(col,o)=>{const r={};for(const k of COLS[col])if(o[k]!==undefined)r[k]=o[k]===""&&k!=="title"&&k!=="name"?null:o[k];return r};
 // Ao editar, só vai o que mudou: duas pessoas mexendo ao mesmo tempo não desfazem uma à outra.
 async function save(col,obj,antes){
@@ -147,7 +148,7 @@ let loadTimer=null,andando=null,depois=null;
 /* O que a listinha tinha da última vez fica guardado no aparelho: ao abrir, a lista,
    a lupa e o resto aparecem já na animação, e o banco atualiza logo depois. */
 const DADOS="listinha-dados:";
-function poeDados(d){S.g={...S.g,...d.g};S.membros=d.membros;S.cats=d.cats;S.items=d.items;S.mems=d.mems.map(mapMem);S.cols=d.cols;S.votos=new Map(d.vt.map(v=>[v.item_id,v]));S.meus=new Map(d.mv.map(v=>[v.item_id,v]))}
+function poeDados(d){S.g={...S.g,...d.g};S.membros=d.membros;S.cats=d.cats;S.items=d.items;S.mems=d.mems.map(mapMem);S.cols=d.cols;S.favs=d.favs||null;S.votos=new Map(d.vt.map(v=>[v.item_id,v]));S.meus=new Map(d.mv.map(v=>[v.item_id,v]))}
 function guardaDados(gid,d){try{localStorage.setItem(DADOS+gid,JSON.stringify(d))}catch(_){}}
 function dadosGuardados(gid){try{const d=JSON.parse(localStorage.getItem(DADOS+gid)||"null");if(!d?.g||d.g.id!==gid)return false;poeDados(d);S.ready=true;S.failed=false;return true}catch(_){return false}}
 function apagaDados(fica=[]){try{Object.keys(localStorage).filter(k=>k.startsWith(DADOS)&&!fica.includes(k.slice(DADOS.length))).forEach(k=>localStorage.removeItem(k))}catch(_){}}
@@ -164,16 +165,18 @@ function loadAll(){
    não participa mais dela. */
 async function buscaDados(gid){
   const de=t=>sb.from(t).select(t==="memories"?"*, media(*), memory_notes(*), memory_comments(*), memory_people(user_id), likes(id,memory_id,media_id,comment_id,note_id,user_id,created_at)":"*").eq("listinha_id",gid);
-  const [g,mb,c,i,m,co,vt,mv]=await Promise.all([sb.from("listinhas").select("*").eq("id",gid).is("deleted_at",null).maybeSingle(),
+  const [g,mb,c,i,m,co,vt,mv,fv]=await Promise.all([sb.from("listinhas").select("*").eq("id",gid).is("deleted_at",null).maybeSingle(),
     todas(()=>sb.from("memberships").select("role,joined_at,history_from,allow_copy,profiles(id,name,username,avatar)").eq("listinha_id",gid).order("joined_at").order("user_id")),
     todas(()=>de("categories").order("sort").order("id")),todas(()=>de("items").order("id")),
     todas(()=>de("memories").order("date",{ascending:false}).order("id")),
     todas(()=>de("collections").order("created_at").order("id")),todas(()=>sb.rpc("idea_hearts",{p_listinha:gid}).order("item_id")),
-    todas(()=>sb.from("idea_votes").select("item_id,hearts,secret,items!inner(listinha_id)").eq("items.listinha_id",gid).order("item_id"))]);
+    todas(()=>sb.from("idea_votes").select("item_id,hearts,secret,items!inner(listinha_id)").eq("items.listinha_id",gid).order("item_id")),
+    // Banco ainda sem a tabela de favoritos: o resto abre igual, só sem eles.
+    todas(()=>de("places").order("name").order("id")).catch(e=>{if(/^(PGRST205|42P01)$/.test(e.code))return null;throw e})]);
   if(g.error)throw g.error;
   const membros=mb.map(({profiles:p,...r})=>({...r,...p})),eu=membros.find(x=>x.id===S.me);
   if(!g.data||!eu)return null;
-  return {g:{...g.data,role:eu.role},membros,cats:c,items:i,mems:m,cols:co,vt,mv};
+  return {g:{...g.data,role:eu.role},membros,cats:c,items:i,mems:m,cols:co,vt,mv,favs:fv};
 }
 /* Depois que a tela inicial abre, com calma, já traz e guarda as listinhas que
    ainda não estão no aparelho: até a primeira vez que se abre uma delas é fluida. */
@@ -218,7 +221,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2027-01-02-topo-volta-048";
+const VERSAO="2027-01-02-enderecos-favoritos";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -431,7 +434,12 @@ function bindSeg(root,name,cb,allowNone=true){
 }
 
 /* ---------- lugar (busca por nome do lugar ou endereço) ---------- */
-function placeHtml(p){return `<label class="f" for="pl">Lugar</label><input class="t" id="pl" value="${esc(p.place_name||"")}" placeholder="Nome do lugar ou endereço. Ex.: Padaria Pãozinho" autocomplete="off" enterkeyhint="search"><ul class="res" id="plRes"></ul><div class="row" style="margin-top:6px"><button class="btn" type="button" id="plFind">Achar no mapa</button><button class="btn" type="button" id="plHere">Estou aqui</button><span id="plOk">${p.lat!=null?`<span class="pinok">${ic("Mapa",8)}Marcado no mapa</span>`:""}</span></div>`}
+/* Endereços favoritos: valem para a listinha inteira. Só dá para favoritar o que está marcado no mapa, e o
+   favorito é reconhecido pelo ponto, não pelo nome. */
+const favDe=p=>p.lat==null?null:(S.favs||[]).find(f=>f.lat===p.lat&&f.lng===p.lng);
+const favsHtml=p=>{const usos=f=>[...S.mems,...S.items].filter(o=>o.lat===f.lat&&o.lng===f.lng).length,sel=favDe(p);
+  return (S.favs||[]).map(f=>[f,usos(f)]).sort((a,b)=>b[1]-a[1]||a[0].name.localeCompare(b[0].name,"pt-BR")).map(([f])=>`<button type="button" data-fav="${esc(f.id)}" aria-pressed="${f===sel}">${ic("Estrela",8)}<span>${esc(f.name)}</span></button>`).join("")};
+function placeHtml(p){return `<label class="f" for="pl">Lugar</label><input class="t" id="pl" value="${esc(p.place_name||"")}" placeholder="Nome do lugar ou endereço. Ex.: Padaria Pãozinho" autocomplete="off" enterkeyhint="search"><div class="seg favs" id="plFavs" role="group" aria-label="Endereços favoritos"></div><ul class="res" id="plRes"></ul><div class="row" style="margin-top:6px"><button class="btn" type="button" id="plFind">Achar no mapa</button><button class="btn" type="button" id="plHere">Estou aqui</button><span id="plOk"></span><button class="btn favb" type="button" id="plFav" hidden></button></div><div class="catadd" id="plNome" hidden><input class="t" id="plNm" maxlength="200" aria-label="Nome do favorito" placeholder="Ex.: Casa da vó" autocomplete="off" enterkeyhint="done"><button class="btn pri" type="button" id="plNmOk">Favoritar</button></div>`}
 function placeBias(){
   const pts=[...S.mems,...S.items].filter(o=>o.lat!=null&&o.lng!=null).sort((a,b)=>(b.created_at||"").localeCompare(a.created_at||"")).slice(0,15);
   if(!pts.length)return null;
@@ -461,7 +469,37 @@ async function searchPlaces(q){
 function bindPlace(root,p){
   const inp=root.querySelector("#pl"),ok=root.querySelector("#plOk"),res=root.querySelector("#plRes"),fb=root.querySelector("#plFind");
   let tm=0,seq=0;
-  const mark=(lat,lng)=>{p.lat=Math.round(lat*1e5)/1e5;p.lng=Math.round(lng*1e5)/1e5;ok.innerHTML=`<span class="pinok">${ic("Mapa",8)}Marcado no mapa</span>`;res.innerHTML=""};
+  const favs=root.querySelector("#plFavs"),fav=root.querySelector("#plFav"),box=root.querySelector("#plNome"),nm=root.querySelector("#plNm"),nmOk=root.querySelector("#plNmOk");
+  // Tudo o que depende do ponto marcado: o selo, a estrela e qual favorito está escolhido.
+  const pinta=()=>{
+    const f=favDe(p);ok.innerHTML=p.lat!=null?`<span class="pinok">${ic("Mapa",8)}Marcado no mapa</span>`:"";
+    favs.innerHTML=favsHtml(p);box.hidden=true;fav.hidden=!S.favs||p.lat==null;fav.setAttribute("aria-pressed",String(!!f));fav.innerHTML=ic("Estrela",8)+(f?"Favorito":"Favoritar");
+    favs.querySelectorAll("[data-fav]").forEach(b=>b.onclick=()=>{
+      const x=S.favs.find(y=>y.id===b.dataset.fav);if(!x)return;
+      clearTimeout(tm);seq++;res.innerHTML="";
+      if(favDe(p)===x){p.lat=p.lng=null;p.place_name=inp.value="";pinta()}else{p.place_name=inp.value=x.name;mark(x.lat,x.lng)}});
+  };
+  const mark=(lat,lng)=>{p.lat=Math.round(lat*1e5)/1e5;p.lng=Math.round(lng*1e5)/1e5;res.innerHTML="";pinta()};
+  const guarda=async x=>{await save("places",x);if(S.g?.id===x.listinha_id&&S.favs){S.favs=[...S.favs.filter(y=>y.id!==x.id),x];if(root.isConnected)pinta()}};
+  fav.onclick=async()=>{
+    const f=favDe(p);
+    if(!f){box.hidden=!box.hidden;if(!box.hidden){nm.value=inp.value.trim();nm.focus();nm.select()}return}
+    if(!possoApagar(f)){toast("Só quem favoritou ou um administrador pode tirar.");return}
+    fav.disabled=true;
+    try{await del("places",f.id);S.favs=S.favs.filter(y=>y.id!==f.id);pinta();toast("Saiu dos favoritos.","Desfazer",()=>guarda({...f,id:uid()}).catch(()=>{}))}
+    catch(_){toast("Não consegui tirar dos favoritos. Tenta de novo.")}
+    fav.disabled=false;
+  };
+  nm.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();nmOk.click()}};
+  nmOk.onclick=async()=>{
+    const name=nm.value.trim();if(!name){toast("Dá um nome pro favorito.");nm.focus();return}
+    if(S.favs.some(f=>f.name.toLowerCase()===name.toLowerCase())){toast("Já tem um favorito com esse nome.");nm.focus();return}
+    const {lat,lng}=p;nmOk.disabled=true;
+    try{await guarda({id:uid(),listinha_id:S.g.id,name,lat,lng,created_by:S.me,created_at:new Date().toISOString()});
+      if(p.lat===lat&&p.lng===lng)p.place_name=inp.value=name;toast("Endereço favoritado.")}catch(_){}
+    nmOk.disabled=false;
+  };
+  pinta();
   const gmaps=q=>`<li class="hint">Não achou? <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}" target="_blank" rel="noopener">Procura no Google Maps</a>, copia o endereço e cola aqui.</li>`;
   const run=async(q,manual)=>{
     const my=++seq;
@@ -475,7 +513,7 @@ function bindPlace(root,p){
     }catch(e){if(my===seq)res.innerHTML=`<li class="hint">Não deu pra buscar agora. Confere a internet e tenta de novo.</li>`}
     if(manual){fb.disabled=false;fb.textContent="Achar no mapa"}
   };
-  inp.oninput=()=>{p.place_name=inp.value;if(p.lat!=null){p.lat=null;p.lng=null;ok.innerHTML=""}
+  inp.oninput=()=>{p.place_name=inp.value;if(p.lat!=null){p.lat=null;p.lng=null;pinta()}
     clearTimeout(tm);const q=inp.value.trim();if(q.length<3){seq++;res.innerHTML="";return}
     tm=setTimeout(()=>run(q,false),450)};
   inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();fb.click()}};

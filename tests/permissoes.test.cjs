@@ -55,7 +55,7 @@ t.test("listinha só minha, várias listinhas e isolamento total entre grupos",a
 }),
 t.test("sem login não lê nada nem executa ações",async()=>{
   const x=anon();
-  for(const tb of ["profiles","listinhas","memberships","items","memories","media","categories","settings","idea_votes","collections","memory_notes","memory_comments","memory_people","archives","likes","goodbyes"])err(await x.from(tb).select("*"),"42501");
+  for(const tb of ["profiles","listinhas","memberships","items","memories","media","categories","settings","idea_votes","collections","memory_notes","memory_comments","memory_people","archives","likes","goodbyes","places"])err(await x.from(tb).select("*"),"42501");
   err(await x.rpc("create_listinha",{p_name:"x"}),"42501");err(await x.rpc("find_profile",{p_username:"x"}),"42501");
 }),
 t.test("membro comum não administra nem por chamada direta",async()=>{

@@ -12,7 +12,7 @@ Object.defineProperty(window,"caches",{configurable:true,value:{open:async()=>({
 const Banco=(()=>{
   let n=0;const id=()=>`00000000-0000-4000-8000-${String(++n).padStart(12,"0")}`,dia=d=>new Date(Date.UTC(2026,11,30,12)-d*864e5).toISOString();
   const [nina,teo,bia]=[["Nina","ninaluz"],["Téo","teo.m"],["Bia","bia.r"]].map(([name,username])=>({id:id(),name,username,avatar:null}));
-  const T={profiles:[nina,teo,bia],listinhas:[],memberships:[],categories:[],items:[],memories:[],media:[],memory_notes:[],memory_comments:[],memory_people:[],likes:[],collections:[],idea_votes:[],archives:[],goodbyes:[],notices:[],notice_prefs:[],invites:[],memory_links:[]};
+  const T={profiles:[nina,teo,bia],listinhas:[],memberships:[],categories:[],items:[],memories:[],media:[],memory_notes:[],memory_comments:[],memory_people:[],likes:[],collections:[],places:[],idea_votes:[],archives:[],goodbyes:[],notices:[],notice_prefs:[],invites:[],memory_links:[]};
   const CATS=[["Comer e beber","🍝"],["Passeios","🎟️"],["Viagens","✈️"],["Filmes e séries","🎬"],["Em casa","🏡"],["Outras","✨"]];
   function lista(name,color,foto,y,gente,d){const l={id:id(),name,color,description:null,cover_path:foto,cover_crop:{x:50,y,z:1},invite_cover:null,created_by:nina.id,created_at:dia(d),deleted_at:null};T.listinhas.push(l);
     gente.forEach((p,i)=>T.memberships.push({listinha_id:l.id,user_id:p.id,role:i?"member":"admin",joined_at:dia(d),history_from:null,allow_copy:true}));
