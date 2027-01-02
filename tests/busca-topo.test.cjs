@@ -17,11 +17,13 @@ test("procurar e botões do topo",{timeout:90000},async t=>{
   const foto=async n=>{if(FOTOS){fs.mkdirSync(FOTOS,{recursive:true});await p.screenshot({path:path.join(FOTOS,"busca-"+n+".png")})}};
   // Toca e mede a cada quadro: claridade da cor da página e a posição da tela de trás (a faixa de teste ocupa 25px).
   const mede=(em,tela)=>p.evaluate(async([em,tela])=>{const cv=document.createElement("canvas").getContext("2d",{willReadFrequently:true}),luz=()=>{cv.clearRect(0,0,1,1);cv.fillStyle=getComputedStyle(document.documentElement).backgroundColor;cv.fillRect(0,0,1,1);const d=cv.getImageData(0,0,1,1).data;return d[3]<255?-1:Math.round((d[0]+d[1]+d[2])/3)};
-    const q=document.querySelector(tela),l=[luz()],lado=new Set;document.querySelector(em).click();const t=performance.now();while(performance.now()-t<1100){await new Promise(requestAnimationFrame);l.push(luz());const r=q.getBoundingClientRect();lado.add([r.x,r.y,r.width,r.height].join())}
-    return {l,lado:[...lado]}},[em,tela]);
+    const q=document.querySelector(tela),l=[luz()],lado=new Set,fl=[];document.querySelector(em).click();const t=performance.now();while(performance.now()-t<1100){await new Promise(requestAnimationFrame);l.push(luz());const r=q.getBoundingClientRect();lado.add([r.x,r.y,r.width,r.height].join());const s=document.querySelector(".ov .sheet")?.getBoundingClientRect()||document.querySelector(".ov.indo .sheet")?.getBoundingClientRect();if(s)fl.push([s.x,s.width,Math.round(s.y)])}
+    return {l,lado:[...lado],fl}},[em,tela]);
   const desce=l=>l.every((v,i)=>v>=0&&(!i||v<=l[i-1]+1)),sobe=l=>l.every((v,i)=>v>=0&&(!i||v>=l[i-1]-1));
   const abreFecha=async(em,tela,n)=>{const a=await mede(em,tela);await foto(n);A.ok(desce(a.l)&&a.l.at(-1)<a.l[0]-40,n+": o topo só escurece "+a.l);A.deepEqual(a.lado,["0,25,390,819"],n+": a tela de trás não se mexe");
-    const f=await mede(".ov:not(.indo) .x",tela);A.ok(sobe(f.l),n+": o topo só clareia "+f.l);A.equal(f.l.at(-1),a.l[0]);A.deepEqual(f.lado,["0,25,390,819"])};
+    // A folha sobe de baixo, na largura toda, e desce por onde entrou.
+    const reta=(f,s)=>new Set(f.map(v=>v[2])).size>4&&f.every((v,i)=>v[0]===0&&v[1]===390&&(!i||s*(v[2]-f[i-1][2])>=0));A.ok(a.fl[0][2]>a.fl.at(-1)[2]+100&&reta(a.fl,-1),n+": a folha sobe de baixo "+a.fl.join(" "));
+    const f=await mede(".ov:not(.indo) .x",tela);A.ok(sobe(f.l),n+": o topo só clareia "+f.l);A.equal(f.l.at(-1),a.l[0]);A.deepEqual(f.lado,["0,25,390,819"]);A.ok(reta(f.fl,1),n+": a folha desce "+f.fl.join(" "))};
   await p.waitForTimeout(1000);for(const [em,n] of [["#v-hub .ord","ordem"],["#v-hub .sino","avisos"]])if(await p.locator(em).count())await abreFecha(em,"#v-hub",n);
   await p.evaluate(i=>irPara(i),l);await p.waitForFunction(()=>S.g&&S.ready);await p.waitForTimeout(1500);
   for(const tab of ["lista","mem","retro"]){if(tab!=="lista"){await p.click(`.tb[data-tab="${tab}"]`);await p.waitForTimeout(1200)}
