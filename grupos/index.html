@@ -788,6 +788,20 @@ function olhaRetro(el){
   const entra=olho(e=>{if(e.isIntersecting)e.target.classList.add("v")},"0px 0px -13% 0px"),some=olho(e=>{if(!e.isIntersecting)e.target.classList.remove("v")},"0px"),cartao=olho(e=>{if(e.isIntersecting){e.target.classList.add("v");cartao.unobserve(e.target)}},"0px 0px -4% 0px");
   el.querySelectorAll(".tgr").forEach(t=>{entra.observe(t);some.observe(t)});el.querySelectorAll(".sobe").forEach(c=>cartao.observe(c));olhosRetro=[entra,some,cartao];
 }
+/* Destaque com mais de uma memória vira carrossel: começa na foto escolhida, segue a ordem do ano e, como nas memórias maiores,
+   passa sozinho, aceita o dedo e volta para a primeira. A mais fotografada passa as próprias fotos. Tocar abre a memória à vista. */
+function cartaoDestaque([rot,nome,det,ms,proprias],{x,m},i,y,img){
+  const vazia=`<span class="semfoto">${ic("Memorias",4)}</span>`,texto=`<small>${rot}</small><strong>${esc(nome)}</strong><em>${det}</em>`;
+  const todas=proprias?m.media.filter(temImg).map(x=>({x,m,de:x.id})):ms.map(k=>{const c=k===m?x:capaMedia(k);return {x:temImg(c)?c:null,m:k,de:k.id}}),ini=Math.max(0,todas.findIndex(f=>proprias?f.x===x:f.m===m)),fs=[...todas.slice(ini),...todas.slice(0,ini)];
+  if(!x||fs.length<2)return `<button class="dcard sobe" type="button" style="--i:${i%2}" data-mem="${esc(m.id)}"><span class="dfo">${x?img(x,m):vazia}</span>${texto}</button>`;
+  // Só as fotos vizinhas da que está à vista são baixadas: as outras esperam com data-espera.
+  const folha=(f,k,mais="")=>`<button class="gs${mais?" volta":k?"":" vez"}" type="button"${mais} data-mem="${esc(f.m.id)}" data-de="${esc(f.de)}" aria-label="${esc(f.m.title)}, ${k+1} de ${fs.length}">${f.x?(k<2?img(f.x,f.m):img(f.x,f.m).replace("data-f=","data-espera=")):vazia}<span class="dleg" aria-hidden="true"><span>${esc(f.m.title)}</span><i>${k+1}/${fs.length}</i></span></button>`;
+  return `<div class="dcard dcar sobe" role="group" aria-label="${rot}: ${esc(nome)}" style="--i:${i%2}" data-gc="${esc([S.g.id,y,rot].join("|"))}"><div class="dfo">${fs.map((f,k)=>folha(f,k)).join("")}${folha(fs[0],0,' tabindex="-1" aria-hidden="true"')}</div><button class="dtx" type="button" data-mem="${esc(m.id)}">${texto}</button></div>`;
+}
+function ligaDestaque(g){
+  const r=g.querySelector(".dfo"),N=r.children.length-1,perto=i=>{for(const k of [i-1,i,i+1,i+2]){const im=r.children[(k+N)%N].querySelector("[data-espera]");if(im){im.dataset.f=im.dataset.espera;im.removeAttribute("data-espera");hidrata(im.parentElement)}}};
+  carrossel(g,r,(i,f)=>{g.querySelector(".dtx").dataset.mem=f.dataset.mem;perto(i)});
+}
 function renderRetro(){
   const el=$("#v-retro");
   const years=[...new Set(S.mems.map(m=>parseD(m.date).getFullYear()))].sort((a,b)=>b-a);
@@ -801,7 +815,7 @@ function renderRetro(){
   if(R.topPlace&&R.topPlace.n>1)hl.push(["Lugar que mais se repetiu",R.topPlace.name,pl(R.topPlace.n,"vez","vezes"),no(m=>lugar(m)===R.topPlace.name.toLowerCase())]);
   hl.push(["Primeira do ano",ms[0].title,diaMes(ms[0].date),[ms[0]]]);
   if(ms.length>1)hl.push(["Última do ano",fim.title,diaMes(fim.date),[fim]]);
-  if(R.mostPics.media.length)hl.push(["A mais fotografada",R.mostPics.title,pl(R.mostPics.media.length,"foto","fotos"),[R.mostPics]]);
+  if(R.mostPics.media.length)hl.push(["A mais fotografada",R.mostPics.title,pl(R.mostPics.media.length,"foto","fotos"),[R.mostPics],true]);
   const diaTop=R.dias.indexOf(Math.max(...R.dias)),daLista=no(m=>m.item_id&&S.items.some(i=>i.id===m.item_id)),nLista=new Set(daLista.map(m=>m.item_id)).size;
   if(R.dias[diaTop]>1)hl.push(["O dia de vocês",DIAS[diaTop],`${R.dias[diaTop]} de ${ms.length} memórias`,no(m=>parseD(m.date).getDay()===diaTop)]);
   if(R.seguidos>1){const de=R.ateMes-R.seguidos+1;hl.push(["Sem pular nenhum",R.seguidos+" meses seguidos",`de ${MESES[de]} a ${MESES[R.ateMes]}`,no(m=>{const k=parseD(m.date).getMonth();return k>=de&&k<=R.ateMes})])}
@@ -819,9 +833,9 @@ function renderRetro(){
   ${tit("Memórias por mês")}
   <div class="bars" role="img" aria-label="Memórias por mês em ${y}: ${esc(R.months.map((n,i)=>n?MESES[i]+" "+n:"").filter(Boolean).join(", "))}">${R.months.map((n,i)=>`<div class="bar${n?"":" z"}${i===R.topMonth?" top":""}"><span>${n||""}</span><i style="--h:${(n/mx).toFixed(3)}"></i></div>`).join("")}</div>
   <div class="bl" aria-hidden="true">${MES3.map((m,i)=>`<span${i===R.topMonth?` class="top"`:""}>${m[0].toUpperCase()}</span>`).join("")}</div>
-  ${tit("Destaques")}<div class="dest" data-r="${hl.length%3}">${hl.map(([a,b,c],i)=>{const {x,m}=fotos[i];return `<button class="dcard sobe" type="button" style="--i:${i%2}" data-mem="${esc(m.id)}"><span class="dfo">${x?img(x,m):`<span class="semfoto">${ic("Memorias",4)}</span>`}</span><small>${a}</small><strong>${esc(b)}</strong><em>${c}</em></button>`}).join("")}</div>
+  ${tit("Destaques")}<div class="dest" data-r="${hl.length%3}">${hl.map((h,i)=>cartaoDestaque(h,fotos[i],i,y,img)).join("")}</div>
   ${mos.length?`${tit("Mosaico")}<div class="mosaic">${mos.map(({x,m},i)=>`<button type="button" data-mem="${esc(m.id)}" aria-label="${esc(m.title)}">${imgF("m:"+chaveThumb(x),"",i<LOGO_NO_MOSAICO?"":" data-longe")}</button>`).join("")}</div>`:""}`);
-  if(mudou)olhaRetro(el);
+  if(mudou){olhaRetro(el);el.querySelectorAll(".dcar").forEach(ligaDestaque)}
   if(mudou&&!reduced()){el.querySelectorAll(".bar i").forEach((b,i)=>A(b,[{transform:"scaleY(0)"},{transform:"none"}],{duration:750,delay:260+i*45,easing:mola}));
     el.querySelectorAll("[data-n]").forEach(b=>{if(!b.matches(".stat b"))return;const v=+b.dataset.n,t0=performance.now()+150,f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/800));b.textContent=Math.round(v*(1-Math.pow(1-k,3)));if(k<1&&b.isConnected)requestAnimationFrame(f)};b.textContent=0;requestAnimationFrame(f)})}
   el.querySelectorAll("[data-y]").forEach(b=>b.onclick=()=>{S.retroYear=+b.dataset.y;renderRetro();el.querySelector(`[data-y="${S.retroYear}"]`)?.focus({preventScroll:true})});
