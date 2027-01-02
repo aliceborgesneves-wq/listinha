@@ -70,7 +70,7 @@ async function apagaFotos(fica=[]){try{for(const n of await caches.keys())if(n.s
 /* ---------- adiantar ---------- */
 const chaveThumb=x=>x?.thumb||x?.id,capasDe=mems=>mems.map(m=>{const c=capaMedia(m);return temImg(c)?chaveThumb(c):null}).filter(Boolean);
 const mosaicoDe=ms=>ms.flatMap(m=>m.media.filter(x=>x.kind==="photo").map(x=>({x,m})));
-const fotoStory=m=>{const c=capaMedia(m);return temImg(c)?c:m.media.find(temImg)};
+const fotoStory=m=>{const c=capaMedia(m);return temImg(c)?{...c,quadro:capaOf(m)}:m.media.find(temImg)};
 // Da tela inicial: as capas das memórias ficam prontas antes de a listinha ser aberta.
 async function aqueceListinha(gid,mems){
   await leFotos(gid);const falta=capasDe(mems).filter(k=>!locais.has(k));

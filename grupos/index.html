@@ -218,7 +218,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2027-01-02-botoes-alinhados-na-retro";
+const VERSAO="2027-01-02-capas-enquadradas";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -597,6 +597,11 @@ const temImg=x=>x&&(x.thumb||x.kind==="photo");
 function capaMedia(m){const md=m.media||[],k=m.cover,e=k&&md.find(x=>x.id===k.p&&temImg(x));return e||md[0]}
 function capaOf(m){const f=capaMedia(m),k=m.cover;return f&&k&&k.p===f.id?k:null}
 function capaStyle(k){if(!k)return "";const x=+k.x||50,y=+k.y||50,z=Math.max(1,+k.z||1);return `object-position:${x}% ${y}%;transform:scale(${z});transform-origin:${x}% ${y}%`}
+// O mesmo enquadramento numa caixa de outro formato (b, largura/altura): o meio do que foi escolhido em 4:3 fica no meio dela. a: formato da foto.
+function capaNoMeio(k,a,b){
+  const z=Math.max(1,+k.z||1),eixo=(v,q,c)=>{const meio=v*(1-q/z)+q/z/2;return c>=1?50:Math.min(1,Math.max(0,(meio-c/2)/(1-c)))*100};
+  return `${eixo((+k.x||50)/100,Math.min(1,4/3/a),Math.min(1,b/a))}% ${eixo((+k.y||50)/100,Math.min(1,a*3/4),Math.min(1,a/b))}%`;
+}
 function memCover(m){
   const c=cat(m.category_id);const f=capaMedia(m);
   const ph=(m.media||[]).filter(x=>x.kind==="photo").length,vi=(m.media||[]).filter(x=>x.kind==="video").length;
@@ -606,7 +611,8 @@ function memCover(m){
 }
 // Arrastar e dar zoom numa foto. k = {x,y,z} vai sendo atualizado.
 function enquadrar(cr,zm,k){
-  const cl=v=>Math.min(100,Math.max(0,v));
+  // Nunca 0: em capaStyle o zero vale como vazio, e a foto pulava da beirada para o meio.
+  const cl=v=>Math.min(100,Math.max(.01,v));
   const draw=()=>{const img=cr.querySelector("img");if(img)img.style.cssText=capaStyle(k);zm.value=k.z};draw();
   let p=null;
   cr.addEventListener("pointerdown",e=>{if(!cr.querySelector("img"))return;p={sx:e.clientX,sy:e.clientY,x:k.x,y:k.y};cr.setPointerCapture(e.pointerId)});
@@ -795,7 +801,7 @@ function renderRetro(){
   ${tit("Memórias por mês")}
   <div class="bars" role="img" aria-label="Memórias por mês em ${y}: ${esc(R.months.map((n,i)=>n?MESES[i]+" "+n:"").filter(Boolean).join(", "))}">${R.months.map((n,i)=>`<div class="bar"><span>${n||""}</span><i style="height:${Math.round(n/mx*100)}%"></i></div>`).join("")}</div>
   <div class="bl" aria-hidden="true">${MES3.map(m=>`<span>${m[0].toUpperCase()}</span>`).join("")}</div>
-  ${tit("Destaques")}<div class="dest" data-n="${hl.length}">${hl.map(([a,b,c],i)=>{const {x,m}=fotos[i];return `<button class="dcard sobe" type="button" style="--i:${i%2}" data-mem="${esc(m.id)}"><small>${a}</small>${x?imgF(chaveThumb(x)):""}<strong>${esc(b)}</strong><em>${c}</em></button>`}).join("")}</div>
+  ${tit("Destaques")}<div class="dest" data-n="${hl.length}">${hl.map(([a,b,c],i)=>{const {x,m}=fotos[i];return `<button class="dcard sobe" type="button" style="--i:${i%2}" data-mem="${esc(m.id)}"><small>${a}</small>${x?`<span class="dfo">${imgF(chaveThumb(x),x===capaMedia(m)?capaStyle(capaOf(m)):"")}</span>`:""}<strong>${esc(b)}</strong><em>${c}</em></button>`}).join("")}</div>
   ${mos.length?`${tit("Mosaico")}<div class="mosaic">${mos.map(({x,m},i)=>`<button type="button" data-mem="${esc(m.id)}" aria-label="${esc(m.title)}">${imgF("m:"+chaveThumb(x),"",i<LOGO_NO_MOSAICO?"":" data-longe")}</button>`).join("")}</div>`:""}`);
   if(mudou)olhaRetro(el);
   if(mudou&&!reduced()){el.querySelectorAll(".bar i").forEach((b,i)=>A(b,[{transform:"scaleY(0)"},{transform:"none"}],{duration:750,delay:260+i*45,easing:mola}));
@@ -859,12 +865,12 @@ function openStories({nome,linha,capa,ms,fim,fimLinha}){
   const DURA=4800;let i=-1,t=null,vez=0,atual=null,lam=null;
   openFull(`<div class="st" id="st"><div class="palco"></div><div class="prog"><i><b></b></i></div><button class="sx" type="button" aria-label="Fechar">${ic("Fecha",8)}</button><button class="tapl" type="button" aria-label="Voltar"></button><button class="tapr" type="button" aria-label="Avançar"></button><div class="txt"></div></div>`,(ov,close)=>{
     const st=ov.querySelector("#st"),palco=st.querySelector(".palco"),txt=st.querySelector(".txt"),barra=st.querySelector(".prog b"),camadas=new Map();
-    const abreImg=async(k,corte)=>{await traz(k,{frente:true});const u=foto(k);if(!u)throw 0;const im=new Image();im.alt="";im.decoding="sync";im.src=u;await im.decode();if(corte)im.style.objectPosition=`${+corte.x||50}% ${+corte.y||50}%`;return im};
+    const abreImg=async(k,{corte,quadro})=>{await traz(k,{frente:true});const u=foto(k);if(!u)throw 0;const im=new Image();im.alt="";im.decoding="sync";im.src=u;await im.decode();if(corte)im.style.objectPosition=`${+corte.x||50}% ${+corte.y||50}%`;else if(quadro)im.style.objectPosition=capaNoMeio(quadro,im.naturalWidth/im.naturalHeight,palco.clientWidth/palco.clientHeight);return im};
     const camada=n=>{
       const f=slides[n]?.f;if(!f)return null;let c=camadas.get(n);if(c)return c;
       const el=document.createElement("span");el.className="qd"+(slides[n].capa?" cp":"");c={el,ok:false};camadas.set(n,c);
-      const nitida=f.kind==="photo"&&f.thumb?abreImg(f.id,f.corte).then(im=>{c.nitida=true;if(c.ok&&el.isConnected){const antes=[...el.children];el.append(im);A(im,[{opacity:0},{opacity:1}],{duration:200,easing:"linear"}).then(()=>antes.forEach(x=>x.remove()))}else el.replaceChildren(im);c.ok=true}):Promise.reject();
-      const leve=abreImg(chaveThumb(f),f.corte).then(im=>{if(!c.nitida)el.replaceChildren(im);c.ok=true});
+      const nitida=f.kind==="photo"&&f.thumb?abreImg(f.id,f).then(im=>{c.nitida=true;if(c.ok&&el.isConnected){const antes=[...el.children];el.append(im);A(im,[{opacity:0},{opacity:1}],{duration:200,easing:"linear"}).then(()=>antes.forEach(x=>x.remove()))}else el.replaceChildren(im);c.ok=true}):Promise.reject();
+      const leve=abreImg(chaveThumb(f),f).then(im=>{if(!c.nitida)el.replaceChildren(im);c.ok=true});
       c.pronta=Promise.any([leve,nitida]).catch(()=>{});nitida.catch(()=>{});return c};
     const vai=async(n,toque)=>{
       if(n<0)return;if(n>=slides.length){close();return}
