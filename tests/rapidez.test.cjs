@@ -40,7 +40,7 @@ test("memórias, mosaico e retrospectiva em rede lenta",{timeout:110000},async t
   A.equal(volta.lista,0,"passou pela tela das ideias");A.ok(volta.meio>5);A.ok(volta.hub);
   // Abrir de novo cai na lista, inteira. E sair no meio da ida não deixa nada pela metade.
   await abre();await p.waitForTimeout(900);A.equal(await p.locator("#livro").getAttribute("data-tab"),"lista");await p.getByText("Ideia que não pode aparecer").waitFor();
-  await p.click('[data-tab="retro"]');await p.waitForTimeout(500);await p.click("#btnVolta");await p.waitForTimeout(120);await p.evaluate(l=>location.hash="#/l/"+l,l);await p.waitForTimeout(1100);A.equal(await p.evaluate(()=>!livro.hidden&&!livro.inert&&!livro.classList.contains("fechando")&&getComputedStyle(livro).opacity),"1");
+  await p.click('[data-tab="retro"]');await p.waitForTimeout(500);await p.evaluate(()=>{document.querySelector("#v-retro").scrollTop=0});await p.waitForTimeout(100);await p.click("#btnVolta");await p.waitForTimeout(120);await p.evaluate(l=>location.hash="#/l/"+l,l);await p.waitForTimeout(1100);A.equal(await p.evaluate(()=>!livro.hidden&&!livro.inert&&!livro.classList.contains("fechando")&&getComputedStyle(livro).opacity),"1");
   // Memória apagada some do aparelho; sair da conta apaga o resto.
   const n=()=>p.evaluate(async()=>{let t=0;for(const k of await caches.keys())if(k.startsWith("listinha-fotos:"))t+=(await (await caches.open(k)).keys()).length;return t});
   const antes=await n();ok(await c.from("memories").delete().eq("id",M[0]));await p.evaluate(()=>loadAll());await p.waitForTimeout(400);A.ok(await n()<antes,"a foto apagada continuou guardada");
