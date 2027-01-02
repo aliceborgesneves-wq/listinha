@@ -45,7 +45,7 @@ npm run test:capa         # capa da retrospectiva: com foto, sem foto, nome comp
 npm run test:tutorial    # tutorial: conta nova, convite, pular, rever e nada no banco
 npm run test:escuro      # modo escuro: escolher, reabrir sem piscar claro, seguir o celular e contraste das telas
 npm run test:regua       # aba Memórias: régua dos meses, ano, cartões, modo escuro, celular e iPad
-npm run test:folhas      # cartão da memória maior: passar as memórias com o dedo, o mouse e as miniaturas
+npm run test:folhas      # cartão da memória maior: passar as memórias sozinho, com o dedo, o mouse e as miniaturas
 npm run test:busca       # procurar sem corte e do tamanho do que mostra, folhas do topo subindo de baixo, tela de trás parada e topo do iPhone sem piscar
 npm run test:enquadrar   # capa enquadrada igual em todas as telas: cartão, memória maior, miniaturas, Retrô e retrospectiva
 npm run test:selecao     # segurar não marca texto de azul; escrever e copiar seguem funcionando
