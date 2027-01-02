@@ -160,11 +160,29 @@ const ORDEM=["lista","mapa","mem","retro"],corpoDe=t=>$("#v-"+t);
 function rolou(){
   const p=corpoDe(S.tab),y=p.scrollTop,t=$("#topo");
   const e=S.tab==="lista"?Math.max(0,Math.min(1,y/110)).toFixed(2):"0";if(t._e!==e){t._e=e;t.style.setProperty("--e",e);t.classList.toggle("enrolado",e>.3)}
-  t.style.transform=S.tab==="retro"?`translateY(${-Math.min(y,140)}px)`:"";
+  if(S.tab==="mem")sentido(p,y);
+  t.style.transform=S.tab==="retro"||S.tab==="mem"&&!volta.on?`translateY(${-Math.min(y,140)}px)`:"";
   if(S.tab==="mem")reguaRola();
 }
+/* Em Memórias, o cabeçalho e a escolha de cima somem ao descer, como parte da página, e voltam assim que a pessoa sobe,
+   em qualquer altura. Quem vai a um mês pela régua não mexe neles. y: última altura; vira: onde a rolagem mudou de lado. */
+const volta={on:false,y:0,vira:0,anda:[]};
+function sentido(p,y){
+  const v=volta;y=Math.max(0,Math.min(y,p.scrollHeight-p.clientHeight)); // o elástico do iPhone não conta como rolagem
+  if(y<=0&&!passaMes){mostraTopo(false,false);v.y=v.vira=0;return}
+  if(mesAlvo!==null){v.y=v.vira=y;return}
+  if((y>v.y)!==(v.y>v.vira))v.vira=v.y;
+  v.y=y;if(y<v.vira-10)mostraTopo(true);else if(y>v.vira+10)mostraTopo(false);
+}
+function mostraTopo(on,anima=true){
+  const v=volta;if(v.on===on)return;
+  const p=corpoDe("mem"),t=$("#topo"),es=[t,p.querySelector(".fixo")].filter(Boolean),de=es.map(e=>e.getBoundingClientRect().top);
+  v.anda.forEach(a=>a.cancel());v.anda=[];v.on=on;p.classList.toggle("volta",on);t.style.transform=on?"":`translateY(${-Math.min(p.scrollTop,140)}px)`;
+  if(anima)es.forEach((e,i)=>{const d=de[i]-e.getBoundingClientRect().top,fim=getComputedStyle(e).transform;if(d)A(e,[{transform:`translateY(${d}px) ${fim==="none"?"":fim}`},{transform:fim}],{duration:280,easing:"cubic-bezier(.3,.7,.2,1)",guarda:v.anda})});
+}
 // Quem chega ao cabeçalho pelo teclado traz ele de volta para a tela.
-$("#topo").addEventListener("focusin",()=>{if(S.tab==="retro"){corpoDe(S.tab).scrollTop=0;rolou()}});
+$("#topo").addEventListener("focusin",()=>{if(S.tab==="retro"){corpoDe(S.tab).scrollTop=0;rolou()}else if(S.tab==="mem")mostraTopo(true)});
+corpoDe("mem").addEventListener("focusin",e=>{if(e.target.closest(".modos")&&corpoDe("mem").scrollTop>0)mostraTopo(true)});
 let ultimoY=0;
 $("#livro").addEventListener("scroll",e=>{
   const p=e.target;if(!p.classList?.contains("corpo")||p.classList.contains("saindo")||$("#livro").classList.contains("fechando"))return;rolou();

@@ -41,6 +41,7 @@ test("aba Retrô",{timeout:150000,concurrency:4},async t=>{
     const srcs=await p.locator(".dcard").evaluateAll(es=>es.map(e=>e.querySelector("img").dataset.f));A.equal(new Set(srcs).size,8,"foto repetida nos destaques");
     // Destaque com várias memórias é um carrossel; com uma só, continua parado.
     A.deepEqual(await p.locator(".dcar").evaluateAll(es=>es.map(e=>e.querySelector("small").textContent+" "+e.querySelectorAll(".gs:not(.volta)").length)),["O que mais teve 7","Mês mais animado 3","Lugar que mais se repetiu 3","A mais fotografada 5","O dia de vocês 11","Sem pular nenhum 9"]);
+    A.equal((await p.locator(".dcar .dfo").allTextContents()).join("").trim(),"","texto em cima da foto do destaque");
     const car=p.locator(".dcar",{hasText:"Mês mais animado"}),vez=()=>car.locator(".gs.vez").getAttribute("aria-label"),foto1=car.locator(".dfo");await p.evaluate(()=>{PASSA.fica=PASSA.mexeu=60000;passaEm.clear();for(const g of document.querySelectorAll(".dcar"))adia(g.dataset.gc,60000)});await p.waitForTimeout(900);
     await foto1.evaluate(e=>e.scrollIntoView({block:"center"}));await p.waitForTimeout(500);
     const leva=async d=>{const b=await foto1.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await p.mouse.move(x-d/2,y);await p.mouse.down();await p.mouse.move(x,y,{steps:4});await p.mouse.move(x+d/2,y,{steps:4});await p.mouse.up();await p.waitForTimeout(900)};
