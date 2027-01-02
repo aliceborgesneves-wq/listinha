@@ -218,7 +218,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2027-01-02-fotos-na-retrospectiva";
+const VERSAO="2027-01-02-folhas-de-baixo";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -401,8 +401,8 @@ function openSheet(title,html,mount,opts={}){
   const foi=document.activeElement,n=nasce||deOnde();nasce=null;document.body.appendChild(ov);hidrata(ov);corDaFaixa();let aberta=true;
   const close=()=>{if(!aberta||opts.busy&&opts.busy())return;aberta=false;tiraFolha(ov,volta);const i=stack.indexOf(close);if(i>=0)stack.splice(i,1);if(foi?.isConnected&&!stack.length)foi.focus({preventScroll:true});opts.onClose&&opts.onClose()};
   puxa(ov,close);const fo=ov.querySelector(".sheet"),volta=n?.el;
-  // Toda folha cresce de dentro do que foi tocado (balão, Sortear uma, a linha da ideia); os campos chegam um atrás do outro.
-  if(n){const f=fo.getBoundingClientRect();A(fo,[{transform:`translate(${n.x+n.width/2-f.x-f.width/2}px,${n.y+n.height/2-f.y-f.height/2}px) scale(${n.width/f.width},${n.height/f.height})`,opacity:0},{opacity:1,offset:.3},{transform:"none",opacity:1}],{duration:460,easing:"cubic-bezier(.2,.85,.2,1)"});
+  // A folha cresce de dentro do que foi tocado (balão, Sortear uma, a linha da ideia) ou, nos botões do topo, sobe de baixo; os campos chegam um atrás do outro.
+  if(n){const f=fo.getBoundingClientRect();if(n.baixo){ov.classList.add("baixo");A(fo,[{transform:"translateY(102%)"},{transform:"none"}],{duration:380})}else A(fo,[{transform:`translate(${n.x+n.width/2-f.x-f.width/2}px,${n.y+n.height/2-f.y-f.height/2}px) scale(${n.width/f.width},${n.height/f.height})`,opacity:0},{opacity:1,offset:.3},{transform:"none",opacity:1}],{duration:460,easing:"cubic-bezier(.2,.85,.2,1)"});
     requestAnimationFrame(()=>[...ov.querySelectorAll(".sb>*:not(.actions)")].slice(0,9).forEach((e,i)=>A(e,[{opacity:0,transform:"translateY(26px)"},{opacity:1,transform:"none"}],{duration:420,delay:130+i*38})));
     A(ov.querySelector(".x"),[{opacity:0,transform:"rotate(-90deg) scale(.4)"},{opacity:1,transform:"none"}],{duration:520,delay:200,easing:mola})}
   else A(fo,[{transform:"translateY(102%)"},{transform:"none"}],{duration:380});

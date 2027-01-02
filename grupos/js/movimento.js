@@ -108,7 +108,9 @@ let toque=null;
 document.addEventListener("click",e=>{const el=e.target.closest?.("button,label.btn,[role=button]");toque=el&&!el.closest(".tabs")?{el,r:el.getBoundingClientRect(),t:performance.now()}:null},true);
 function deOnde(){
   if(!toque||performance.now()-toque.t>900||!toque.r.width)return null;const {x,y,width,height}=toque.r;
-  return {x,y,width,height,el:toque.el.closest(".ov")?null:toque.el};
+  // Os botões do topo (da listinha e do início) abrem a folha de baixo para cima, e ela sai por onde entrou.
+  const baixo=!!toque.el.closest(".topo,.htop");
+  return {x,y,width,height,baixo,el:baixo||toque.el.closest(".ov")?null:toque.el};
 }
 function tiraFolha(ov,volta){
   if(reduced()){ov.remove();corDaFaixa();return}
