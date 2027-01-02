@@ -40,7 +40,7 @@ function pegaOrdem(user){
 function emOrdem(ls){const p=l=>{const i=(S.ordem||[]).indexOf(curto(l.id));return i<0?1e6:i};return ls.map((l,i)=>[l,i]).sort((a,b)=>p(a[0])-p(b[0])||a[1]-b[1]).map(x=>x[0])}
 function openOrdem(){
   const ls=minhas();
-  openSheet("Ordem das listinhas",`<p class="hint" style="margin:0 0 8px">A de cima aparece primeiro. A ordem é só sua, não muda para as outras pessoas.</p><ol class="ordem">${ls.map(l=>`<li class="${cor(l.color)}" data-o="${esc(l.id)}"><span class="mini1">${fotoDe(l)}</span><b><span class="gr">${esc(l.name)}</span></b><button class="frente" type="button" aria-label="Pôr ${esc(l.name)} na frente">Na frente</button><button class="punho" type="button" aria-label="Mover ${esc(l.name)}. Setas para cima e para baixo">${ic("Punho",8)}</button></li>`).join("")}</ol><p class="erro" id="er" role="alert"></p><div class="actions pe1"><button class="btn pri" type="button" id="sv">Pronto</button></div>`,(r,close)=>{
+  openSheet("Ordem das listinhas",`<p class="hint" style="margin:0 0 8px">A de cima aparece primeiro. No início, também dá para segurar um caderninho e arrastar. A ordem é só sua, não muda para as outras pessoas.</p><ol class="ordem">${ls.map(l=>`<li class="${cor(l.color)}" data-o="${esc(l.id)}"><span class="mini1">${fotoDe(l)}</span><b><span class="gr">${esc(l.name)}</span></b><button class="frente" type="button" aria-label="Pôr ${esc(l.name)} na frente">Na frente</button><button class="punho" type="button" aria-label="Mover ${esc(l.name)}. Setas para cima e para baixo">${ic("Punho",8)}</button></li>`).join("")}</ol><p class="erro" id="er" role="alert"></p><div class="actions pe1"><button class="btn pri" type="button" id="sv">Pronto</button></div>`,(r,close)=>{
     const u=r.querySelector(".ordem"),lis=()=>[...u.children],pos=()=>new Map(lis().map(e=>[e,e.offsetTop]));let ja=false;
     const anda=(an,menos)=>lis().forEach(e=>{if(e!==menos&&an.get(e)!==e.offsetTop)A(e,[{transform:`translateY(${an.get(e)-e.offsetTop}px)`},{transform:"none"}],{duration:320})});
     const le=()=>lis().forEach((e,i)=>{e.querySelector(".frente").style.visibility=i?"":"hidden";if(!i&&ja&&!e.classList.contains("um"))nib(e.querySelector(".gr"));e.classList.toggle("um",!i)});le();ja=true;
@@ -56,7 +56,7 @@ function openOrdem(){
     r.querySelector("#sv").onclick=ev=>{
       const o=lis().map(e=>curto(e.dataset.o)).slice(0,60);if(o.join()===ls.map(l=>curto(l.id)).slice(0,60).join()){close();return}
       comBotao(ev.currentTarget,"Guardando…",async()=>{const {error}=await sb.auth.updateUser({data:{ordem:o}});if(error)throw error;
-        S.ordem=o;localStorage.setItem(chaveOrdem(),JSON.stringify(o));S.lists=[...emOrdem(minhas()),...S.lists.filter(l=>l.deleted_at||l.arquivo)];V_.em=S.lists[0]?.id;close();renderHub();toast("Ordem guardada.")},r.querySelector("#er"))};
+        OL.vez++;OL.certa=null;aplicaOrdem(o);V_.em=S.lists[0]?.id;close();renderHub();toast("Ordem guardada.")},r.querySelector("#er"))};
   });
 }
 function openGuardadas(){
@@ -67,24 +67,31 @@ function openGuardadas(){
 }
 
 /* ---------- o carrossel ---------- */
-const V_={em:null,pal:null,albs:[],passo:200,cw:240,ent:0,perto:-1,moveu:false,ponta:false,arr:null,estreou:false};
+const V_={em:null,pal:null,albs:[],passo:200,cw:240,ent:0,perto:-1,moveu:false,ponta:false,arr:null,estreou:false,ord:null};
 const N_=()=>V_.albs.length;
-function renderHub(){
-  const el=$("#v-hub");
+// O que a tela mostra, e a chave que diz se ela mudou.
+function montaHub(){
   const topo=`<header class="htop">${minhas().length>1?`<button class="ord" id="btnOrdem" type="button" aria-label="Mudar a ordem das listinhas">${ic("Ordem",8)}Ordem</button>`:""}<div class="logo${V_.estreou?"":S.lists?" desenha":" espera"}">${LOGO}<small class="arroba">${S.perfil?"@"+esc(S.perfil.username):"&nbsp;"}</small></div>${S.perfil?`<button class="sino" id="btnSino" type="button" aria-label="Avisos">${SINO}</button><button class="eu" id="btnEu" type="button" aria-label="Meu perfil">${av(S.perfil)}</button>`:""}</header>`;
-  const liga=()=>{const e=el.querySelector("#btnEu");if(e)e.onclick=openPerfil;const o=el.querySelector("#btnOrdem");if(o)o.onclick=openOrdem;pintaSino()};
-  if(!S.lists){V_.pal=null;if(poe(el,topo+(S.failed?`<div class="notice"><b>Não consegui abrir suas listinhas</b>Confere a internet e recarrega a página.</div>`:`<div class="loading">Abrindo suas listinhas…</div>`)))liga();return}
+  if(!S.lists)return {topo};
   const ls=minhas(),arqs=S.lists.filter(l=>l.arquivo).length;
   const corpo=avisosHtml()+chamaAvisos()+S.convites.map(c=>`<div class="chega">${av({name:c.by_name,avatar:c.by_avatar})}<span><b>${esc(c.name)}</b><br>${esc(c.by_name||"Alguém")} convidou você. ${c.full_history?"Você vai ver tudo o que já está guardado.":"Você vai ver o que for guardado depois da sua entrada."}</span><button class="btn pri" type="button" data-sim="${esc(c.id)}">Entrar</button><button class="btn" type="button" data-nao="${esc(c.id)}">Recusar</button></div>`).join("")+
   `<div class="tit"><h1>Minhas listinhas</h1></div><div class="pal" tabindex="0" role="group" aria-label="Suas listinhas, deslize para o lado"><div class="tri"><div class="palco">${ls.map(l=>`<div class="alb ${cor(l.color)}"><div class="incl"><i class="cc"></i><i class="pgs1"></i><button class="capa" type="button" data-l="${esc(l.id)}" aria-label="Abrir ${esc(l.name)}, ${genteN(l)}">${miolo(l,true)}</button></div></div>`).join("")}<div class="alb novo"><button class="capa" type="button" id="nova"><span>${ic("Mais")}Nova listinha</span></button></div></div>${"<i></i>".repeat(ls.length+1)}</div></div>
   <div class="pe"><div class="pts" aria-hidden="true">${"<i></i>".repeat(ls.length+1)}</div><p aria-live="polite"></p><div class="bts"></div>${arqs?`<button class="liga" type="button" id="btnGuard">${pl(arqs,"cópia guardada","cópias guardadas")}</button>`:""}</div>`;
   const chave=corpo+topo.replace(" desenha","")+JSON.stringify(ls.map(l=>[l.ideias,l.mems,l.created_by,l.role]));
+  return {topo,ls,corpo,chave};
+}
+function renderHub(){
+  // Com um caderninho na mão, a tela espera: arrastaListinha chama de novo quando acaba.
+  if(V_.ord)return;
+  const el=$("#v-hub"),{topo,ls,corpo,chave}=montaHub();
+  const liga=()=>{const e=el.querySelector("#btnEu");if(e)e.onclick=openPerfil;const o=el.querySelector("#btnOrdem");if(o)o.onclick=openOrdem;pintaSino()};
+  if(!S.lists){V_.pal=null;if(poe(el,topo+(S.failed?`<div class="notice"><b>Não consegui abrir suas listinhas</b>Confere a internet e recarrega a página.</div>`:`<div class="loading">Abrindo suas listinhas…</div>`)))liga();return}
   // As fotos entram no lugar sem refazer a tela: quem está passando os caderninhos não é interrompido.
   const fotos=()=>ls.forEach((l,i)=>poe(V_.albs[i].querySelector(".fi"),fotoDe(l)));
   if(el._h===chave&&V_.pal?.isConnected){fotos();return}
   const estreia=!V_.estreou&&!S.g;el._h=chave;el.innerHTML=topo+corpo;liga();
   V_.pal=el.querySelector(".pal");V_.albs=[...el.querySelectorAll(".alb")];V_.perto=-1;V_.ls=ls;fotos();
-  el.querySelectorAll("[data-l]").forEach((b,i)=>b.onclick=()=>toca(i,()=>irPara(b.dataset.l)));
+  el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>toca(V_.albs.indexOf(b.closest(".alb")),()=>irPara(b.dataset.l)));
   el.querySelector("#nova").onclick=()=>toca(ls.length,()=>openListaForm(null));
   const gd=el.querySelector("#btnGuard");if(gd)gd.onclick=openGuardadas;
   el.querySelectorAll("[data-sim]").forEach(b=>b.onclick=()=>comBotao(b,"Entrando…",async()=>{const l=await rpc("answer_invite",{p_invite:b.dataset.sim,p_accept:true});await loadHub();irPara(l)}));
@@ -101,12 +108,12 @@ function medir(){
 }
 // Põe uma listinha no meio, sem animar.
 function centra(id){
-  if(!V_.pal||!medir())return;const i=id==="nova"?V_.ls.length:Math.max(0,V_.ls.findIndex(l=>l.id===id));
+  V_.ord?.cancela();if(!V_.pal||!medir())return;const i=id==="nova"?V_.ls.length:Math.max(0,V_.ls.findIndex(l=>l.id===id));
   V_.pal.scrollLeft=i*V_.passo;pinta();
 }
 const capaNoHub=id=>$("#v-hub").querySelector(`.capa[data-l="${CSS.escape(id)}"]`);
 function pinta(){
-  const P=V_.pal;if(!P)return;const p=P.scrollLeft/V_.passo,w=V_.cw,ate=Math.max(1.75,P.clientWidth/2/(w+22)+.6);
+  const P=V_.pal;if(!P||V_.ord)return;const p=P.scrollLeft/V_.passo,w=V_.cw,ate=Math.max(1.75,P.clientWidth/2/(w+22)+.6);
   V_.albs.forEach((e,i)=>{const d=i-p+V_.ent,a=Math.abs(d),m=Math.min(a,1),c=Math.max(-1,Math.min(1,d));
     e.style.transform=`translateX(${d*(w+22)}px) translateZ(${-m*60}px) rotateY(${-c*16}deg)`;e.style.zIndex=100-Math.round(a*10);if(!fimAbre)e.style.visibility=a>ate?"hidden":""});
   const j=Math.max(0,Math.min(N_()-1,Math.round(p)));if(j===V_.perto)return;
@@ -119,13 +126,13 @@ function pinta(){
 }
 function passa(i){
   i=Math.max(0,Math.min(N_()-1,i));const P=V_.pal,de=P.scrollLeft,pr=i*V_.passo,t0=performance.now();if(reduced()){P.scrollLeft=pr;pinta();return}
-  P.classList.add("arrasta");const f=t=>{if(P!==V_.pal)return;if(V_.arr)return;const k=Math.min(1,Math.max(0,(t-t0)/520));P.scrollLeft=de+(pr-de)*(1-Math.pow(1-k,4));if(k<1)requestAnimationFrame(f);else P.classList.remove("arrasta")};requestAnimationFrame(f);
+  P.classList.add("arrasta");const f=t=>{if(P!==V_.pal)return;if(V_.arr||V_.ord)return;const k=Math.min(1,Math.max(0,(t-t0)/520));P.scrollLeft=de+(pr-de)*(1-Math.pow(1-k,4));if(k<1)requestAnimationFrame(f);else P.classList.remove("arrasta")};requestAnimationFrame(f);
 }
 function ligaPal(){
   const P=V_.pal;let q=false;P.addEventListener("scroll",()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;if(P===V_.pal)pinta()})},{passive:true});
   const solta=()=>{const s=V_.albs[V_.perto]?.style;for(const k of ["--rx","--ry","--lx","--ly"])s?.removeProperty(k)};
   // O caderninho inclina de leve na direção do dedo ou do mouse.
-  const incl=e=>{const a=V_.albs[V_.perto];if(reduced()||!a)return;const r=P.getBoundingClientRect(),w=V_.cw,x=(e.clientX-r.left-r.width/2)/w,y=(e.clientY-r.top-r.height/2)/(w*1.42);
+  const incl=e=>{const a=V_.albs[V_.perto];if(reduced()||!a||V_.ord)return;const r=P.getBoundingClientRect(),w=V_.cw,x=(e.clientX-r.left-r.width/2)/w,y=(e.clientY-r.top-r.height/2)/(w*1.42);
     if(Math.abs(x)<.56&&Math.abs(y)<.56){a.style.setProperty("--rx",x*15+"deg");a.style.setProperty("--ry",-y*11+"deg");a.style.setProperty("--lx",(x+.5)*100+"%");a.style.setProperty("--ly",(y+.5)*100+"%")}else solta()};
   P.addEventListener("pointerdown",e=>{V_.moveu=false;incl(e);if(e.pointerType==="mouse"&&e.button===0)V_.arr={x:e.clientX,s:P.scrollLeft,u:e.clientX,v:0}});
   P.addEventListener("pointermove",e=>{const a=V_.arr;if(!a){if(e.pointerType==="mouse")incl(e);return}

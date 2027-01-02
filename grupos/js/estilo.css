@@ -482,6 +482,7 @@ html.ios-alto .app{position:absolute;top:0;bottom:auto;height:var(--alto)}
 /* ---- excluir: segurar um caderninho, ele sai da estante e o balão aparece embaixo ---- */
 .capa{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.capa img{pointer-events:none}
 .alb.aperta .incl{transform:scale(.955);transition:transform .45s cubic-bezier(.3,.6,.4,1)}
+.alb .cc{transition:box-shadow .3s}.alb.namao .cc{box-shadow:0 44px 46px -16px #32313b99}.hub .bts{transition:opacity .2s}.hub.arruma .pe .bts{position:absolute;opacity:0;pointer-events:none}.hub.arruma .pe p{min-height:48px;display:grid;place-items:center}.hub.arruma{-webkit-user-select:none;user-select:none}
 .exv{position:fixed;inset:0;z-index:60;background:#1e1e246b;animation:fade .24s;touch-action:none;overflow:hidden}
 .exv .solto{position:absolute;transform-origin:50% 0;transition:transform .42s var(--solta);pointer-events:none}
 .exv .solto .incl{transform:none}
