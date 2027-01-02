@@ -46,6 +46,7 @@ npm run test:tutorial    # tutorial: conta nova, convite, pular, rever e nada no
 npm run test:escuro      # modo escuro: escolher, reabrir sem piscar claro, seguir o celular e contraste das telas
 npm run test:regua       # aba Memórias: régua dos meses, ano, cartões, modo escuro, celular e iPad
 npm run test:folhas      # cartão da memória maior: passar as memórias com o dedo, o mouse e as miniaturas
+npm run test:busca       # procurar sem corte, tela de trás parada e topo do iPhone sem piscar ao abrir folhas
 npm run test:selecao     # segurar não marca texto de azul; escrever e copiar seguem funcionando
 npm run test:avisos      # avisos: quem recebe, textos, datas, envio cifrado, sininho e o toque na notificação
 npm run test:convivencia # site atual e grupos no mesmo banco, entrada das memórias e volta

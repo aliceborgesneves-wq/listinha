@@ -96,7 +96,6 @@ function poe(el,html){
 }
 
 /* ---------- folhas ---------- */
-const recua=()=>$("#app").classList.toggle("atras",!!document.querySelector(".ov:not(.indo)"));
 // Quem sai é um retrato da tela: a de verdade já foi embora, então nada nela responde nem repete id.
 function retrato(ov){
   const c=ov.cloneNode(true),a=ov.querySelectorAll("*"),b=c.querySelectorAll("*");
@@ -112,9 +111,9 @@ function deOnde(){
   return {x,y,width,height,el:toque.el.closest(".ov")?null:toque.el};
 }
 function tiraFolha(ov,volta){
-  if(reduced()){ov.remove();recua();return}
+  if(reduced()){ov.remove();corDaFaixa();return}
   const y=new DOMMatrix(getComputedStyle(ov.querySelector(".sheet")).transform).m42,c=retrato(ov),s=c.querySelector(".sheet");
-  ov.remove();recua();s.style.transform="";
+  ov.remove();corDaFaixa();s.style.transform="";
   // Sem ter sido puxada, a folha encolhe de volta para o botão de onde saiu.
   if(y<4&&naTela(volta)){const f=s.getBoundingClientRect(),n=volta.getBoundingClientRect();
     A(c.querySelector(".sb"),[{opacity:1},{opacity:0}],{duration:170,fica:1});
