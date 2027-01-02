@@ -218,7 +218,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2027-01-02-destaques-passam";
+const VERSAO="2027-01-02-destaques-so-fotos";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -795,7 +795,7 @@ function cartaoDestaque([rot,nome,det,ms,proprias],{x,m},i,y,img){
   const todas=proprias?m.media.filter(temImg).map(x=>({x,m,de:x.id})):ms.map(k=>{const c=k===m?x:capaMedia(k);return {x:temImg(c)?c:null,m:k,de:k.id}}),ini=Math.max(0,todas.findIndex(f=>proprias?f.x===x:f.m===m)),fs=[...todas.slice(ini),...todas.slice(0,ini)];
   if(!x||fs.length<2)return `<button class="dcard sobe" type="button" style="--i:${i%2}" data-mem="${esc(m.id)}"><span class="dfo">${x?img(x,m):vazia}</span>${texto}</button>`;
   // Só as fotos vizinhas da que está à vista são baixadas: as outras esperam com data-espera.
-  const folha=(f,k,mais="")=>`<button class="gs${mais?" volta":k?"":" vez"}" type="button"${mais} data-mem="${esc(f.m.id)}" data-de="${esc(f.de)}" aria-label="${esc(f.m.title)}, ${k+1} de ${fs.length}">${f.x?(k<2?img(f.x,f.m):img(f.x,f.m).replace("data-f=","data-espera=")):vazia}<span class="dleg" aria-hidden="true"><span>${esc(f.m.title)}</span><i>${k+1}/${fs.length}</i></span></button>`;
+  const folha=(f,k,mais="")=>`<button class="gs${mais?" volta":k?"":" vez"}" type="button"${mais} data-mem="${esc(f.m.id)}" data-de="${esc(f.de)}" aria-label="${esc(f.m.title)}, ${k+1} de ${fs.length}">${f.x?(k<2?img(f.x,f.m):img(f.x,f.m).replace("data-f=","data-espera=")):vazia}</button>`;
   return `<div class="dcard dcar sobe" role="group" aria-label="${rot}: ${esc(nome)}" style="--i:${i%2}" data-gc="${esc([S.g.id,y,rot].join("|"))}"><div class="dfo">${fs.map((f,k)=>folha(f,k)).join("")}${folha(fs[0],0,' tabindex="-1" aria-hidden="true"')}</div><button class="dtx" type="button" data-mem="${esc(m.id)}">${texto}</button></div>`;
 }
 function ligaDestaque(g){
