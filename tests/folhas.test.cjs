@@ -62,7 +62,7 @@ test("folhas da memória maior",{timeout:120000},async t=>{
     A.equal(await q.evaluate(()=>{const e=document.querySelector("#v-mem");return e.scrollWidth-e.clientWidth}),0);
     await q.locator(".gs.vez").first().focus();await q.keyboard.press("Tab");await q.waitForTimeout(900);A.deepEqual(await vez(q),na(1));
     await q.mouse.click(x,y);await maior(q);A.deepEqual(await vez(q),na(1));
-    if(w>1000){await arrasta(-larg*.3,".ct");A.deepEqual(await vez(q),na(2));await arrasta(-larg*.3,".minis");A.deepEqual(await vez(q),na(3),"fileira que cabe também passa a foto")}
+    if(w>1000){await q.evaluate(()=>{document.querySelector("#v-mem").scrollTop=250});await q.waitForTimeout(200);await arrasta(-larg*.3,".ct");A.deepEqual(await vez(q),na(2));await arrasta(-larg*.3,".minis");A.deepEqual(await vez(q),na(3),"fileira que cabe também passa a foto")}
     await q.locator(".gcard").first().locator(".minis button").nth(6).click();await q.waitForTimeout(1300);await q.evaluate(()=>{document.querySelector("#v-mem").scrollTop=0});await q.waitForTimeout(200);await arrasta(-larg*.3);A.deepEqual(await vez(q),CAPA);await arrasta(-larg*.3);A.deepEqual(await vez(q),na(0));A.equal(await aberta(q),0);await q.close()}
   A.deepEqual(erros,[]);
 });
