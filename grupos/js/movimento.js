@@ -178,7 +178,7 @@ function mostraTopo(on,anima=true){
   const v=volta;if(v.on===on)return;
   const p=corpoDe("mem"),t=$("#topo"),es=[t,p.querySelector(".fixo")].filter(Boolean),de=es.map(e=>e.getBoundingClientRect().top);
   v.anda.forEach(a=>a.cancel());v.anda=[];v.on=on;p.classList.toggle("volta",on);t.style.transform=on?"":`translateY(${-Math.min(p.scrollTop,140)}px)`;
-  if(anima)es.forEach((e,i)=>{const d=de[i]-e.getBoundingClientRect().top,fim=getComputedStyle(e).transform;if(d)A(e,[{transform:`translateY(${d}px) ${fim==="none"?"":fim}`},{transform:fim}],{duration:280,easing:"cubic-bezier(.3,.7,.2,1)",guarda:v.anda})});
+  if(anima)es.forEach((e,i)=>{const d=de[i]-e.getBoundingClientRect().top,fim=getComputedStyle(e).transform;if(d)A(e,[{transform:`translateY(${d}px) ${fim==="none"?"":fim}`},{transform:fim}],{duration:on?620:460,easing:"cubic-bezier(.35,.05,.2,1)",guarda:v.anda})});
 }
 // Quem chega ao cabeçalho pelo teclado traz ele de volta para a tela.
 $("#topo").addEventListener("focusin",()=>{if(S.tab==="retro"){corpoDe(S.tab).scrollTop=0;rolou()}else if(S.tab==="mem")mostraTopo(true)});
