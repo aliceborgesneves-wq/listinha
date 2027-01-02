@@ -34,6 +34,9 @@ test("modo escuro",{timeout:90000},async t=>{
   await p.reload();await p.locator(".alb.meio").waitFor();A.equal(await p.evaluate(()=>window.nasceu),true);await p.waitForTimeout(900);A.deepEqual(await p.evaluate(apagadas),[]);await foto("inicio");
   await p.evaluate(i=>irPara(i),l);await p.waitForFunction(()=>S.g&&S.ready);
   for(const a of["lista","mem","retro"]){await p.locator(`.tb[data-tab="${a}"]`).click();await p.waitForTimeout(1300);A.deepEqual(await p.evaluate(apagadas),[],a);await foto(a)}
+  // No iPhone, --alto guarda a altura da tela: as barras têm de continuar com fundo cheio.
+  await p.evaluate(()=>document.documentElement.style.setProperty("--alto","844px"));await p.locator('.tb[data-tab="mapa"]').click();await p.waitForTimeout(700);
+  for(const s of[".tabs","#topo"])A.equal(await p.locator(s).evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(26, 26, 26)",s);await foto("mapa");
   // Igual ao celular: acompanha o ajuste do aparelho sem reabrir.
   await p.evaluate(()=>mudaAparencia("celular"));A.equal(await fundo(),PRETO);await p.emulateMedia({colorScheme:"light"});await p.waitForFunction(()=>!document.documentElement.hasAttribute("data-escuro"));A.equal(await tema(),"#f8f2e6");
   await p.emulateMedia({colorScheme:"dark"});await p.waitForFunction(()=>document.documentElement.hasAttribute("data-escuro"));

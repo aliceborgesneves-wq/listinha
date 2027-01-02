@@ -1,8 +1,9 @@
 /* Modo escuro: fundo preto, e o grifo vira uma linha fina. Só vale com data-escuro no html (index.html decide, pela
-   escolha em Meu perfil). Cor nova no estilo.css ou em treino.css pede a versão escura aqui. */
-html[data-escuro]{color-scheme:dark;--desk:#000;--liso:#101010;--paper:#121212;--alto:#1a1a1a;--campo:#000;--ink:#fffaf0;--muted:#aaa69e;--forte:#fff;--meio:#d9d5cc;--moldura:#efe6d6;--tinta:#2b2721;
+   escolha em Meu perfil). Cor nova no estilo.css ou em treino.css pede a versão escura aqui.
+   Não usar --alto para cor: no iPhone o index.html guarda nele a altura da tela. */
+html[data-escuro]{color-scheme:dark;--desk:#000;--liso:#101010;--paper:#121212;--elevado:#1a1a1a;--campo:#000;--ink:#fffaf0;--muted:#aaa69e;--forte:#fff;--meio:#d9d5cc;--moldura:#efe6d6;--tinta:#2b2721;
   --regra:color-mix(in srgb,var(--ink) 9%,transparent);--risca:color-mix(in srgb,var(--ink) 24%,transparent);--fio:#ffffff2b;
-  --vidro:var(--alto);--mel:color-mix(in srgb,#ffd666 44%,#000);--heart:#f0827a;--erro:#ff9c92;
+  --vidro:var(--elevado);--mel:color-mix(in srgb,#ffd666 44%,#000);--heart:#f0827a;--erro:#ff9c92;
   --t-coral:color-mix(in srgb,#f7a6a1 24%,var(--liso));--t-sun:color-mix(in srgb,#ffd36b 22%,var(--liso));--t-mint:color-mix(in srgb,#9ad6b4 22%,var(--liso));--t-sky:color-mix(in srgb,#a9c3f5 24%,var(--liso));--t-plain:color-mix(in srgb,var(--ink) 12%,var(--liso));
   --sombra:0 0 0 1px var(--fio);--leve:0 0 0 1px var(--fio)}
 
@@ -59,26 +60,26 @@ html[data-escuro] :is(.ov,.exv){background:#0009}
 html[data-escuro] .shd:before{background:color-mix(in srgb,var(--ink) 34%,transparent)}
 html[data-escuro] .toast{background:var(--ink);color:var(--desk)}
 html[data-escuro] .btn.danger.full{color:#2b1210}
-html[data-escuro] :is(.fts>*,.pick>button){border-color:var(--alto);background:var(--alto);box-shadow:0 0 0 1.5px var(--fio)}
+html[data-escuro] :is(.fts>*,.pick>button){border-color:var(--elevado);background:var(--elevado);box-shadow:0 0 0 1.5px var(--fio)}
 html[data-escuro] .it.solta{box-shadow:0 0 0 8px var(--liso),0 0 0 9px var(--fio),0 18px 26px -4px #000}
 html[data-escuro] .ordem li{border-color:var(--fio)}
 html[data-escuro] .gcard{box-shadow:4px 4px 0 color-mix(in srgb,#ffd36b 60%,var(--desk)),8px 8px 0 color-mix(in srgb,#f7a6a1 60%,var(--desk)),8px 20px 24px -12px #000}
-html[data-escuro] :is(.balao,.curte.mini:not(.nada) button:before){background:var(--alto)}
+html[data-escuro] :is(.balao,.curte.mini:not(.nada) button:before){background:var(--elevado)}
 html[data-escuro] .balao{box-shadow:0 0 0 1px var(--fio),0 12px 26px -8px #000}
 html[data-escuro] .exb{box-shadow:0 0 0 1px var(--fio),0 18px 30px -12px #000}html[data-escuro] .exb .um:active{background:var(--t-coral)}
 html[data-escuro] .lam.claro{background:var(--desk)!important}
 html[data-escuro] .st.claro .prog i{background:var(--risca)}
 html[data-escuro] .rver{color:var(--desk)}
 /* mapa */
-html[data-escuro] :is(#v-mapa,#map){background:var(--desk)}
+html[data-escuro] :is(#v-mapa,#map){background:#232427}/* a terra do mapa.js */
 html[data-escuro] #v-mapa .cred{color:var(--muted);background:color-mix(in srgb,var(--desk) 70%,transparent)}
 html[data-escuro] #v-mapa .cred a{color:inherit}
 html[data-escuro] :is(.mkf>.qt,#v-mapa .pino .qt){color:var(--desk);border-color:var(--desk)}
 html[data-escuro] #v-mapa .ctl div button+button{border-color:var(--fio)}
 /* mapa simples (Leaflet) */
-html[data-escuro] #map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+html[data-escuro] #map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.78)}
 html[data-escuro] #map .leaflet-control-attribution{background:#000b;color:var(--muted)}html[data-escuro] #map .leaflet-control-attribution a{color:inherit}
-html[data-escuro] #map .leaflet-control-zoom a{background:var(--alto);border-bottom-color:var(--fio)}
+html[data-escuro] #map .leaflet-control-zoom a{background:var(--elevado);border-bottom-color:var(--fio)}
 /* avisos */
 html[data-escuro] .sino{color:var(--muted)}html[data-escuro] .sino em{color:var(--tinta)}
 /* tutorial */
