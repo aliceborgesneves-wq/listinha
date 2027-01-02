@@ -9,8 +9,8 @@ const NT_={lista:[],pronto:false},novos=()=>NT_.lista.filter(n=>!n.read_at).leng
 /* ---------- sininho ---------- */
 async function carregaAvisos(){
   if(!S.me)return;
-  // O lembrete de quem sumiu não entra aqui: quem está lendo já voltou.
-  const {data,error}=await sb.from("notices").select("id,kind,actor_id,title,body,go,created_at,read_at").neq("kind","voltar").order("created_at",{ascending:false}).limit(60);
+  // O lembrete de quem sumiu e o aviso de teste não entram aqui: só servem no celular.
+  const {data,error}=await sb.from("notices").select("id,kind,actor_id,title,body,go,created_at,read_at").not("kind","in","(voltar,teste)").order("created_at",{ascending:false}).limit(60);
   if(!error){NT_.lista=data;NT_.pronto=true;pintaSino()}
 }
 function pintaSino(){
@@ -46,24 +46,41 @@ function estadoPush(){
   return Notification.permission==="granted"&&le(LIGOU())==="sim"?"ligado":"desligado";
 }
 const chavePush=()=>Uint8Array.from(atob(CFG.push.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
-async function assinatura(cria){
-  const reg=await Promise.race([navigator.serviceWorker.ready,espera(8000).then(()=>{throw new Error("sem service worker")})]);
+// nova: joga fora a inscrição que o serviço de notificação já não aceita e pede outra.
+async function assinatura(cria,nova){
+  // Em internet lenta a primeira instalação demora: sem esperar, a pessoa autoriza e o aparelho fica de fora.
+  if(cria)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  const reg=await Promise.race([navigator.serviceWorker.ready,espera(cria?30000:8000).then(()=>{throw new Error("sem service worker")})]);
   let s=await reg.pushManager.getSubscription();const k=chavePush(),tem=s?.options?.applicationServerKey&&new Uint8Array(s.options.applicationServerKey);
-  if(s&&tem&&(tem.length!==k.length||tem.some((x,i)=>x!==k[i]))){await s.unsubscribe();s=null}
+  if(s&&(nova||tem&&(tem.length!==k.length||tem.some((x,i)=>x!==k[i])))){await s.unsubscribe();s=null}
   return s||(cria?reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k}):null);
 }
 async function guardaAparelho(s){const j=s.toJSON();await rpc("save_push",{p_endpoint:s.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth})}
+// O banco esqueceu este aparelho porque o serviço de notificação recusou o endereço dele. Sem resposta, não é certeza.
+const esquecido=async s=>{const {data,error}=await sb.rpc("push_ok",{p_endpoint:s.endpoint});return !error&&data===false};
+// Deixa este aparelho pronto para receber: inscreve, troca a inscrição morta e guarda no banco.
+let pushFalhou=false,conectando=null;
+function conecta(){return conectando||=(async()=>{const k=LIGOU();try{
+  let s=await assinatura(true);if(le(k)==="sim"&&await esquecido(s)){marca(k,null);s=await assinatura(true,true)}
+  await guardaAparelho(s);marca(k,"sim");pushFalhou=false}catch(e){pushFalhou=true;throw e}finally{conectando=null}})()}
 // O iPhone só mostra a pergunta se ela vier direto do toque: nada pode ser esperado antes de requestPermission.
 async function ligaPush(){
   const p=await Notification.requestPermission();
   if(p!=="granted"){toast(p==="denied"?"Os avisos ficaram bloqueados neste celular.":"Tudo bem. Dá para ligar depois, no sininho.");return false}
-  await guardaAparelho(await assinatura(true));marca(LIGOU(),"sim");toast("Avisos ligados neste celular.");return true;
+  marca(LIGOU(),null);await conecta();toast("Avisos ligados neste celular.");return true;
 }
 async function desligaPush(){
   const s=await assinatura(false).catch(()=>null);if(s)await rpc("drop_push",{p_endpoint:s.endpoint});marca(LIGOU(),"nao");
 }
 // Ao sair da conta, este celular para de receber os avisos dela.
-async function soltaPush(){if(estadoPush()!=="ligado")return;try{const s=await Promise.race([assinatura(false),espera(1500)]);if(s)await rpc("drop_push",{p_endpoint:s.endpoint})}catch(_){}}
+async function soltaPush(){if(estadoPush()!=="ligado")return;try{const s=await Promise.race([assinatura(false),espera(1500)]);if(s)await rpc("drop_push",{p_endpoint:s.endpoint})}catch(_){}marca(LIGOU(),null)}
+// O aviso de teste faz o caminho inteiro: banco, serviço de notificação e celular. Se o endereço estava morto, troca e manda de novo.
+async function testaPush(){
+  await conecta();
+  const manda=async()=>{if(!await rpc("test_push"))throw new Error("envio desligado")};
+  await manda();toast("Aviso de teste a caminho. Pode fechar a Listinha e esperar um pouquinho.");
+  espera(12000).then(async()=>{const s=await assinatura(false);if(s&&await esquecido(s)){await conecta();await manda()}}).catch(()=>{});
+}
 const COMO={instalar:"No iPhone, os avisos só chegam com a Listinha na tela de início. No Safari, toque em Compartilhar, depois em “Adicionar à Tela de Início”, e abra por lá.",
   bloqueado:"Os avisos da Listinha estão bloqueados nos ajustes deste celular. Libere por lá e volte aqui.",nao:"Este aparelho não recebe avisos. Eles continuam aparecendo no sininho."};
 // Dentro do sininho: oferece ligar, ou explica o que falta.
@@ -74,17 +91,17 @@ function convite(el){
 }
 /* No início, uma vez só, para quem já tem listinha. */
 const DISPENSOU=()=>"listinha-avisos-depois:"+S.me;
-const chamaAvisos=()=>S.me&&minhas().length&&!verTutorial&&estadoPush()==="desligado"&&Notification.permission==="default"&&!le(DISPENSOU())
-  ?`<div class="chega avc"><span class="av ico" aria-hidden="true">${SINO}</span><span><b>Quer receber avisos?</b><br>De ideia nova, memória, comentário e da véspera do que tem data.</span><button class="btn pri" type="button" data-avs="sim">Ligar avisos</button><button class="btn" type="button" data-avs="nao">Agora não</button></div>`:"";
+const chamaAvisos=()=>S.me&&minhas().length&&!verTutorial&&estadoPush()==="desligado"&&(Notification.permission==="default"?!le(DISPENSOU()):pushFalhou&&le(LIGOU())!=="nao")
+  ?`<div class="chega avc"><span class="av ico" aria-hidden="true">${SINO}</span><span>${pushFalhou?"<b>Falta terminar de ligar os avisos</b><br>Este celular já deixou, mas a ligação não se completou.":"<b>Quer receber avisos?</b><br>De ideia nova, memória, comentário e da véspera do que tem data."}</span><button class="btn pri" type="button" data-avs="sim">Ligar avisos</button><button class="btn" type="button" data-avs="nao">Agora não</button></div>`:"";
 document.addEventListener("click",e=>{const b=e.target.closest?.("[data-avs]");if(!b)return;
-  if(b.dataset.avs==="nao"){marca(DISPENSOU(),"1");renderHub();toast("Dá para ligar depois, no sininho.");return}
+  if(b.dataset.avs==="nao"){if(pushFalhou)marca(LIGOU(),"nao");marca(DISPENSOU(),"1");renderHub();toast("Dá para ligar depois, no sininho.");return}
   comBotao(b,"Ligando…",async()=>{await ligaPush();renderHub()})});
 
 function openEscolhas(){
   const e=estadoPush();
-  openSheet("Avisos no celular",`<label class="marca"><input type="checkbox" id="cel" ${e==="ligado"?"checked":""} ${["ligado","desligado"].includes(e)?"":"disabled"}><span><b>Receber neste celular</b><br><small>${esc(COMO[e]||"Vale só para este aparelho. Das 23h às 8h ele fica quieto.")}</small></span></label>
+  openSheet("Avisos no celular",`<label class="marca"><input type="checkbox" id="cel" ${e==="ligado"?"checked":""} ${["ligado","desligado"].includes(e)?"":"disabled"}><span><b>Receber neste celular</b><br><small>${esc(COMO[e]||"Vale só para este aparelho. Das 23h às 8h ele fica quieto.")}</small></span></label><div class="actions" id="tst" ${e==="ligado"?"":"hidden"}><button class="btn" type="button" id="bt">Mandar um aviso de teste</button></div><p class="hint" id="tsh" ${e==="ligado"?"":"hidden"}>Se ele não aparecer, veja nos ajustes do celular se a Listinha pode mostrar notificações e se o modo Foco ou Não Perturbe está desligado.</p>
   <label class="f">O que chega</label><p class="hint" style="margin-top:0">O que você desmarcar para de tocar no celular, mas continua no sininho.</p><div id="tp" class="tps"><div class="loading">Um instante…</div></div>`,async r=>{
-    const c=r.querySelector("#cel");c.onchange=async()=>{const quer=c.checked;c.disabled=true;try{if(quer)c.checked=await ligaPush();else{await desligaPush();toast("Avisos desligados neste celular.")}}catch(x){c.checked=!quer;toast(msgErro(x))}c.disabled=Notification.permission==="denied";if(!S.g)renderHub()};
+    const c=r.querySelector("#cel"),bt=r.querySelector("#bt");bt.onclick=()=>comBotao(bt,"Mandando…",testaPush);c.onchange=async()=>{const quer=c.checked;c.disabled=true;try{if(quer)c.checked=await ligaPush();else{await desligaPush();toast("Avisos desligados neste celular.")}}catch(x){c.checked=!quer;toast(msgErro(x))}c.disabled=Notification.permission==="denied";r.querySelector("#tst").hidden=r.querySelector("#tsh").hidden=!c.checked;if(!S.g)renderHub()};
     const {data,error}=await sb.from("notice_prefs").select("off").eq("user_id",S.me).maybeSingle(),tp=r.querySelector("#tp");if(!r.isConnected)return;
     if(error){tp.innerHTML=`<p class="hint">Não consegui abrir as suas escolhas. Confere a internet.</p>`;return}
     let fora=new Set(data?.off||[]),fila=Promise.resolve();
@@ -125,11 +142,13 @@ function retroDoMes(ano,mes){
 if(!TREINO)navigator.serviceWorker?.addEventListener("message",e=>{if(typeof e.data?.ir==="string"&&S.perfil&&S.lists)vaiAviso(e.data.ir);else if(typeof e.data?.ir==="string"){history.replaceState(null,"","#ir/"+e.data.ir);pegaIr()}});
 
 /* ---------- ao abrir ---------- */
-let vistoEm=0,relig=false;
+let vistoEm=0,religEm=0;
 function avisosAbre(){
   if(TREINO||!S.me)return;carregaAvisos();
   if(Date.now()-vistoEm>30*6e4){vistoEm=Date.now();sb.rpc("seen").then(({error})=>{if(error)vistoEm=0})}
-  // O endereço do aparelho pode mudar sozinho: a cada abertura ele é conferido e guardado de novo.
-  if(!relig&&estadoPush()==="ligado"){relig=true;assinatura(true).then(guardaAparelho).catch(()=>{relig=false})}
+  // Quem já deixou e não desligou tem que estar recebendo. O endereço do aparelho muda ou morre sozinho, e a ligação pode ter
+  // parado no meio: ao abrir, e de tempos em tempos, ele é conferido e guardado de novo.
+  if(Date.now()-religEm>30*6e4&&CFG.push&&temPush()&&Notification.permission==="granted"&&le(LIGOU())!=="nao"){
+    religEm=Date.now();const antes=estadoPush();conecta().catch(()=>{religEm=0}).then(()=>{if(!S.g&&(pushFalhou||estadoPush()!==antes))renderHub()})}
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.perfil)avisosAbre()});
