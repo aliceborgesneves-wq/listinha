@@ -77,6 +77,10 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - Quem some recebe um lembrete aos 3, 7, 14 e 30 dias, e depois mais nenhum.
 - No iPhone só funciona com a Listinha na tela de início (iOS 16.4 ou mais novo), e a pergunta tem que vir de um toque.
 - Para publicar, nesta ordem: migração `20270103000000_avisos.sql`; função `avisos` (com `verify_jwt` desligado); `update private.push_config set url = '<endereço da função>'`; uma chamada à função, que cria as chaves e guarda em `private.push_config`; a chave `publica` de lá em `push`, no `grupos/config.js`; e só então o site. A privada não sai do banco. Sem `push`, o app mostra só o sininho.
+- Quem autorizou e não desligou é conferido toda vez que abre a Listinha: se a ligação parou no meio, ela termina; se o serviço de notificação recusou o endereço (`push_ok` diz que o banco esqueceu), o app faz outra inscrição.
+- "Mandar um aviso de teste", em Avisos no celular, faz o caminho inteiro na hora, também de noite, e não aparece no sininho.
+- Os avisos saem com urgência `high`. Com `normal`, celular em repouso ou economizando bateria pode segurar até a pessoa mexer nele.
+- Para publicar a conferência, nesta ordem: migração `20270104000000_avisos_conferidos.sql`, função `avisos` de novo, e só então o site.
 - Para calar tudo sem desfazer nada: `update private.push_config set url = null`. Para desfazer: `supabase/voltar/20270103000000_avisos.sql`.
 
 ## Regras da Fase 1

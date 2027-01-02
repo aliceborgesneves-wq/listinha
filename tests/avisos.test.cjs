@@ -120,6 +120,10 @@ test("envio para o celular",{timeout:60000},async t=>{
   A.equal(sql(`begin; delete from net.http_request_queue; select private.tick(); select count(*) from net.http_request_queue; rollback`).split("\n").pop(),"0");
   ok(await rui.from("items").insert({listinha_id:l,title:"Agora"}));tudo();
   const n=sql(`begin; delete from net.http_request_queue; select private.tick(); select headers->>'x-avisos' from net.http_request_queue; rollback`);A.equal(n.split("\n").pop(),token);
+  // Teste pedido pela pessoa: sai na hora, só para ela, mesmo de noite, e o celular em repouso não segura.
+  A.equal(ok(await ana.rpc("push_ok",{p_endpoint:E("a")})),true);A.equal(ok(await rui.rpc("push_ok",{p_endpoint:E("a")})),false);A.equal(ok(await ana.rpc("push_ok",{p_endpoint:E("velho")})),false,"o esquecido não conta como ligado");
+  sql(`update notices set sent_at=now() where sent_at is null`);caixa.length=0;A.equal(ok(await rui.rpc("test_push")),false,"sem celular ligado");A.equal(ok(await ana.rpc("test_push")),true);A.equal((await(await chama()).json()).foram,1);
+  A.equal(caixa[0][1].headers.urgency,"high");A.equal((await abre(ap,caixa[0][1].body)).notification.title,"Os avisos estão chegando");err(await cli(PUB).rpc("test_push"),"42501");err(await cli(PUB).rpc("push_ok",{p_endpoint:"x"}),"42501");
   // Trocar de conta no mesmo celular leva o aparelho junto.
   ok(await rui.rpc("save_push",{p_endpoint:E("a"),p_p256dh:ap.p256dh,p_auth:ap.segredo}));A.equal(sql(`select user_id from private.push_devices where endpoint='${E("a")}'`),rui.uid);ok(await ana.rpc("drop_push",{p_endpoint:E("a")}));A.equal(sql("select count(*) from private.push_devices"),"1");ok(await rui.rpc("drop_push",{p_endpoint:E("a")}));A.equal(sql("select count(*) from private.push_devices"),"0");
 });

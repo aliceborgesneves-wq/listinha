@@ -15,9 +15,9 @@ test("avisos nas telas",{timeout:150000},async t=>{
   const abrir=async(c,o={})=>{const x=await nav.newContext({...devices[o.ap||"Pixel 7"],...(o.tela?{viewport:o.tela}:{}),locale:"pt-BR",timezoneId:"America/Sao_Paulo",permissions:[],serviceWorkers:o.sw?"allow":"block"});
     await x.route(/fonts\.g|openstreetmap|openfreemap|komoot/,r=>r.abort());if(!o.semPush)await x.addInitScript(fcm=>{
       // O navegador de teste não fala com o Google: a inscrição é de mentira, o resto é o app de verdade.
-      let p=localStorage.getItem("p")||"default",s=JSON.parse(localStorage.getItem("s")||"null");const sub=()=>s&&{endpoint:fcm,options:{},toJSON:()=>({keys:{p256dh:"B".repeat(87),auth:"A".repeat(22)}}),unsubscribe:async()=>{s=null}};
+      let p=localStorage.getItem("p")||"default",s=JSON.parse(localStorage.getItem("s")||"null");const fim=()=>"-"+s,sub=()=>s&&{endpoint:s>1?fcm+fim():fcm,options:{},toJSON:()=>({keys:{p256dh:"B".repeat(87),auth:"A".repeat(22)}}),unsubscribe:async()=>{localStorage.setItem("nova",s+1);s=null}};
       Object.defineProperty(Notification,"permission",{get:()=>p});Notification.requestPermission=async()=>{p=window.__resp||"granted";localStorage.setItem("p",p);return p};
-      const reg={pushManager:{getSubscription:async()=>sub(),subscribe:async()=>{s=1;localStorage.setItem("s","1");return sub()}},update:async()=>{}};
+      const reg={pushManager:{getSubscription:async()=>sub(),subscribe:async()=>{if(localStorage.getItem("quebra"))throw new Error("sem rede");s=+(localStorage.getItem("nova")||1);localStorage.setItem("s",s);return sub()}},update:async()=>{}};
       if(!window.__sw)Object.defineProperty(navigator.serviceWorker,"ready",{get:()=>Promise.resolve(reg)})},FCM);
     const p=await x.newPage();p.setDefaultTimeout(8000);p.on("pageerror",e=>erros.push(e.stack));await p.goto(SITE+(o.hash||""));await p.fill("#em",c.email);await p.fill("#pw",SENHA);await p.getByRole("button",{name:"Entrar",exact:true}).click();await p.waitForFunction(()=>S.lists);await p.waitForTimeout(1500);return p};
   const shot=async(p,n)=>{if(FOTOS){fs.mkdirSync(FOTOS,{recursive:true});await p.waitForTimeout(700);await p.screenshot({path:`${FOTOS}/${n}.png`})}};
@@ -48,6 +48,24 @@ test("avisos nas telas",{timeout:150000},async t=>{
     await p.locator("[data-t=ideia]").click();await p.locator("[data-t=voltar]").click();await p.waitForTimeout(500);A.deepEqual(ok(await nina.from("notice_prefs").select("off"))[0].off.sort(),["ideia","voltar"]);
     await p.click("#cel");await p.getByText("Avisos desligados neste celular.").waitFor();A.equal(sql(`select count(*) from private.push_devices where endpoint='${FCM}'`),"0");
     await p.click("#cel");await p.getByText("Avisos ligados neste celular.").waitFor();await p.evaluate(()=>fechaTudo());
+  });
+  const ligados=()=>sql(`select coalesce(string_agg(endpoint,','),'') from private.push_devices where user_id='${nina.uid}'`),reabre=async()=>{await p.reload();await p.waitForFunction(()=>S.lists)},
+    ate=async(q,v)=>{for(let i=0;i<60&&q()!==v;i++)await p.waitForTimeout(100);A.equal(q(),v)};
+  await passo("celular esquecido troca a inscrição morta ao abrir; o vivo fica como está",async()=>{
+    await reabre();await p.waitForTimeout(1500);A.equal(ligados(),FCM);
+    sql(`delete from private.push_devices where endpoint='${FCM}'`);await reabre();await ate(ligados,FCM+"-2");
+  });
+  await passo("autorizou e a ligação parou no meio: o início mostra, e reabrir termina sozinho",async()=>{
+    sql(`delete from private.push_devices where user_id='${nina.uid}'`);await p.evaluate(()=>{localStorage.removeItem(LIGOU());localStorage.removeItem("s");localStorage.setItem("nova","1");localStorage.setItem("quebra","1")});
+    await reabre();await p.getByText("Falta terminar de ligar os avisos").waitFor();await shot(p,"06b-falta");A.equal(ligados(),"");
+    await p.evaluate(()=>localStorage.removeItem("quebra"));await reabre();await ate(ligados,FCM);await p.waitForFunction(()=>estadoPush()==="ligado");A.equal(await p.locator(".avc").count(),0);
+  });
+  await passo("aviso de teste sai para o celular e não entra no sininho; quem desligou continua desligado",async()=>{
+    sql("update private.push_config set url='http://127.0.0.1:9/'");
+    try{await p.evaluate(()=>openEscolhas());await p.locator("[data-t=ideia]").waitFor();await shot(p,"06c-teste");await p.click("#bt");await p.getByText("Aviso de teste a caminho.").waitFor();A.equal(sql(`select count(*) from notices where kind='teste' and user_id='${nina.uid}'`),"1")}finally{sql("update private.push_config set url=null")}
+    A.ok(!await p.evaluate(async()=>{await carregaAvisos();return NT_.lista.some(n=>n.kind==="teste")}));
+    await p.click("#cel");await p.getByText("Avisos desligados neste celular.").waitFor();A.ok(!await p.locator("#bt").isVisible());await reabre();await p.waitForTimeout(1500);A.equal(ligados(),"");
+    await p.evaluate(()=>openEscolhas());await p.click("#cel");await p.getByText("Avisos ligados neste celular.").waitFor();await p.evaluate(()=>fechaTudo());
   });
   await passo("sair da conta solta o aparelho",async()=>{
     await p.waitForTimeout(600);await p.locator("#btnEu").click();await p.click("#out");await p.locator("#em").waitFor();A.equal(sql(`select count(*) from private.push_devices where endpoint='${FCM}'`),"0");await p.context().close();
