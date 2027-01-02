@@ -38,7 +38,7 @@ test("capa da retrospectiva",{timeout:90000},async t=>{
       A.equal(await p.locator(".fio .traco-ano path").evaluate(e=>Math.round(e.getAnimations()[0].effect.getComputedTiming().endTime)),4800);
       await p.locator(".tapr").click();await p.locator(".st .cap h2",{hasText:"05-02"}).waitFor();await p.locator(".tapr").click();await p.locator(".cpa",{hasText:"Que venham mais"}).waitFor();
       if(i%3===0){await calma();await shot(i+"-fim")}
-      await p.locator(".sx").click();await p.locator(".st").waitFor({state:"detached"});await p.locator("#btnVolta").click();await p.locator("#livro").waitFor({state:"hidden"});
+      await p.locator(".sx").click();await p.locator(".st").waitFor({state:"detached"});/* em celular baixo o botão de assistir só aparece rolando, e o topo some junto */await p.evaluate(()=>{document.querySelector("#v-retro").scrollTop=0});await p.locator("#btnVolta").click();await p.locator("#livro").waitFor({state:"hidden"});
     }
     await x.close();
   }));

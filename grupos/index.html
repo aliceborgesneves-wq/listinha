@@ -218,7 +218,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2027-01-02-sem-contorno";
+const VERSAO="2027-01-02-retro-nova";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -754,6 +754,7 @@ function renderMapa(){
 }
 
 /* ---------- retrô ---------- */
+const DIAS=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
 function retroData(y){
   const ms=S.mems.filter(m=>parseD(m.date).getFullYear()===y).sort((a,b)=>a.date.localeCompare(b.date));
   const media=ms.flatMap(m=>m.media||[]);
@@ -764,14 +765,17 @@ function retroData(y){
   const topMonth=months.indexOf(Math.max(...months));
   const topPlace=[...places.values()].sort((a,b)=>b.n-a.n)[0];
   const mostPics=[...ms].sort((a,b)=>(b.media||[]).length-(a.media||[]).length)[0];
-  const newIdeas=S.items.filter(i=>!i.is_list&&(i.created_at||"").slice(0,4)===String(y)).length;
-  return {ms,photos:media.filter(x=>x.kind==="photo"),places:places.size,months,topCat,topMonth,topPlace,mostPics,newIdeas};
+  const novas=S.items.filter(i=>!i.is_list&&(i.created_at||"").slice(0,4)===String(y)),newIdeas=novas.length,feitas=novas.filter(isDone).length;
+  const dias=Array(7).fill(0);ms.forEach(m=>dias[parseD(m.date).getDay()]++);
+  // A maior sequência de meses com memória: quantos, e qual foi o último.
+  let seq=0,seguidos=0,ateMes=0;months.forEach((n,i)=>{seq=n?seq+1:0;if(seq>seguidos){seguidos=seq;ateMes=i}});
+  return {ms,photos:media.filter(x=>x.kind==="photo"),places:places.size,months,topCat,topMonth,topPlace,mostPics,newIdeas,feitas,dias,seguidos,ateMes};
 }
 // Título na letra da logo, com o grifo que se risca quando ganha a classe v. Retrô e Memórias usam.
 const titGrifo=(t,h="h2")=>`<${h} class="tgr"><span>${t}<svg viewBox="0 0 154 48" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 26C7.6 24.6 15 22.5 22.8 21.8C31.1 21 39.4 21.4 48.5 21.8C58.6 22.3 70.4 24.2 80.8 25.1C90.3 25.9 99.2 26.9 108.2 27C117 27.1 126 26.7 134 25.5C141.1 24.5 147.3 22.5 154 21"/></svg></span></${h}>`;
 const Mes=i=>MESES[i][0].toUpperCase()+MESES[i].slice(1),diaMes=s=>{const d=parseD(s);return d.getDate()+" de "+MESES[d.getMonth()]};
 /* Uma foto para cada destaque, sem repetir enquanto der: quem tem menos fotos escolhe primeiro.
-   A capa da memória vem antes das outras fotos. Sem foto nenhuma, o cartão fica só com o texto. */
+   A capa da memória vem antes das outras fotos. Sem foto nenhuma, entra o desenho de foto vazia. */
 function fotosDestaque(listas){
   const usadas=new Set(),sai=[],ops=listas.map(ms=>{const c=[],r=[];for(const m of ms.toReversed())m.media.filter(temImg).forEach((x,i)=>(i?r:c).push({x,m}));return [...c,...r]});
   ops.map((_,i)=>i).sort((a,b)=>ops[a].length-ops[b].length).forEach(i=>{const f=ops[i].find(o=>!usadas.has(o.x.id))||ops[i][0];if(f)usadas.add(f.x.id);sai[i]=f||{m:listas[i].at(-1)}});
@@ -798,14 +802,24 @@ function renderRetro(){
   hl.push(["Primeira do ano",ms[0].title,diaMes(ms[0].date),[ms[0]]]);
   if(ms.length>1)hl.push(["Última do ano",fim.title,diaMes(fim.date),[fim]]);
   if(R.mostPics.media.length)hl.push(["A mais fotografada",R.mostPics.title,pl(R.mostPics.media.length,"foto","fotos"),[R.mostPics]]);
-  const fotos=fotosDestaque(hl.map(h=>h[3])),mos=mosaicoDe(ms),tit=titGrifo;
+  const diaTop=R.dias.indexOf(Math.max(...R.dias)),daLista=no(m=>m.item_id&&S.items.some(i=>i.id===m.item_id)),nLista=new Set(daLista.map(m=>m.item_id)).size;
+  if(R.dias[diaTop]>1)hl.push(["O dia de vocês",DIAS[diaTop],`${R.dias[diaTop]} de ${ms.length} memórias`,no(m=>parseD(m.date).getDay()===diaTop)]);
+  if(R.seguidos>1){const de=R.ateMes-R.seguidos+1;hl.push(["Sem pular nenhum",R.seguidos+" meses seguidos",`de ${MESES[de]} a ${MESES[R.ateMes]}`,no(m=>{const k=parseD(m.date).getMonth();return k>=de&&k<=R.ateMes})])}
+  if(nLista)hl.push(["Da lista para a vida",pl(nLista,"ideia","ideias"),nLista===1?"virou memória":"viraram memória",daLista]);
+  const fotos=fotosDestaque(hl.map(h=>h[3])),mos=mosaicoDe(ms),tit=titGrifo,img=(x,m)=>imgF(chaveThumb(x),x===capaMedia(m)?capaStyle(capaOf(m)):"");
+  // A foto do quadro das fotos é uma que os destaques não usam, se houver.
+  const todas=ms.flatMap(m=>m.media.filter(x=>x.kind==="photo").map(x=>({x,m}))),usadas=new Set(fotos.map(f=>f.x?.id)),fundo=todas.findLast(f=>!usadas.has(f.x.id))||todas.at(-1);
+  // Até quatro lugares em bolinhas, e até doze quadradinhos com as ideias do ano: os marcados já viraram memória.
+  const vistos=new Set(),bolas=[];for(const m of ms.toReversed()){const k=lugar(m),x=capaMedia(m);if(k&&!vistos.has(k)&&temImg(x)&&bolas.length<4){vistos.add(k);bolas.push(img(x,m))}}
+  const qds=Math.min(12,R.newIdeas),cheios=R.newIdeas>12?Math.round(R.feitas/R.newIdeas*12):R.feitas;
+  const extra=["",fundo?img(fundo.x,fundo.m):"",qds?`<span class="qds" aria-hidden="true">${Array.from({length:qds},(_,i)=>i<cheios?`<i class="on">${ic("Visto",13)}</i>`:"<i></i>").join("")}</span>`:"",bolas.length?`<span class="bolas" aria-hidden="true">${bolas.map(b=>`<i>${b}</i>`).join("")}</span>`:""];
   const mudou=poe(el,`<div class="chips ranos" role="toolbar" aria-label="Ano">${years.map(a=>`<button type="button" data-y="${a}" aria-pressed="${a===y}">${a}</button>`).join("")}</div>
-  <div class="stats">${[[ms.length,"memória","memórias"],[R.photos.length,"foto","fotos"],[R.newIdeas,"ideia nova","ideias novas"],[R.places,"lugar","lugares"]].map(([n,um,mais],i)=>`<div class="stat c${i} sobe" style="--i:${i}"><b data-n="${n}">${n}</b><span>${n===1?um:mais}</span></div>`).join("")}</div>
+  <div class="stats">${[[ms.length,"memória","memórias"],[R.photos.length,"foto","fotos"],[R.newIdeas,"ideia nova","ideias novas"],[R.places,"lugar","lugares"]].map(([n,um,mais],i)=>`<div class="stat c${i}${i===1&&fundo?" cf":""} sobe" style="--i:${i}">${i===1?extra[1]:""}<b data-n="${n}">${n}</b><span>${n===1?um:mais}</span>${i>1?extra[i]:""}</div>`).join("")}</div>
   <button class="rver" type="button" id="play">${ic("Play")}Assistir a retrospectiva</button>
   ${tit("Memórias por mês")}
-  <div class="bars" role="img" aria-label="Memórias por mês em ${y}: ${esc(R.months.map((n,i)=>n?MESES[i]+" "+n:"").filter(Boolean).join(", "))}">${R.months.map((n,i)=>`<div class="bar"><span>${n||""}</span><i style="height:${Math.round(n/mx*100)}%"></i></div>`).join("")}</div>
-  <div class="bl" aria-hidden="true">${MES3.map(m=>`<span>${m[0].toUpperCase()}</span>`).join("")}</div>
-  ${tit("Destaques")}<div class="dest" data-n="${hl.length}">${hl.map(([a,b,c],i)=>{const {x,m}=fotos[i];return `<button class="dcard sobe" type="button" style="--i:${i%2}" data-mem="${esc(m.id)}"><small>${a}</small>${x?`<span class="dfo">${imgF(chaveThumb(x),x===capaMedia(m)?capaStyle(capaOf(m)):"")}</span>`:""}<strong>${esc(b)}</strong><em>${c}</em></button>`}).join("")}</div>
+  <div class="bars" role="img" aria-label="Memórias por mês em ${y}: ${esc(R.months.map((n,i)=>n?MESES[i]+" "+n:"").filter(Boolean).join(", "))}">${R.months.map((n,i)=>`<div class="bar${n?"":" z"}${i===R.topMonth?" top":""}"><span>${n||""}</span><i style="--h:${(n/mx).toFixed(3)}"></i></div>`).join("")}</div>
+  <div class="bl" aria-hidden="true">${MES3.map((m,i)=>`<span${i===R.topMonth?` class="top"`:""}>${m[0].toUpperCase()}</span>`).join("")}</div>
+  ${tit("Destaques")}<div class="dest" data-r="${hl.length%3}">${hl.map(([a,b,c],i)=>{const {x,m}=fotos[i];return `<button class="dcard sobe" type="button" style="--i:${i%2}" data-mem="${esc(m.id)}"><span class="dfo">${x?img(x,m):`<span class="semfoto">${ic("Memorias",4)}</span>`}</span><small>${a}</small><strong>${esc(b)}</strong><em>${c}</em></button>`}).join("")}</div>
   ${mos.length?`${tit("Mosaico")}<div class="mosaic">${mos.map(({x,m},i)=>`<button type="button" data-mem="${esc(m.id)}" aria-label="${esc(m.title)}">${imgF("m:"+chaveThumb(x),"",i<LOGO_NO_MOSAICO?"":" data-longe")}</button>`).join("")}</div>`:""}`);
   if(mudou)olhaRetro(el);
   if(mudou&&!reduced()){el.querySelectorAll(".bar i").forEach((b,i)=>A(b,[{transform:"scaleY(0)"},{transform:"none"}],{duration:750,delay:260+i*45,easing:mola}));

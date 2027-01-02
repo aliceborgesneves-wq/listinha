@@ -32,10 +32,8 @@ html[data-escuro] [data-tab=lista] .hfoto{border-color:var(--moldura);background
 html[data-escuro] .nib{mix-blend-mode:normal;background:var(--c)}
 html[data-escuro] .logo [stroke="#2c2f3a"]{stroke:var(--ink)}
 html[data-escuro] .logo [stroke="#FFD666"]{stroke:var(--mel);stroke-opacity:1}
-html[data-escuro] .tgr path{stroke:var(--mel)}html[data-escuro] #v-mem .tgr path{stroke:color-mix(in srgb,var(--k) 44%,#000)}
-html[data-escuro] .ranos [aria-pressed=true]:after{background:var(--mel)}
+html[data-escuro] .tgr path{stroke:var(--mel)}html[data-escuro] :is(#v-mem,#v-retro) .tgr path{stroke:color-mix(in srgb,var(--k) 44%,#000)}
 html[data-escuro] .ranos button{color:var(--muted)}html[data-escuro] .ranos [aria-pressed=true]{color:var(--ink)}
-html[data-escuro] .bar span{color:#ffd98a}
 html[data-escuro] .gr{background-image:linear-gradient(transparent 84%,var(--c) 84% 95%,transparent 95%)}
 html[data-escuro] .mk1{height:3px;bottom:6px;background:var(--k)}
 html[data-escuro] .mk{height:3px;bottom:9px}html[data-escuro] .modos{box-shadow:0 0 0 1px var(--fio)}html[data-escuro] .regua.presa{box-shadow:0 1px 0 var(--fio)}
@@ -46,7 +44,7 @@ html[data-escuro] :is(.btn.pri,.btn.sun){border-color:transparent}
 html[data-escuro] :is(input.t,textarea.t,select.t,.catrow input){background:var(--campo);color:var(--ink);border-color:color-mix(in srgb,var(--ink) 46%,transparent)}
 html[data-escuro] ::placeholder{color:var(--muted)}
 html[data-escuro] :is(.res button,.confirm,.lk,.catrow button){background:var(--liso)}
-html[data-escuro] :is(.ord,label.f,.frente){color:var(--muted)}html[data-escuro] .dcard em{color:color-mix(in srgb,var(--ink) 84%,transparent)}
+html[data-escuro] :is(.ord,label.f,.frente){color:var(--muted)}
 html[data-escuro] .chip{box-shadow:0 0 0 1.5px var(--fio)}
 html[data-escuro] .chip:not([aria-pressed=true]){color:var(--ink)}
 html[data-escuro] .cora svg{color:color-mix(in srgb,var(--ink) 26%,transparent)}html[data-escuro] .cora svg+svg{color:var(--heart)}
@@ -69,6 +67,7 @@ html[data-escuro] .exb{box-shadow:0 0 0 1px var(--fio),0 18px 30px -12px #000}ht
 html[data-escuro] .lam.claro{background:var(--desk)!important}
 html[data-escuro] .st.claro .prog i{background:var(--risca)}
 html[data-escuro] .rver{color:var(--desk)}
+html[data-escuro] #v-retro{--alta:0 0 0 1px var(--fio)}html[data-escuro] :is(.stat.c0,.qds .on){--ink:var(--tinta);color:var(--tinta)}html[data-escuro] .bars{border-color:#ffffff40}html[data-escuro] .bar.z i{background:#ffffff2b}html[data-escuro] .dcard .dfo{background:var(--liso)}
 /* mapa */
 html[data-escuro] :is(#v-mapa,#map){background:#232427}/* a terra do mapa.js */
 html[data-escuro] #v-mapa .cred{color:var(--muted);background:color-mix(in srgb,var(--desk) 70%,transparent)}
