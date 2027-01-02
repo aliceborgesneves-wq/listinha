@@ -88,7 +88,9 @@ test("avisos de data",{timeout:60000},async t=>{
     A.equal(falta(2),"");A.equal(falta(3),"“Show no parque” continua na lista / Já dá para marcar o dia?");A.match(falta(7),/^Uma semana sem abrir a Listinha/);A.match(falta(14),/saudade/);A.match(falta(30),/^Faz um mês, hein\?/);A.equal(falta(40),"");
     A.equal(sql(`select count(*) from notices where user_id='${rui.uid}' and kind='voltar'`),"0");
   });
-  await t.test("de noite o celular fica quieto até as 8h",()=>{
+  await t.test("de noite chega na hora; com o silêncio ligado, espera as 8h",()=>{
+    const noite=x=>sql(`begin; update private.push_config set quieto=${x}; select to_char(private.due('2027-01-10 23:30-03') at time zone 'America/Sao_Paulo','DD HH24:MI'); rollback`);A.equal(noite(false),"10 23:30");A.equal(noite(true),"11 08:00");
+    sql("update private.push_config set quieto=true");t.after(()=>sql("update private.push_config set quieto=false"));
     const h=x=>sql(`select to_char(private.due('${x}') at time zone 'America/Sao_Paulo','DD HH24:MI')`);A.equal(h("2027-01-10 23:30-03"),"11 08:00");A.equal(h("2027-01-10 03:00-03"),"10 08:00");A.equal(h("2027-01-10 22:59-03"),"10 22:59");A.equal(h("2027-01-10 08:00-03"),"10 08:00");
   });
 });
@@ -104,18 +106,25 @@ test("envio para o celular",{timeout:60000},async t=>{
   ok(await ana.rpc("save_push",{p_endpoint:E("a"),p_p256dh:ap.p256dh,p_auth:ap.segredo}));ok(await ana.rpc("save_push",{p_endpoint:E("velho"),p_p256dh:velho.p256dh,p_auth:velho.segredo}));resposta.set(E("velho"),[410]);
   ok(await rui.from("items").insert({listinha_id:l,title:"Café às cegas"}));A.equal((await chama("errada")).status,403);
   A.equal(sql("select count(*) from private.push_config where publica is null"),"1","senha errada não cria chave");
-  await chama();A.equal(caixa.length,0,"a ideia espera 2 minutos");tudo();
-  const publica=sql("select publica from private.push_config"),chaveV=await wc.subtle.importKey("raw",de(publica),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
-  A.deepEqual(await(await chama()).json(),{foram:1,mortos:1});A.equal(caixa.length,2);
+  // A ideia sai na primeira chamada, sem espera, para os dois aparelhos da Ana.
+  const saiu=await(await chama()).json(),publica=sql("select publica from private.push_config"),chaveV=await wc.subtle.importKey("raw",de(publica),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+  A.deepEqual(saiu,{foram:1,mortos:1});A.equal(caixa.length,2);
   const [,o]=caixa.find(([u])=>u===E("a")),msg=await abre(ap,o.body);A.equal(msg.web_push,8030);A.equal(msg.notification.title,"Ivo adicionou uma ideia");A.match(msg.notification.navigate,new RegExp(`^https://exemplo.test/listinha/grupos/#ir/l/${l}/i/`));
   const [,tk,k]=o.headers.authorization.match(/^vapid t=(.+), k=(.+)$/),[h,c,s]=tk.split(".");A.equal(k,publica);A.ok(await wc.subtle.verify({name:"ECDSA",hash:"SHA-256"},chaveV,de(s),new TextEncoder().encode(h+"."+c)));A.equal(JSON.parse(Buffer.from(c,"base64url")).aud,"https://fcm.googleapis.com");
   A.equal(sql(`select count(*) from private.push_devices where user_id='${ana.uid}'`),"1","o aparelho que sumiu foi esquecido");
   caixa.length=0;tudo();await chama();A.equal(caixa.length,0,"não repete");A.equal(sql("select publica from private.push_config"),publica,"a chave não muda");
   // Falha passageira tenta de novo uma vez.
   ok(await rui.from("items").insert({listinha_id:l,title:"Outra"}));tudo();resposta.set(E("a"),[503]);A.equal((await(await chama()).json()).foram,1);A.equal(caixa.length,2);
-  // Quem desmarcou não recebe, mas o sininho guarda. Lido antes de sair também não toca.
+  // Quem desmarcou não recebe, mas o sininho guarda. Abrir o sininho antes não cancela a notificação: era assim que ela nunca chegava a quem estava com o app aberto.
   caixa.length=0;ok(await ana.from("notice_prefs").upsert({user_id:ana.uid,off:["ideia"]}));ok(await rui.from("items").insert({listinha_id:l,title:"Quieta"}));tudo();await chama();A.equal(caixa.length,0);A.equal((await avisos(ana,"ideia")).length,3);
-  ok(await ana.from("notice_prefs").upsert({user_id:ana.uid,off:[]}));ok(await rui.from("items").insert({listinha_id:l,title:"Lida"}));ok(await ana.from("notices").update({read_at:new Date().toISOString()}).is("read_at",null));tudo();await chama();A.equal(caixa.length,0);
+  ok(await ana.from("notice_prefs").upsert({user_id:ana.uid,off:[]}));ok(await rui.from("items").insert({listinha_id:l,title:"Lida"}));ok(await ana.from("notices").update({read_at:new Date().toISOString()}).is("read_at",null));await chama();A.equal(caixa.length,1);A.equal((await abre(ap,caixa[0][1].body)).notification.body,"“Lida”, em Nós");A.equal(caixa[0][1].headers.urgency,"high");
+  // Só o que ficou guardado pela noite e já foi lido deixa de tocar de manhã.
+  caixa.length=0;ok(await rui.from("items").insert({listinha_id:l,title:"Da noite"}));sql(`update notices set created_at=now()-interval '9 hours',read_at=now()-interval '8 hours',due_at=now()-interval '1 second' where sent_at is null and user_id='${ana.uid}'`);sql("select private.tick()");await chama();A.equal(caixa.length,0);
+  // Reabrir o app o dia inteiro não esgota o cadastro do aparelho; aparelhos novos sem parar, sim.
+  for(let i=0;i<70;i++)ok(await ana.rpc("save_push",{p_endpoint:E("a"),p_p256dh:ap.p256dh,p_auth:ap.segredo}));
+  // Aviso de teste: só para quem pediu, só com aparelho ligado, e fora das escolhas.
+  ok(await ana.rpc("test_push"));await chama();A.equal(caixa.length,1);A.equal((await abre(ap,caixa[0][1].body)).notification.title,"Deu certo!");A.equal((await avisos(rui,"teste")).length,0);
+  err(await rui.rpc("test_push"),"SEM_APARELHO");err(await cli(PUB).rpc("test_push"),"42501");ok(await ana.rpc("test_push"));A.equal((await avisos(ana,"teste")).length,1);solta(ana);
   // O relógio do banco só chama a função quando há o que mandar.
   A.equal(sql(`begin; delete from net.http_request_queue; select private.tick(); select count(*) from net.http_request_queue; rollback`).split("\n").pop(),"0");
   ok(await rui.from("items").insert({listinha_id:l,title:"Agora"}));tudo();
