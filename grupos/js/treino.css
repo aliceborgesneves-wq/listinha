@@ -35,3 +35,6 @@ html.tut .toast{display:none}
 .tt-furo.nada:after,.tt-furo.nada:before{display:none}
 .tt-b:focus,.tt-b:focus-visible{outline:0}
 .tt-b,.tt-b h2,.tt-b p{text-decoration:none}
+
+/* A foto do exemplo não tem data: o aviso não aparece no tutorial. */
+#mdh{display:none}
