@@ -218,7 +218,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2027-01-02-topo-volta-048";
+const VERSAO="2027-01-02-arrastar-listinhas";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -993,6 +993,7 @@ function openRaffle(){
 <script src="js/ordem-ideias.js"></script>
 <script src="js/vitrine.js"></script>
 <script src="js/excluir.js"></script>
+<script src="js/ordem-listinhas.js"></script>
 <script src="js/avisos.js"></script>
 <script src="js/grupos.js"></script>
 </body></html>

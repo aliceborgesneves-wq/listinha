@@ -34,6 +34,7 @@ npm run test:permissoes  # tenta furar as regras chamando o servidor direto
 npm run test:telas       # roteiro da Alice e do Lucas em telas de celular
 npm run test:memorias    # votos, viagem com memórias dentro, comentários, curtidas, cópia, busca, compartilhar e saída
 npm run test:ordem       # ordem das fotos com o dedo, capa em destaque e capas sem faixa
+npm run test:estante     # ordem das listinhas no início: segurar e arrastar, beirada, sem internet e computador
 npm run test:abrir       # abrir e fechar memória quadro a quadro, sem a foto sumir nem pular
 npm run test:rapidez      # rede lenta: memórias, mosaico e retrospectiva na hora, e a setinha direto para o início
 npm run test:retro        # aba Retrô: ano cheio, ano com uma memória, celular e iPad
@@ -93,6 +94,7 @@ O envio de e-mail gratuito do Supabase só entrega para a equipe do projeto. No 
 - Sempre sobra um administrador. Se a conta do último for apagada, o integrante mais antigo assume.
 - Quem foi removido não volta por um link antigo. Convites de quem deixa de administrar são cancelados.
 - Todos os integrantes editam ideias e memórias. Apagar: quem criou ou um administrador. Memória com foto de outra pessoa, só administrador.
+- A ordem das listinhas no início é de cada pessoa e fica na conta dela (`ordem`). Muda segurando um caderninho e arrastando (`grupos/js/ordem-listinhas.js`) ou no botão Ordem. Segurar sem mexer abre o balão de excluir ou sair.
 - Excluir uma listinha é para sempre e só administrador exclui: em Ajustes ou segurando o caderninho no início (quem só participa vê "Sair da listinha"). As linhas saem do banco na hora (`delete_listinha_forever`). Os arquivos entram em `private.trash` e o aparelho de quem excluiu apaga em seguida; se parar no meio, continua na próxima abertura (`limpaLixo`). Quem estava recebe um aviso no início (`goodbyes`). Desfaz com `supabase/voltar/20270102000000_excluir_de_vez.sql`, que não traz nada de volta.
 - Endereços de foto valem 1 hora. Só fotos, sem vídeo.
 

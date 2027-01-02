@@ -327,11 +327,11 @@ async function hubGuardado(){
   let ls=null;try{ls=JSON.parse(localStorage.getItem(HUBG+S.me)||"null")}catch(_){}
   if(!Array.isArray(ls)||!ls.length)return;
   await Promise.all(ls.filter(l=>!l.deleted_at).map(l=>capaGuardada(l.cover_path)));
-  if(S.lists||S.g)return;S.lists=ls;S.convites=S.convites||[];renderAll();fechaPorta();
+  if(S.lists||S.g)return;S.lists=emOrdem(ls);S.convites=S.convites||[];renderAll();fechaPorta();
 }
 async function abre(){S.g=null;renderAll();await hubGuardado();await loadHub();fechaPorta();rota();avisosAbre();limpaLixo();if(verTutorial)abreTutorial();
   // A ordem pode ter mudado em outro aparelho.
-  sb.auth.getUser().then(({data})=>{if(!data?.user)return;const o=S.ordem.join();pegaOrdem(data.user);if(o!==S.ordem.join()&&S.lists){S.lists=[...emOrdem(minhas()),...S.lists.filter(l=>l.deleted_at||l.arquivo)];if(!S.g)renderHub()}}).catch(()=>{});
+  const vez=OL.vez;sb.auth.getUser().then(({data})=>{if(!data?.user||vez!==OL.vez)return;const o=S.ordem.join();pegaOrdem(data.user);if(o!==S.ordem.join()&&S.lists){S.lists=[...emOrdem(minhas()),...S.lists.filter(l=>l.deleted_at||l.arquivo)];if(!S.g)renderHub()}}).catch(()=>{});
   if(!aoVivo){aoVivo=true;startRealtime()}}
 (async function boot(){
   $("#faixa").hidden=!CFG.teste;

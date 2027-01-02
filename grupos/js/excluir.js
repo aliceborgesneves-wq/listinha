@@ -1,5 +1,5 @@
 "use strict";
-/* Segurar uma listinha no início abre o balão "Excluir listinha". Excluiu, acabou: nada fica guardado.
+/* Segurar uma listinha no início abre o balão "Excluir listinha". Segurar e arrastar muda a ordem (ordem-listinhas.js). Excluiu, acabou: nada fica guardado.
    Quem decide se a pessoa pode é o banco (delete_listinha_forever). */
 const LIXO=`<svg class="ic lisa" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.8c0-.5.4-.8.8-.8h3.4c.4 0 .8.3.8.8V7M6.5 7l.8 11.6c.1.8.7 1.4 1.5 1.4h6.4c.8 0 1.4-.6 1.5-1.4L17.5 7M10.2 10.8v5.4M13.8 10.8v5.4"/></svg>`;
 const SAIR=`<svg class="ic lisa" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 4H6.8C5.8 4 5 4.8 5 5.8v12.4c0 1 .8 1.8 1.8 1.8h6.7M10.5 12H20M16.5 8.3 20.2 12l-3.7 3.7"/></svg>`;
@@ -40,7 +40,10 @@ function abreExcluir(id){
   const clareia=()=>{v.classList.add("indo");corDaFaixa()};
   const fecha=()=>{if(foi)return;foi=true;clareia();const t=getComputedStyle(c).transform;A(b,[{opacity:1},{opacity:0,transform:"scale(.8)"}],{duration:160,fica:1});
     Promise.all([A(c,[{transform:t},{transform:"none"}],{duration:260,fica:1}),A(v,[{backgroundColor:"#1e1e246b"},{backgroundColor:"#1e1e2400"}],{duration:260,fica:1})]).then(()=>{limpa();capa.focus({preventScroll:true})})};
-  exAberto={fecha};stack.push(fecha);
+  // O dedo que segurou começou a arrastar: o balão sai na hora e o caderninho vai para a mão.
+  const vira=()=>{if(foi)return null;foi=true;const q=c.getBoundingClientRect();c.remove();b.remove();clareia();alb.style.opacity="";stack.splice(stack.indexOf(fecha),1);
+    A(v,[{backgroundColor:getComputedStyle(v).backgroundColor},{backgroundColor:"#1e1e2400"}],{duration:200,fica:1}).then(limpa);return q};
+  exAberto={fecha,vira};stack.push(fecha);
   // O dedo que segurou ainda vai soltar: esse toque não escolhe nada.
   v.addEventListener("click",e=>{if(e.target===v&&performance.now()-nasceu>350)fecha()});
   v.addEventListener("contextmenu",e=>e.preventDefault());
@@ -62,21 +65,30 @@ function abreExcluir(id){
   b.innerHTML=`<button class="um" type="button">${adm?LIXO+"Excluir listinha":SAIR+"Sair da listinha"}</button>`;b.firstChild.onclick=()=>{if(performance.now()-nasceu>250)pergunta()};
   ajeita();A(b,[{opacity:0,transform:"translateY(-14px) scale(.5)"},{opacity:1,transform:"none"}],{duration:440,easing:mola});b.firstChild.focus({preventScroll:true});
 }
-/* Segurar parado. Deslizar para o lado, mexer o dedo ou encostar outro dedo cancela, então passar os caderninhos segue igual. */
-let seg_=null,engoleEx=false;
-const soltaEx=()=>{if(!seg_)return;clearTimeout(seg_.t);clearTimeout(seg_.a);seg_.alb.classList.remove("aperta");seg_=null};
+/* Segurar parado. Deslizar para o lado, mexer o dedo ou encostar outro dedo cancela, então passar os caderninhos segue igual.
+   Depois de PEGA ms o caderninho está preso ao dedo: mexeu, arrasta; ficou parado até BALAO ms, abre o balão. */
+const PEGA=320,BALAO=600;
+let pego=null,seg_=null,engoleEx=false;
+const soltaEx=()=>{if(!seg_)return;clearTimeout(seg_.t);clearTimeout(seg_.a);clearTimeout(seg_.p);seg_.alb.classList.remove("aperta");seg_=null};
 const hub_=$("#v-hub");
 hub_.addEventListener("pointerdown",e=>{
-  soltaEx();engoleEx=false;const b=e.target.closest(".capa[data-l]");if(!b||!e.isPrimary||e.button||exAberto)return;
+  soltaEx();if(e.isPrimary&&!V_.ord)pego=null;engoleEx=false;const b=e.target.closest(".capa[data-l]");if(!b||!e.isPrimary||e.button||exAberto||V_.ord)return;
   const alb=b.closest(".alb"),s=seg_={x:e.clientX,y:e.clientY,alb};
   s.a=setTimeout(()=>alb.classList.contains("meio")&&alb.classList.add("aperta"),110);
-  s.t=setTimeout(async()=>{if(seg_!==s)return;engoleEx=true;V_.arr=null;soltaEx();for(const k of ["--rx","--ry","--lx","--ly"])alb.style.removeProperty(k);
-    if(!alb.classList.contains("meio")){passa(V_.albs.indexOf(alb));await espera(reduced()?0:560)}abreExcluir(b.dataset.l)},480);
+  s.p=setTimeout(()=>{if(V_.ls.length>1){V_.arr=null;engoleEx=true;pego={id:e.pointerId,x:s.x,y:s.y,alb,vai:null}}},PEGA);
+  s.t=setTimeout(async()=>{if(seg_!==s)return;const g=pego;engoleEx=true;V_.arr=null;soltaEx();for(const k of ["--rx","--ry","--lx","--ly"])alb.style.removeProperty(k);
+    if(!alb.classList.contains("meio")){passa(V_.albs.indexOf(alb));await espera(reduced()?0:560);if(g?.vai||!alb.isConnected)return}abreExcluir(b.dataset.l)},BALAO);
 });
-document.addEventListener("pointermove",e=>{if(seg_&&Math.hypot(e.clientX-seg_.x,e.clientY-seg_.y)>9)soltaEx()},true);
-for(const n of ["pointerup","pointercancel"])document.addEventListener(n,soltaEx,true);
+document.addEventListener("pointermove",e=>{const g=pego;
+  if(g&&e.pointerId===g.id){if(g.vai){g.vai.move(e);return}if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<=(exAberto?14:9))return;
+    soltaEx();if(!g.alb.isConnected||stack.length&&!exAberto){pego=null;return}const r=exAberto?exAberto.vira():g.alb.getBoundingClientRect();if(!r){pego=null;return}
+    try{V_.pal.setPointerCapture(g.id)}catch(_){}g.vai=arrastaListinha(g.alb,e,r);return}
+  if(seg_&&Math.hypot(e.clientX-seg_.x,e.clientY-seg_.y)>9)soltaEx()},true);
+for(const n of ["pointerup","pointercancel"])document.addEventListener(n,e=>{soltaEx();const g=pego;if(g?.id!==e.pointerId)return;pego=null;if(g.vai&&g.vai===V_.ord)n==="pointerup"?g.vai.solta():g.vai.cancela()},true);
+// Com o caderninho preso ao dedo, a estante não rola junto.
+hub_.addEventListener("touchmove",e=>{if(pego&&e.cancelable)e.preventDefault()},{passive:false});
 hub_.addEventListener("scroll",soltaEx,{passive:true,capture:true});
 document.addEventListener("click",e=>{if(engoleEx){engoleEx=false;if(e.target.closest(".capa,.exv")){e.preventDefault();e.stopPropagation()}}},true);
 // No computador, o botão direito faz o mesmo. No teclado, Delete.
-hub_.addEventListener("contextmenu",e=>{const b=e.target.closest(".capa[data-l]");if(!b)return;e.preventDefault();if(e.pointerType!=="touch"&&b.closest(".meio")){soltaEx();abreExcluir(b.dataset.l)}});
+hub_.addEventListener("contextmenu",e=>{const b=e.target.closest(".capa[data-l]");if(!b)return;e.preventDefault();if(V_.ord)return;if(e.pointerType!=="touch"&&b.closest(".meio")){soltaEx();abreExcluir(b.dataset.l)}});
 hub_.addEventListener("keydown",e=>{const b=e.target.closest(".capa[data-l]");if(b&&e.key==="Delete"){e.preventDefault();abreExcluir(b.dataset.l)}});
