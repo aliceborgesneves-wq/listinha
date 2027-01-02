@@ -41,10 +41,10 @@ test("folhas da memória maior",{timeout:90000},async t=>{
   await mini(2).tap();await p.waitForTimeout(1000);await p.evaluate(()=>{S.mems.find(m=>m.title==="Feira").title="Feira de domingo";renderMem()});A.deepEqual(await vez(p),na(2,"Noite no quiosque"));
   await p.tap('.tb[data-tab="retro"]');await p.waitForTimeout(900);await p.tap('.tb[data-tab="mem"]');await p.waitForTimeout(1000);A.deepEqual(await vez(p),na(2));
   await p.setViewportSize({width:844,height:390});await p.waitForTimeout(500);A.deepEqual(await vez(p),na(2));await p.setViewportSize({width:390,height:844});await p.waitForTimeout(500);A.deepEqual(await vez(p),na(2));
-  // Tocar abre aquela memória e a volta é para a mesma folha. O nome e a capa abrem a memória maior.
-  await p.locator(".gs.vez").first().tap();await p.locator(".full:not(#porta) .mh h1",{hasText:DENTRO[2]}).waitFor();await p.waitForTimeout(700);await p.locator(".full:not(#porta) #bk").tap();await p.waitForTimeout(900);A.deepEqual(await vez(p),na(2));A.equal(await p.locator(".vfoto,.vmold").count(),0);
-  await p.locator(".gcard .ct").first().tap();await p.getByText("7 memórias dentro",{exact:true}).waitFor();await p.waitForTimeout(600);await p.locator(".full:not(#porta) #bk").tap();await p.waitForTimeout(700);A.deepEqual(await vez(p),na(2));
-  await mini(2).tap();await p.waitForTimeout(1000);await p.locator(".gs.vez").first().tap();await p.getByText("7 memórias dentro",{exact:true}).waitFor();await p.waitForTimeout(600);await p.locator(".full:not(#porta) #bk").tap();await p.waitForTimeout(700);
+  // Tocar na foto de dentro, no nome ou na capa abre sempre a memória maior, e a volta é para a mesma folha.
+  const maior=async q=>{await q.getByText("7 memórias dentro",{exact:true}).waitFor();await q.waitForTimeout(600);A.equal(await aberta(q),1);await q.locator(".full:not(#porta) #bk").click();await q.waitForTimeout(700)};
+  await p.locator(".gs.vez").first().tap();await maior(p);A.deepEqual(await vez(p),na(2));await p.locator(".gcard .ct").first().tap();await maior(p);A.deepEqual(await vez(p),na(2));
+  await mini(2).tap();await p.waitForTimeout(1000);await p.locator(".gs.vez").first().tap();await maior(p);A.deepEqual(await vez(p),CAPA);
   // A vazia continua abrindo.
   await p.locator(".gcard",{hasText:"Ainda vazia"}).tap();await p.locator(".full .empty").waitFor();await p.locator(".full:not(#porta) #bk").tap();await p.waitForTimeout(600);
   await p.evaluate(()=>mudaAparencia("escuro"));await mini(1).tap();await p.waitForTimeout(1000);await foto(p,"escuro");await p.close();
@@ -52,9 +52,9 @@ test("folhas da memória maior",{timeout:90000},async t=>{
   // No computador: arrastar com o mouse passa uma folha e não abre; clicar abre. Com Tab, a folha que recebe o foco aparece.
   for(const [w,h] of [[1180,820],[320,568]]){const q=await abre(w,h,false),[x,y,larg]=await meio(q);
     const arrasta=async dx=>{await q.mouse.move(x,y);await q.mouse.down();await q.mouse.move(x+dx,y+3,{steps:8});await q.mouse.up();await q.waitForTimeout(1000)};
-    A.deepEqual(await vez(q),CAPA);await arrasta(-larg*.3);A.deepEqual(await vez(q),na(0));await arrasta(-larg*.3);A.deepEqual(await vez(q),na(1));A.equal(await aberta(q),0);await arrasta(-20);A.deepEqual(await vez(q),na(1),"arrasto curto volta");await arrasta(larg*.3);A.deepEqual(await vez(q),na(0));await foto(q,"mouse-"+w);
+    A.deepEqual(await vez(q),CAPA);await arrasta(-larg*.3);A.deepEqual(await vez(q),na(0));await arrasta(-larg*.3);A.deepEqual(await vez(q),na(1));A.equal(await aberta(q),0);await q.mouse.move(x,y);await q.mouse.down();await q.mouse.move(x-20,y,{steps:4});await q.waitForTimeout(350);await q.mouse.up();await q.waitForTimeout(900);A.deepEqual(await vez(q),na(1),"arrasto curto e devagar volta");await arrasta(larg*.3);A.deepEqual(await vez(q),na(0));await foto(q,"mouse-"+w);
     A.equal(await q.evaluate(()=>{const e=document.querySelector("#v-mem");return e.scrollWidth-e.clientWidth}),0);
     await q.locator(".gs.vez").first().focus();await q.keyboard.press("Tab");await q.waitForTimeout(900);A.deepEqual(await vez(q),na(1));
-    await q.mouse.click(x,y);await q.locator(".full:not(#porta) .mh h1",{hasText:DENTRO[1]}).waitFor();await q.close()}
+    await q.mouse.click(x,y);await maior(q);A.deepEqual(await vez(q),na(1));await q.close()}
   A.deepEqual(erros,[]);
 });
