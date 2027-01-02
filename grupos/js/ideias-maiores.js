@@ -83,7 +83,7 @@ function openNovaLista(){
       r.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{if(busy)return;const k=b.dataset.c;
         if(usa.has(k)){toast("Tem ideia escolhida nessa categoria.");return}marc.has(k)?marc.delete(k):marc.add(k);b.setAttribute("aria-pressed",String(marc.has(k)))});
       const nv=$r(".catnew");nv.onclick=()=>{const a=$r("#ga");a.hidden=!a.hidden;nv.setAttribute("aria-expanded",String(!a.hidden));if(!a.hidden)gn.focus()};
-      if(gq){gq.querySelector("b").textContent=n?pl(n,"ideia escolhida","ideias escolhidas"):"Pôr ideias que já existem";
+      if(gq){gq.querySelector("b").textContent=n?pl(n,"ideia escolhida","ideias escolhidas"):"Adicionar ideias que já existem";
         gq.querySelector("small").textContent=n?l.slice(0,2).map(i=>i.title).join(", ")+(n>2?" e mais "+(n-2):""):pl(soltas().length,"ideia solta","ideias soltas")+" na lista"}
       if(!busy)go.textContent=n?"Criar com "+pl(n,"ideia","ideias"):"Criar lista"};
     const cria=()=>{const n=gn.value.trim();if(!n){toast("Escreve o nome da categoria.");gn.focus();treme(gn);return}

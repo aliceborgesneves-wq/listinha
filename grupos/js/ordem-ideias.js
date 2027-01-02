@@ -52,7 +52,7 @@ function ligaIdeias(el){
     aoPegar(){engole=true;ul.classList.add("mexendo");pega=arr.p.b;ul.classList.toggle("leva",!ehLista(pega))},
     aoMirar(x,era){
       if(era){era.classList.remove("alvo");const s=era.querySelector("small");s.textContent=s.dataset.era}
-      if(x){x.classList.add("alvo");const s=x.querySelector("small");s.dataset.era=s.textContent;s.textContent="Solta para pôr aqui dentro";navigator.vibrate?.(8)}},
+      if(x){x.classList.add("alvo");const s=x.querySelector("small");s.dataset.era=s.textContent;s.textContent="Solte para adicionar aqui";navigator.vibrate?.(8)}},
     aoEntrar(b,x){
       setTimeout(()=>engole=false,350);ul.classList.remove("leva");const it=S.items.find(i=>i.id===idDe(b)),g=S.items.find(i=>i.id===idDe(x)),de=b.style.transform;
       A(x,[{transform:"none"},{transform:"scale(1.03)",offset:.5},{transform:"none"}],{duration:300,delay:120});
