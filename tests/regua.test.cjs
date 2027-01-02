@@ -43,6 +43,11 @@ test("régua dos meses",{timeout:110000},async t=>{
   await rola(p,-1);await p.waitForTimeout(1000);A.equal(vistos.size,9,[...vistos].join());A.deepEqual(await vez(p),["Julho de 2024","2024",true]);A.equal(await p.locator(".espera,.tgr:not(.v)").count(),0);
   // Abrir e fechar volta para o mesmo lugar.
   const y1=await p.evaluate(()=>document.querySelector("#v-mem").scrollTop);await p.locator(".card",{hasText:"Sofá e pipoca"}).tap();await p.locator(".mh h1").waitFor();await p.waitForTimeout(900);await p.locator(".full:not(#porta) #bk").tap();await p.waitForTimeout(900);A.equal(await p.evaluate(()=>document.querySelector("#v-mem").scrollTop),y1);
+  // Na troca com o mapa, a régua fica por baixo dele, na ida e na volta. Quem sai não recebe toque, então o teste libera os dois para medir.
+  await rola(p,0);for(const [t,ms] of [["mapa",200],["mem",150]]){A.equal(await p.evaluate(async([t,ms])=>{vaiTab(t);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    const m=document.querySelector("#v-mapa"),v=document.querySelector("#v-mem"),a=m.getAnimations()[0];a.pause();a.currentTime=ms;for(const e of [m,v]){e.inert=false;e.style.setProperty("pointer-events","auto","important")}
+    const r=document.querySelector(".regua").getBoundingClientRect(),y=r.top+r.height/2;if(m.getBoundingClientRect().top>=r.top)return "o mapa ainda não chegou na régua";
+    const e=document.elementFromPoint(30,y);for(const q of [m,v])q.style.pointerEvents="";a.play();return e.closest(".corpo").id},[t,ms]),"v-mapa","régua por cima do mapa: "+t);await p.waitForFunction(()=>!fimAba);await p.waitForTimeout(300)}
   // Com a faixa do iPhone em cima, a régua para abaixo dela e nada aparece por trás da hora.
   await p.evaluate(()=>{document.querySelector("#faixa").hidden=true;document.documentElement.style.setProperty("--sat","47px")});await rola(p,500);await p.waitForTimeout(900);
   A.deepEqual(await p.evaluate(()=>[Math.round(document.querySelector(".regua").getBoundingClientRect().top),!!document.elementFromPoint(195,20).closest(".regua")]),[47,true]);await foto(p,"recorte");await p.evaluate(()=>document.documentElement.style.removeProperty("--sat"));
