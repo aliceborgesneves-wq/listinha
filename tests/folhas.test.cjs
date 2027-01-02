@@ -5,7 +5,7 @@ const {chromium}=require("playwright"),{createClient}=require("@supabase/supabas
 const {URL_,PUB,SECRET}=require("./local.cjs"),servidor=require("./servidor.cjs");
 const PORTA=+(process.env.PORTA||3049),FOTOS=process.env.FOTOS,id=Date.now().toString(36),cli=k=>createClient(URL_,k,{auth:{persistSession:false}}),ok=r=>{A.equal(r.error,null,r.error&&r.error.message);return r.data};
 const DENTRO=["Chegamos no mar","Fim de tarde nas pedras","Noite no quiosque","Karaokê até tarde com a turma inteira da pousada e mais gente","Feira","Trilha","Último café"];
-test("folhas da memória maior",{timeout:90000},async t=>{
+test("folhas da memória maior",{timeout:120000},async t=>{
   const srv=await servidor(PORTA),nav=await chromium.launch(),erros=[];t.after(async()=>{await nav.close();srv.closeAllConnections();srv.close()});
   const email=`folhas-${id}@exemplo.test`,u=ok(await cli(SECRET).auth.admin.createUser({email,password:"senha-de-teste",email_confirm:true})).user,c=cli(PUB);
   ok(await c.auth.signInWithPassword({email,password:"senha-de-teste"}));ok(await c.from("profiles").insert({id:u.id,name:"Nina",username:"fol"+id}));
@@ -23,8 +23,9 @@ test("folhas da memória maior",{timeout:90000},async t=>{
   const NOME="Uma semana na praia",CAPA=["Abrir "+NOME,true,NOME,"14 nov a 20 nov · 7 memórias dentro · 6 fotos",-1],na=(i,t=DENTRO[i])=>[t,true,NOME,`Dia ${i+1} · ${t}`,i],aberta=p=>p.locator(".full:not(#porta):not(.indo)").count();
   const meio=p=>p.evaluate(()=>{const r=document.querySelector(".gcard .cover").parentElement.parentElement.getBoundingClientRect();return [r.left+r.width/2,r.top+80,r.width]});
 
+  const altura=(p,em)=>p.locator(".gcard").first().locator(em).evaluate(e=>{const r=e.getBoundingClientRect();return r.top+r.height/2});
   const p=await abre(390,844,true),cdp=await p.context().newCDPSession(p),larga=()=>p.evaluate(()=>{const e=document.querySelector("#v-mem");return e.scrollWidth-e.clientWidth});
-  const dedo=async(dx,dy=0)=>{const [x,y]=await meio(p),x0=x-dx/2,t=(type,a,b)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x:a,y:b}]});await t("touchStart",x0,y);for(let i=1;i<=10;i++){await t("touchMove",x0+dx*i/10,y+dy*i/10);await p.waitForTimeout(16)}await t("touchEnd");await p.waitForTimeout(900)};
+  const dedo=async(dx,dy=0,em)=>{const [x,y0]=await meio(p),x0=x-dx/2,y=em?await altura(p,em):y0,t=(type,a,b)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x:a,y:b}]});await t("touchStart",x0,y);for(let i=1;i<=10;i++){await t("touchMove",x0+dx*i/10,y+dy*i/10);await p.waitForTimeout(16)}await t("touchEnd");await p.waitForTimeout(900)};
   await foto(p,"capa");A.deepEqual(await vez(p),CAPA);A.equal(await larga(),0);
   const alt=await p.locator(".gcard").first().evaluate(e=>e.offsetHeight);
   await dedo(-200);A.deepEqual(await vez(p),na(0));await dedo(-200);A.deepEqual(await vez(p),na(1));await foto(p,"dedo");
@@ -35,7 +36,12 @@ test("folhas da memória maior",{timeout:90000},async t=>{
   // Miniaturas: levam direto, a da vez fica à vista, e tocar nela de novo volta para a capa.
   const mini=i=>p.locator(".gcard").first().locator(".minis button").nth(i);
   await mini(6).tap();await p.waitForTimeout(1300);A.deepEqual(await vez(p),na(6));A.ok(await mini(6).evaluate(b=>{const a=b.getBoundingClientRect(),r=b.parentElement.getBoundingClientRect();return a.left>=r.left&&a.right<=r.right+1}));await foto(p,"ultima");
-  await dedo(-200);A.deepEqual(await vez(p),na(6),"depois da última não vai a lugar nenhum");
+  await dedo(-200);A.deepEqual(await vez(p),CAPA,"depois da última volta para a capa");A.equal(await p.locator(".folhas").first().evaluate(e=>e.scrollLeft),0);await dedo(200);A.deepEqual(await vez(p),CAPA);
+  // Na parte branca também desliza, sem abrir nada. Com a fileira maior que o cartão, arrastar as miniaturas rola a fileira.
+  await dedo(-200,0,".ct");A.deepEqual(await vez(p),na(0));await dedo(-200,0,".ct");A.deepEqual(await vez(p),na(1));await dedo(200,0,".ct");A.deepEqual(await vez(p),na(0));
+  const fila=()=>p.locator(".minis").first().evaluate(e=>e.scrollLeft),antes=await fila();await dedo(-120,0,".minis");A.ok(await fila()>antes);A.deepEqual(await vez(p),na(0));A.equal(await aberta(p),0);
+  await dedo(0,-150,".ct");A.ok(await p.evaluate(()=>document.querySelector("#v-mem").scrollTop)>60);A.deepEqual(await vez(p),na(0));await p.evaluate(()=>{document.querySelector("#v-mem").scrollTop=0});
+  await mini(6).tap();await p.waitForTimeout(1300);A.deepEqual(await vez(p),na(6));
   await mini(3).tap();await p.waitForTimeout(1300);A.deepEqual(await vez(p),na(3));A.equal(await p.locator(".gcard").first().evaluate(e=>e.offsetHeight),alt,"título comprido não muda o tamanho");await foto(p,"longo");await mini(3).tap();await p.waitForTimeout(1300);A.deepEqual(await vez(p),CAPA);
   // Dado novo, troca de aba e virar a tela não tiram a pessoa da folha.
   await mini(2).tap();await p.waitForTimeout(1000);await p.evaluate(()=>{S.mems.find(m=>m.title==="Feira").title="Feira de domingo";renderMem()});A.deepEqual(await vez(p),na(2,"Noite no quiosque"));
@@ -51,10 +57,12 @@ test("folhas da memória maior",{timeout:90000},async t=>{
 
   // No computador: arrastar com o mouse passa uma folha e não abre; clicar abre. Com Tab, a folha que recebe o foco aparece.
   for(const [w,h] of [[1180,820],[320,568]]){const q=await abre(w,h,false),[x,y,larg]=await meio(q);
-    const arrasta=async dx=>{await q.mouse.move(x,y);await q.mouse.down();await q.mouse.move(x+dx,y+3,{steps:8});await q.mouse.up();await q.waitForTimeout(1000)};
+    const arrasta=async(dx,em)=>{const y1=em?await altura(q,em):y;await q.mouse.move(x,y1);await q.mouse.down();await q.mouse.move(x+dx,y1+3,{steps:8});await q.mouse.up();await q.waitForTimeout(1000)};
     A.deepEqual(await vez(q),CAPA);await arrasta(-larg*.3);A.deepEqual(await vez(q),na(0));await arrasta(-larg*.3);A.deepEqual(await vez(q),na(1));A.equal(await aberta(q),0);await q.mouse.move(x,y);await q.mouse.down();await q.mouse.move(x-20,y,{steps:4});await q.waitForTimeout(350);await q.mouse.up();await q.waitForTimeout(900);A.deepEqual(await vez(q),na(1),"arrasto curto e devagar volta");await arrasta(larg*.3);A.deepEqual(await vez(q),na(0));await foto(q,"mouse-"+w);
     A.equal(await q.evaluate(()=>{const e=document.querySelector("#v-mem");return e.scrollWidth-e.clientWidth}),0);
     await q.locator(".gs.vez").first().focus();await q.keyboard.press("Tab");await q.waitForTimeout(900);A.deepEqual(await vez(q),na(1));
-    await q.mouse.click(x,y);await maior(q);A.deepEqual(await vez(q),na(1));await q.close()}
+    await q.mouse.click(x,y);await maior(q);A.deepEqual(await vez(q),na(1));
+    if(w>1000){await arrasta(-larg*.3,".ct");A.deepEqual(await vez(q),na(2));await arrasta(-larg*.3,".minis");A.deepEqual(await vez(q),na(3),"fileira que cabe também passa a foto")}
+    await q.locator(".gcard").first().locator(".minis button").nth(6).click();await q.waitForTimeout(1300);await q.evaluate(()=>{document.querySelector("#v-mem").scrollTop=0});await q.waitForTimeout(200);await arrasta(-larg*.3);A.deepEqual(await vez(q),CAPA);await arrasta(-larg*.3);A.deepEqual(await vez(q),na(0));A.equal(await aberta(q),0);await q.close()}
   A.deepEqual(erros,[]);
 });
