@@ -218,7 +218,7 @@ function startRealtime(){
 
 if(!TREINO&&"serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* ---------- atualização automática ---------- */
-const VERSAO="2027-01-01-arrasta-a-foto";
+const VERSAO="2027-01-01-lupa-e-barrinhas";
 /* iPhone com o app na tela de início: o iOS deixa a página mais curta que a tela
    e sobra uma faixa embaixo onde nada pode ser desenhado, só a cor de fundo da
    página (bug do WebKit 313800). Pinta essa faixa com a cor do que está no fim
@@ -278,7 +278,7 @@ async function checaVersao(){
 window.addEventListener("load",()=>setTimeout(checaVersao,3000));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checaVersao()});
 /* ---------- render geral ---------- */
-$("#btnVolta").innerHTML=ic("Volta",8);$("#btnBusca").innerHTML=ic("Busca");$("#btnAjustes").innerHTML=ic("Ajustes");
+$("#btnVolta").innerHTML=ic("Volta",8);$("#btnBusca").innerHTML=traco("Busca");$("#btnAjustes").innerHTML=traco("Ajustes");
 $("#fNew").innerHTML=ic("Ideia")+"Ideia";$("#fNewM").innerHTML=ic("Memorias")+"Memória";
 $("#uma").innerHTML=ic("Ideia")+"<span><b>Uma ideia</b><small>Um jantar, um passeio, um filme</small></span>";$("#umaLista").innerHTML=traco("Lista")+"<span><b>Uma lista de ideias</b><small>Viagem, festa, casa, o que for</small></span>";
 $("#abas").insertAdjacentHTML("beforeend",[["lista","Lista","Lista"],["mapa","Mapa","Mapa"],0,["mem","Memorias","Memórias"],["retro","Retro","Retrô"]].map(x=>x?`<button class="tb" data-tab="${x[0]}" type="button">${traco(x[1])}<span>${x[2]}</span></button>`:`<button class="mais" id="btnMais" type="button" aria-expanded="false" aria-controls="baloes" aria-label="Adicionar ideia ou memória"><span class="bola">${ic("Mais",9)}</span></button>`).join(""));

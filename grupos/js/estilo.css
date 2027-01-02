@@ -146,7 +146,7 @@ img{max-width:100%;-webkit-user-drag:none}i{font-style:normal}a{color:var(--ink)
 @media(max-width:379px){.tabs{grid-template-columns:1fr 1fr 56px 1fr 1fr;padding-inline:5px}.tb{font-size:12.5px}.bola{width:48px;height:48px}.fabs{right:16px}}
 
 /* ---- controles ---- */
-.btn{border:1.5px solid var(--ink);background:var(--liso);border-radius:10px;min-height:46px;padding:0 16px;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .18s var(--solta),background .2s}.btn:active,.bt:active{transform:scale(.95)}.btn .ic{width:19px;height:19px}.btn .ic.lisa{width:22px;height:22px}
+.btn{border:1.5px solid var(--ink);background:var(--liso);border-radius:10px;min-height:46px;padding:0 16px;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .18s var(--solta),background .2s}.btn:active,.bt:active{transform:scale(.95)}.btn .ic{width:19px;height:19px}:is(.btn,.bt) .ic.lisa{width:22px;height:22px}
 .btn.pri{background:var(--ink);color:#fff}.btn.sun{background:var(--k)}.btn.danger{color:var(--erro);border-color:var(--erro)}.btn.danger.full{position:static;background:var(--erro);color:#fff;animation:none}.btn[disabled]{opacity:.55;cursor:default}
 .botao{position:relative;cursor:pointer}.botao:focus-within,.arq:focus-within{outline:2.5px solid var(--ink);outline-offset:2px}.larga{width:100%;margin-top:10px}
 .liga{background:none;border:0;padding:0;min-height:44px;text-decoration:underline;text-decoration-color:#2c2f3a60;text-underline-offset:3px;font-size:14px;text-align:left}
