@@ -9,8 +9,8 @@ const NT_={lista:[],pronto:false},novos=()=>NT_.lista.filter(n=>!n.read_at).leng
 /* ---------- sininho ---------- */
 async function carregaAvisos(){
   if(!S.me)return;
-  // O lembrete de quem sumiu não entra aqui: quem está lendo já voltou.
-  const {data,error}=await sb.from("notices").select("id,kind,actor_id,title,body,go,created_at,read_at").neq("kind","voltar").order("created_at",{ascending:false}).limit(60);
+  // O lembrete de quem sumiu não entra aqui, porque quem está lendo já voltou. O de teste só serve para o celular.
+  const {data,error}=await sb.from("notices").select("id,kind,actor_id,title,body,go,created_at,read_at").not("kind","in","(voltar,teste)").order("created_at",{ascending:false}).limit(60);
   if(!error){NT_.lista=data;NT_.pronto=true;pintaSino()}
 }
 function pintaSino(){
@@ -57,7 +57,8 @@ async function guardaAparelho(s){const j=s.toJSON();await rpc("save_push",{p_end
 async function ligaPush(){
   const p=await Notification.requestPermission();
   if(p!=="granted"){toast(p==="denied"?"Os avisos ficaram bloqueados neste celular.":"Tudo bem. Dá para ligar depois, no sininho.");return false}
-  await guardaAparelho(await assinatura(true));marca(LIGOU(),"sim");toast("Avisos ligados neste celular.");return true;
+  // Se a internet cair no meio, fica pendente e o app termina de ligar na próxima abertura.
+  marca(LIGOU(),"pendente");await guardaAparelho(await assinatura(true));marca(LIGOU(),"sim");toast("Avisos ligados neste celular.");return true;
 }
 async function desligaPush(){
   const s=await assinatura(false).catch(()=>null);if(s)await rpc("drop_push",{p_endpoint:s.endpoint});marca(LIGOU(),"nao");
@@ -72,19 +73,25 @@ function convite(el){
   el.innerHTML=`<div class="notice avl"><b>Receber no celular</b>${esc(e==="desligado"?"Para saber na hora, mesmo com a Listinha fechada.":COMO[e])}${e==="desligado"?`<div class="actions"><button class="btn sun" type="button">Ligar avisos</button></div>`:""}</div>`;
   const b=el.querySelector("button");if(b)b.onclick=()=>comBotao(b,"Ligando…",async()=>{await ligaPush();convite(el);if(!S.g)renderHub()});
 }
-/* No início, uma vez só, para quem já tem listinha. */
+// Confere o cadastro deste aparelho antes, para o teste valer também para quem perdeu o endereço.
+async function testaPush(){await guardaAparelho(await assinatura(true));await rpc("test_push");toast("Aviso de teste a caminho. Ele aparece em alguns segundos.")}
+/* No início, até a pessoa ligar ou dispensar, para quem já tem listinha. No iPhone fora da tela de início, explica como fazer. */
 const DISPENSOU=()=>"listinha-avisos-depois:"+S.me;
-const chamaAvisos=()=>S.me&&minhas().length&&!verTutorial&&estadoPush()==="desligado"&&Notification.permission==="default"&&!le(DISPENSOU())
-  ?`<div class="chega avc"><span class="av ico" aria-hidden="true">${SINO}</span><span><b>Quer receber avisos?</b><br>De ideia nova, memória, comentário e da véspera do que tem data.</span><button class="btn pri" type="button" data-avs="sim">Ligar avisos</button><button class="btn" type="button" data-avs="nao">Agora não</button></div>`:"";
+function chamaAvisos(){
+  if(!S.me||!minhas().length||verTutorial||le(DISPENSOU())||["nao","pendente"].includes(le(LIGOU())))return "";
+  const e=estadoPush();if(e==="instalar")return `<div class="chega avc"><span class="av ico" aria-hidden="true">${SINO}</span><span><b>Quer receber avisos?</b><br>${esc(COMO.instalar)}</span><button class="btn" type="button" data-avs="nao">Entendi</button></div>`;
+  return e==="desligado"?`<div class="chega avc"><span class="av ico" aria-hidden="true">${SINO}</span><span><b>Quer receber avisos?</b><br>De ideia nova, memória, comentário e da véspera do que tem data.</span><button class="btn pri" type="button" data-avs="sim">Ligar avisos</button><button class="btn" type="button" data-avs="nao">Agora não</button></div>`:"";
+}
 document.addEventListener("click",e=>{const b=e.target.closest?.("[data-avs]");if(!b)return;
-  if(b.dataset.avs==="nao"){marca(DISPENSOU(),"1");renderHub();toast("Dá para ligar depois, no sininho.");return}
+  if(b.dataset.avs==="nao"){marca(DISPENSOU(),"1");renderHub();if(estadoPush()!=="instalar")toast("Dá para ligar depois, no sininho.");return}
   comBotao(b,"Ligando…",async()=>{await ligaPush();renderHub()})});
 
 function openEscolhas(){
   const e=estadoPush();
-  openSheet("Avisos no celular",`<label class="marca"><input type="checkbox" id="cel" ${e==="ligado"?"checked":""} ${["ligado","desligado"].includes(e)?"":"disabled"}><span><b>Receber neste celular</b><br><small>${esc(COMO[e]||"Vale só para este aparelho. Das 23h às 8h ele fica quieto.")}</small></span></label>
+  openSheet("Avisos no celular",`<label class="marca"><input type="checkbox" id="cel" ${e==="ligado"?"checked":""} ${["ligado","desligado"].includes(e)?"":"disabled"}><span><b>Receber neste celular</b><br><small>${esc(COMO[e]||"Vale só para este aparelho. De noite, quem cuida do som é o modo Sono ou Não Perturbe do celular.")}</small></span></label>
+  <div id="tst" style="margin-top:12px" ${e==="ligado"?"":"hidden"}><button class="btn" type="button" id="ts">Mandar um aviso de teste</button><p class="hint">Não apareceu? Nos ajustes do celular, em Notificações, veja se a Listinha está permitida e se o modo Foco ou Não Perturbe está desligado.</p></div>
   <label class="f">O que chega</label><p class="hint" style="margin-top:0">O que você desmarcar para de tocar no celular, mas continua no sininho.</p><div id="tp" class="tps"><div class="loading">Um instante…</div></div>`,async r=>{
-    const c=r.querySelector("#cel");c.onchange=async()=>{const quer=c.checked;c.disabled=true;try{if(quer)c.checked=await ligaPush();else{await desligaPush();toast("Avisos desligados neste celular.")}}catch(x){c.checked=!quer;toast(msgErro(x))}c.disabled=Notification.permission==="denied";if(!S.g)renderHub()};
+    const c=r.querySelector("#cel"),ts=r.querySelector("#ts");ts.onclick=()=>comBotao(ts,"Mandando…",testaPush);c.onchange=async()=>{const quer=c.checked;c.disabled=true;try{if(quer)c.checked=await ligaPush();else{await desligaPush();toast("Avisos desligados neste celular.")}}catch(x){c.checked=!quer;toast(msgErro(x))}c.disabled=Notification.permission==="denied";r.querySelector("#tst").hidden=!c.checked;if(!S.g)renderHub()};
     const {data,error}=await sb.from("notice_prefs").select("off").eq("user_id",S.me).maybeSingle(),tp=r.querySelector("#tp");if(!r.isConnected)return;
     if(error){tp.innerHTML=`<p class="hint">Não consegui abrir as suas escolhas. Confere a internet.</p>`;return}
     let fora=new Set(data?.off||[]),fila=Promise.resolve();
@@ -125,11 +132,12 @@ function retroDoMes(ano,mes){
 if(!TREINO)navigator.serviceWorker?.addEventListener("message",e=>{if(typeof e.data?.ir==="string"&&S.perfil&&S.lists)vaiAviso(e.data.ir);else if(typeof e.data?.ir==="string"){history.replaceState(null,"","#ir/"+e.data.ir);pegaIr()}});
 
 /* ---------- ao abrir ---------- */
-let vistoEm=0,relig=false;
+let vistoEm=0,religEm=0;
 function avisosAbre(){
   if(TREINO||!S.me)return;carregaAvisos();
   if(Date.now()-vistoEm>30*6e4){vistoEm=Date.now();sb.rpc("seen").then(({error})=>{if(error)vistoEm=0})}
-  // O endereço do aparelho pode mudar sozinho: a cada abertura ele é conferido e guardado de novo.
-  if(!relig&&estadoPush()==="ligado"){relig=true;assinatura(true).then(guardaAparelho).catch(()=>{relig=false})}
+  // O endereço do aparelho pode mudar sozinho: ao abrir, e de hora em hora, ele é conferido e guardado de novo. O que ficou pendente termina de ligar aqui.
+  if(Date.now()-religEm>36e5&&(estadoPush()==="ligado"||estadoPush()==="desligado"&&Notification.permission==="granted"&&le(LIGOU())==="pendente")){
+    religEm=Date.now();const k=LIGOU();assinatura(true).then(guardaAparelho).then(()=>{if(k===LIGOU()&&le(k)==="pendente")marca(k,"sim")}).catch(()=>{religEm=0})}
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.perfil)avisosAbre()});

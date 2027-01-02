@@ -19,7 +19,8 @@ export async function responde(req: Request, env: Env): Promise<Response> {
   const um = async (a: Aviso) => {
     // O formato com web_push 8030 aparece no iPhone sem depender do app; nos outros celulares quem lê é o grupos/sw.js.
     const body = await cifra(JSON.stringify({ web_push: 8030, notification: { title: a.title, body: a.body, lang: "pt-BR", navigate: `${env.site}#ir/${a.go}`, tag: a.go || a.kind } }), a.p256dh, a.auth);
-    const headers = { authorization: await assina(a.endpoint, vapid), "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: a.kind === "voltar" ? "21600" : "86400", urgency: a.kind === "voltar" ? "low" : "normal" };
+    // "high" acorda o celular parado. Com "normal", o Android pode segurar até a pessoa pegar nele.
+    const headers = { authorization: await assina(a.endpoint, vapid), "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: a.kind === "voltar" ? "21600" : "86400", urgency: a.kind === "voltar" ? "low" : "high" };
     for (let vez = 0; vez < 2; vez++) {
       const p = await manda(a.endpoint, { method: "POST", headers, body, redirect: "error", signal: AbortSignal.timeout(10000) }).catch(() => null);
       if (p?.ok) { foram++; return; }
