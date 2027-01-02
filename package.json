@@ -11,6 +11,7 @@
     "test:migracao": "node --test tests/migracao.test.cjs",
     "test:telas": "node --test tests/telas.test.cjs",
     "test:memorias": "node --test tests/memorias.test.cjs",
+    "test:data": "node --test tests/data-foto.test.cjs",
     "test:ordem": "node --test tests/ordem.test.cjs",
     "test:arrastar": "node --test tests/ordem-ideias.test.cjs",
     "test:excluir": "node --test tests/excluir.test.cjs",

@@ -167,7 +167,7 @@ function openMemForm(item,mem,col,desiste){
   const gente=[...S.membros.map(m=>[m.id,m.name]),...e.people.filter(i=>!membro(i)).map(i=>[i,nomeDe(i)])],so=gente.length===1;
   const html=`<label class="f">Fotos</label><div class="fts muitas"><label class="arq"><input type="file" id="mf" accept="image/*" multiple aria-label="Escolher fotos do celular">${ic("Mais",8)}<span>Do celular</span></label><div id="mth" style="display:contents"></div></div>
   <label class="f" for="mt">Título</label><input class="t" id="mt" value="${esc(e.title)}" maxlength="140" placeholder="O que aconteceu?">
-  <label class="f" for="md">Data</label><input class="t" type="date" id="md" value="${esc(e.date)}" max="${todayStr()}">
+  <label class="f" for="md">Data</label><input class="t" type="date" id="md" value="${esc(e.date)}" max="${todayStr()}"><p class="hint" id="mdh" role="status" hidden></p>
   ${mem?"":`<label class="f" for="mx">Comentário</label><textarea class="t" id="mx" maxlength="10000" placeholder="Opcional. Uma frase, uma piada interna, o que deu errado…"></textarea>`}
   <label class="f">Quem estava</label>${so?"":`<div class="seg" id="qe" role="group">${gente.map(([i,n])=>`<button type="button" data-q="${esc(i)}" aria-pressed="${quem.has(i)}">${esc(n)}</button>`).join("")}${gente.length>2?`<button type="button" id="qt">Todo mundo</button>`:""}</div>`}
   <input class="t" id="qo" maxlength="600" value="${esc((e.guests||[]).join(", "))}" aria-label="Quem mais estava, de fora da listinha" placeholder="${so?"Nomes separados por vírgula":"Mais alguém de fora? Separe por vírgula"}" autocomplete="off" style="margin-top:6px">
@@ -188,11 +188,13 @@ function openMemForm(item,mem,col,desiste){
     };draw();
     $r("#mf").onchange=ev=>{const fs=soFotos(ev.target.files);for(const f of fs){f._url=URL.createObjectURL(f);newFiles.push(f)}ev.target.value="";draw();dataDasFotos(fs)};
     /* Memória nova: enquanto ninguém mexer na data, ela segue a data em que a foto foi tirada. */
-    let dataMexida=!!mem;const md=$r("#md");md.addEventListener("input",()=>{dataMexida=true});md.addEventListener("change",()=>{dataMexida=true});
+    let dataMexida=!!mem,dataVeio=false;const md=$r("#md");md.addEventListener("input",()=>{dataMexida=true});md.addEventListener("change",()=>{dataMexida=true});
     const dataDasFotos=async fs=>{
       if(dataMexida||!fs.length)return;
-      const ds=(await Promise.all(fs.map(dataDaFoto))).filter(d=>d&&d<=todayStr()).sort();
-      if(!ds.length||dataMexida)return;
+      const ds=[],dica=$r("#mdh");for(const f of fs){const d=await dataDaFoto(f);if(d&&d<=todayStr())ds.push(d)}ds.sort();
+      if(dataMexida)return;
+      if(!ds.length){if(!dataVeio){dica.textContent=fs.length>1?"Essas fotos vieram sem a data em que foram tiradas. Confira o dia.":"Essa foto veio sem a data em que foi tirada. Confira o dia.";dica.hidden=false}return}
+      dataVeio=true;dica.hidden=true;
       if(md.value!==ds[0]){md.value=ds[0];toast("Data ajustada pela foto: "+fmtDate(ds[0]))}
     };
     const marca=(b,on)=>{b.setAttribute("aria-pressed",String(on));on?quem.add(b.dataset.q):quem.delete(b.dataset.q)};
@@ -235,23 +237,31 @@ function openMemForm(item,mem,col,desiste){
   },{busy:()=>busy,onClose:()=>{if(!pronta)desiste?.()}});
 }
 /* Data em que a foto foi tirada, lida dos dados EXIF que a câmera grava no arquivo
-   (JPEG ou HEIC). Sem EXIF, devolve null. */
+   (JPEG, HEIC, PNG ou WebP). Sem EXIF, devolve null. No JPEG eles ficam no começo; no HEIC do
+   iPhone podem ficar em qualquer lugar, e o índice do arquivo também traz a palavra "Exif". Por isso
+   vale o primeiro bloco TIFF ("II*" ou "MM*") que tenha mesmo uma data, e não a primeira palavra. */
 async function dataDaFoto(f){
   try{
-    const buf=new Uint8Array(await f.slice(0,512*1024).arrayBuffer());
-    let i=-1;for(let k=0;k<buf.length-10;k++){if(buf[k]===0x45&&buf[k+1]===0x78&&buf[k+2]===0x69&&buf[k+3]===0x66&&buf[k+4]===0&&buf[k+5]===0){i=k+6;break}}
-    if(i<0)return null;
-    const dv=new DataView(buf.buffer,i),le=dv.getUint16(0)===0x4949;
-    const u16=o=>dv.getUint16(o,le),u32=o=>dv.getUint32(o,le);
-    const tag=(ifd,want)=>{const n=u16(ifd);for(let j=0;j<n;j++){const e=ifd+2+j*12;if(u16(e)===want)return e}return -1};
-    const txt=e=>{if(e<0)return null;const len=u32(e+4),off=len>4?u32(e+8):e+8;let t="";for(let j=0;j<Math.min(len,20);j++)t+=String.fromCharCode(dv.getUint8(off+j));return t};
-    const ifd0=u32(4);let t=null;
-    const ex=tag(ifd0,0x8769);if(ex>=0){const sub=u32(ex+8);t=txt(tag(sub,0x9003))||txt(tag(sub,0x9004))}
-    t=t||txt(tag(ifd0,0x0132));
-    const m=t&&t.match(/^(\d{4}):(\d{2}):(\d{2})/);
-    if(!m||m[1]==="0000")return null;
-    return `${m[1]}-${m[2]}-${m[3]}`;
+    const inicio=Math.min(f.size,512*1024);
+    return achaData(await f.slice(0,inicio).arrayBuffer())||(f.size>inicio?achaData(await f.arrayBuffer()):null);
   }catch(_){return null}
+}
+function achaData(buf){
+  const b=new Uint8Array(buf);
+  for(let k=0;k<b.length-8;k++){
+    const le=b[k]===0x49&&b[k+1]===0x49&&b[k+2]===0x2a&&b[k+3]===0,be=b[k]===0x4d&&b[k+1]===0x4d&&b[k+2]===0&&b[k+3]===0x2a;
+    if(le||be)try{const d=dataDoTiff(new DataView(buf,k),le);if(d)return d}catch(_){}
+  }
+  return null;
+}
+function dataDoTiff(dv,le){
+  const u16=o=>dv.getUint16(o,le),u32=o=>dv.getUint32(o,le);
+  const tag=(ifd,want)=>{const n=u16(ifd);for(let j=0;j<n;j++){const e=ifd+2+j*12;if(u16(e)===want)return e}return -1};
+  const dia=e=>{if(e<0||u32(e+4)<10)return null;const o=u32(e+8);let t="";for(let j=0;j<10;j++)t+=String.fromCharCode(dv.getUint8(o+j));
+    const m=t.match(/^(\d{4}):(0[1-9]|1[0-2]):(0[1-9]|[12]\d|3[01])$/);return m&&m[1]!=="0000"?`${m[1]}-${m[2]}-${m[3]}`:null};
+  const ifd0=u32(4),ex=tag(ifd0,0x8769);let d=null;
+  if(ex>=0)try{const sub=u32(ex+8);d=dia(tag(sub,0x9003))||dia(tag(sub,0x9004))}catch(_){}
+  return d||dia(tag(ifd0,0x0132));
 }
 const soFotos=fs=>[...fs].filter(f=>{if(f.type.startsWith("image/"))return true;toast(`“${f.name}” não é foto. A Listinha guarda só fotos.`);return false});
 // Tira da fila o que já subiu: tentar de novo não manda a mesma foto duas vezes.
